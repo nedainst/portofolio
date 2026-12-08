@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "./db";
 import { ensureSeeded } from "./seed";
 import { mergeSectionCopy } from "./section-copy";
@@ -19,8 +21,71 @@ export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T
   }
 }
 
-export async function getPortfolioData(status: PortfolioStatus = "PUBLISHED") {
-  await ensureSeeded();
+async function fetchPortfolioDataUncached(status: PortfolioStatus = "PUBLISHED") {
+  const queryAll = () =>
+    Promise.all([
+      prisma.siteSettings.findUnique({ where: { status } }),
+      prisma.heroContent.findUnique({ where: { status } }),
+      prisma.lanyardSettings.findUnique({ where: { status } }),
+      prisma.aboutContent.findUnique({ where: { status } }),
+      prisma.languagesContent.findUnique({ where: { status } }),
+      prisma.programmingLanguage.findMany({
+        where: status === "PUBLISHED" ? { isPublished: true } : undefined,
+        orderBy: { sortOrder: "asc" },
+        include: {
+          relatedProject: {
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              thumbnail: true,
+              category: true,
+              accentColor: true,
+            },
+          },
+        },
+      }),
+      prisma.skillCategory.findMany({
+        orderBy: { sortOrder: "asc" },
+        include: {
+          skills: {
+            where: status === "PUBLISHED" ? { isPublished: true } : undefined,
+            orderBy: { sortOrder: "asc" },
+          },
+        },
+      }),
+      prisma.project.findMany({
+        where: status === "PUBLISHED" ? { status: "PUBLISHED" } : undefined,
+        orderBy: { sortOrder: "asc" },
+        include: {
+          images: { orderBy: { sortOrder: "asc" } },
+        },
+      }),
+      prisma.experience.findMany({
+        where: status === "PUBLISHED" ? { isPublished: true } : undefined,
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.education.findMany({
+        where: status === "PUBLISHED" ? { isPublished: true } : undefined,
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.socialLink.findMany({
+        where: status === "PUBLISHED" ? { isPublished: true } : undefined,
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.galleryImage.findMany({
+        where: status === "PUBLISHED" ? { isPublished: true } : undefined,
+        orderBy: { sortOrder: "asc" },
+      }),
+      prisma.animationSettings.findUnique({ where: { status } }),
+      prisma.themeSettings.findUnique({ where: { status } }),
+    ]);
+
+  let result = await queryAll();
+  if (!result[0] || !result[1] || !result[13]) {
+    await ensureSeeded();
+    result = await queryAll();
+  }
 
   const [
     siteSettings,
@@ -37,63 +102,7 @@ export async function getPortfolioData(status: PortfolioStatus = "PUBLISHED") {
     galleryImages,
     animationSettings,
     themeSettings,
-  ] = await Promise.all([
-    prisma.siteSettings.findUnique({ where: { status } }),
-    prisma.heroContent.findUnique({ where: { status } }),
-    prisma.lanyardSettings.findUnique({ where: { status } }),
-    prisma.aboutContent.findUnique({ where: { status } }),
-    prisma.languagesContent.findUnique({ where: { status } }),
-    prisma.programmingLanguage.findMany({
-      where: status === "PUBLISHED" ? { isPublished: true } : undefined,
-      orderBy: { sortOrder: "asc" },
-      include: {
-        relatedProject: {
-          select: {
-            id: true,
-            slug: true,
-            title: true,
-            thumbnail: true,
-            category: true,
-            accentColor: true,
-          },
-        },
-      },
-    }),
-    prisma.skillCategory.findMany({
-      orderBy: { sortOrder: "asc" },
-      include: {
-        skills: {
-          where: status === "PUBLISHED" ? { isPublished: true } : undefined,
-          orderBy: { sortOrder: "asc" },
-        },
-      },
-    }),
-    prisma.project.findMany({
-      where: status === "PUBLISHED" ? { status: "PUBLISHED" } : undefined,
-      orderBy: { sortOrder: "asc" },
-      include: {
-        images: { orderBy: { sortOrder: "asc" } },
-      },
-    }),
-    prisma.experience.findMany({
-      where: status === "PUBLISHED" ? { isPublished: true } : undefined,
-      orderBy: { sortOrder: "asc" },
-    }),
-    prisma.education.findMany({
-      where: status === "PUBLISHED" ? { isPublished: true } : undefined,
-      orderBy: { sortOrder: "asc" },
-    }),
-    prisma.socialLink.findMany({
-      where: status === "PUBLISHED" ? { isPublished: true } : undefined,
-      orderBy: { sortOrder: "asc" },
-    }),
-    prisma.galleryImage.findMany({
-      where: status === "PUBLISHED" ? { isPublished: true } : undefined,
-      orderBy: { sortOrder: "asc" },
-    }),
-    prisma.animationSettings.findUnique({ where: { status } }),
-    prisma.themeSettings.findUnique({ where: { status } }),
-  ]);
+  ] = result;
 
   return {
     siteSettings: {
@@ -123,6 +132,22 @@ export async function getPortfolioData(status: PortfolioStatus = "PUBLISHED") {
     themeSettings: themeSettings!,
   };
 }
+
+async function getCachedPublishedPortfolioData() {
+  "use cache";
+  cacheTag("portfolio");
+  cacheLife({ stale: 60, revalidate: 120, expire: 3600 });
+  return fetchPortfolioDataUncached("PUBLISHED");
+}
+
+export const getPortfolioData = cache(
+  async (status: PortfolioStatus = "PUBLISHED") => {
+    if (status === "PUBLISHED") {
+      return getCachedPublishedPortfolioData();
+    }
+    return fetchPortfolioDataUncached(status);
+  }
+);
 
 export type PortfolioData = Awaited<ReturnType<typeof getPortfolioData>>;
 
