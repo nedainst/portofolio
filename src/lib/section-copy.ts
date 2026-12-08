@@ -1,0 +1,342 @@
+export interface SectionCopyConfig {
+  welcome: {
+    enabled: boolean;
+    themeMode: "match" | "inverted";
+    durationMs: number;
+    showSkip: boolean;
+    eyebrow: string;
+    headline: string;
+    greeting: string;
+    annotation: string;
+    loadingLabel: string;
+    skipLabel: string;
+  };
+  nav: {
+    home: string;
+    about: string;
+    works: string;
+    experience: string;
+    archive: string;
+    contact: string;
+    directoryLabel: string;
+    sectionsSuffix: string;
+    darkLabel: string;
+    lightLabel: string;
+  };
+  hero: {
+    railLabel: string;
+    primaryPrefix: string;
+    passAnnotation: string;
+    lanyardHint: string;
+    scrollLabel: string;
+  };
+  about: {
+    number: string;
+    portraitPrefix: string;
+    portraitCaption: string;
+    philosophyTitle: string;
+    focusTitle: string;
+    interestsTitle: string;
+    emptyPortraitLabel: string;
+  };
+  works: {
+    number: string;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    stackLabel: string;
+    clearFilterLabel: string;
+    dialTitle: string;
+    dialHint: string;
+    dialFooterNote: string;
+    dialKeysHint: string;
+    primaryCtaLabel: string;
+    secondaryCtaLabel: string;
+    liveLabel: string;
+    sourceLabel: string;
+    featuredBadge: string;
+    countSuffix: string;
+    emptyMessage: string;
+    emptyFilteredPrefix: string;
+    showAllButtonLabel: string;
+    itemNumberPrefix: string;
+    sketchPrefix: string;
+    draftPlateBadge: string;
+  };
+  experience: {
+    number: string;
+    eyebrow: string;
+    title: string;
+    annotation: string;
+    workHeading: string;
+    educationHeading: string;
+    presentLabel: string;
+  };
+  landscape: {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    annotation: string;
+  };
+  waifu: {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    annotation: string;
+    spotlightTitle: string;
+    spotlightBody: string;
+  };
+  archive: {
+    enabled?: boolean;
+    eyebrow: string;
+    eyebrowSub: string;
+    title: string;
+    annotation: string;
+    activeLabel: string;
+    emptyTitle: string;
+    emptyBody: string;
+  };
+  contact: {
+    eyebrow: string;
+    availabilityAnnotation: string;
+    heading: string;
+    leadCopy: string;
+    upvoteEyebrow?: string;
+    upvotePrompt?: string;
+    upvoteThanks?: string;
+    formHeading?: string;
+    formNote?: string;
+    anonymousLabel?: string;
+    directLabel: string;
+    copyLabel: string;
+    copiedLabel: string;
+    strokeWord: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    subjectLabel: string;
+    subjectPlaceholder: string;
+    messageLabel: string;
+    messagePlaceholder: string;
+    submitLabel: string;
+    submittingLabel: string;
+    successMessage: string;
+    nameMinError: string;
+    emailValidError: string;
+    messageMinError: string;
+  };
+  footer: {
+    backToTopLabel: string;
+    copyrightNote: string;
+  };
+  projectDetail: {
+    backLabel: string;
+    eyebrowPrefix: string;
+    liveLabel: string;
+    sourceLabel: string;
+    plateLabel: string;
+    featuresHeading: string;
+    techHeading: string;
+    galleryHeading: string;
+    nextLabel: string;
+    exploreNextLabel: string;
+  };
+}
+
+export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
+  welcome: {
+    enabled: true,
+    themeMode: "match",
+    durationMs: 1350,
+    showSkip: true,
+    eyebrow: "FOLIO // EDITION 2026",
+    headline: "WELCOME",
+    greeting: "Welcome to my digital space.",
+    annotation: "hand-drawn playground × spatial 3d",
+    loadingLabel: "PREPARING CANVAS",
+    skipLabel: "Skip ↗",
+  },
+  nav: {
+    home: "Home",
+    about: "About",
+    works: "Works",
+    experience: "Experience",
+    archive: "Archive",
+    contact: "Contact",
+    directoryLabel: "DIRECTORY // PORTFOLIO",
+    sectionsSuffix: "SECTIONS",
+    darkLabel: "Dark",
+    lightLabel: "Light",
+  },
+  hero: {
+    railLabel: "FIG. 00 / INTERACTIVE ARCHIVE",
+    primaryPrefix: "01.",
+    passAnnotation: "grab the pass",
+    lanyardHint: "drag, throw, tap to flip",
+    scrollLabel: "Scroll down",
+  },
+  about: {
+    number: "01",
+    portraitPrefix: "FIG. 01 / ",
+    portraitCaption: "PORTRAIT / STUDIO",
+    philosophyTitle: "Creative Philosophy",
+    focusTitle: "Current Focus",
+    interestsTitle: "Interests & Disciplines",
+    emptyPortraitLabel: "Upload portrait in /studio",
+  },
+  works: {
+    number: "02",
+    eyebrow: "Works & Stack",
+    title: "Selected Works.",
+    subtitle: "open a folder to view each collection",
+    stackLabel: "Stack Icons",
+    clearFilterLabel: "show all ×",
+    dialTitle: "Index Dial",
+    dialHint: "scroll, drag, or click",
+    dialFooterNote: "spin the wheel to inspect each project plate",
+    dialKeysHint: "↑ / ↓ keys",
+    primaryCtaLabel: "Read Case Study",
+    secondaryCtaLabel: "Case Study",
+    liveLabel: "Live ↗",
+    sourceLabel: "Source ↗",
+    featuredBadge: "★ featured",
+    countSuffix: "PROJECTS",
+    emptyMessage: "No published projects yet. Add your first project in /studio.",
+    emptyFilteredPrefix: "No published projects linked to",
+    showAllButtonLabel: "Show All Works",
+    itemNumberPrefix: "no.",
+    sketchPrefix: "sketch no.",
+    draftPlateBadge: "draft plate",
+  },
+  experience: {
+    number: "03",
+    eyebrow: "Curriculum",
+    title: "Experience & Education.",
+    annotation: "chronological ledger",
+    workHeading: "Experience",
+    educationHeading: "Education",
+    presentLabel: "Present",
+  },
+  landscape: {
+    enabled: true,
+    eyebrow: "05 / LANDSCAPE GALLERY",
+    title: "Wide Horizons & Scenery.",
+    subtitle:
+      "Widescreen frames of skies, architecture, and quiet places shot in landscape ratio.",
+    annotation: "scroll slowly to shift the horizon",
+  },
+  waifu: {
+    enabled: true,
+    eyebrow: "06 / WAIFU SHOWCASE",
+    title: "My Favorite Anime Waifus.",
+    subtitle:
+      "Portrait gallery of favorite anime characters arranged in layered parallax.",
+    annotation: "character portraits in motion",
+    spotlightTitle: "Favorite anime characters in one frame.",
+    spotlightBody:
+      "A dedicated corner for favorite anime portraits, managed directly from Studio.",
+  },
+  archive: {
+    enabled: true,
+    eyebrow: "ARCHIVE",
+    eyebrowSub: "PHOTOGRAPHY ROLL",
+    title: "Contact Sheet & Frames.",
+    annotation: "swipe or pick frame",
+    activeLabel: "ACTIVE EXPOSURE",
+    emptyTitle: "Contact Sheet Ready",
+    emptyBody:
+      "Upload photos, assign categories, and pick a cover frame in /studio → Gallery Manager.",
+  },
+  contact: {
+    eyebrow: "FEEDBACK / SARAN & KRITIK",
+    availabilityAnnotation: "masukan kamu masuk langsung ke pemilik web",
+    heading: "Saran, Kritik & Upvote.",
+    leadCopy: "Suka dengan website ini? Beri upvote atau kirim saran dan kritik secara privat.",
+    upvoteEyebrow: "APRESIASI PORTFOLIO",
+    upvotePrompt: "Dukung website ini",
+    upvoteThanks: "Terima kasih atas upvote-nya",
+    formHeading: "Kirim Saran & Kritik",
+    formNote: "Masukan dikirim secara privat ke dashboard pemilik dan tidak ditampilkan ke publik.",
+    anonymousLabel: "Kirim Anonim",
+    directLabel: "Direct Email",
+    copyLabel: "Copy",
+    copiedLabel: "Copied",
+    strokeWord: "OPEN CHANNEL",
+    nameLabel: "01 / Nama",
+    namePlaceholder: "Nama kamu",
+    emailLabel: "02 / Email Address *",
+    emailPlaceholder: "you@example.com",
+    subjectLabel: "03 / Subject",
+    subjectPlaceholder: "Project inquiry or collaboration",
+    messageLabel: "02 / Saran & Kritik",
+    messagePlaceholder: "Tulis saran atau kritik kamu untuk website ini...",
+    submitLabel: "Kirim Saran & Kritik",
+    submittingLabel: "Mengirim...",
+    successMessage:
+      "Terima kasih! Saran dan kritik kamu sudah tersimpan untuk pemilik website.",
+    nameMinError: "Isi nama minimal 2 karakter, atau centang Kirim Anonim.",
+    emailValidError: "Please enter a valid email address",
+    messageMinError: "Tulis saran atau kritik minimal 4 karakter.",
+  },
+  footer: {
+    backToTopLabel: "Back to top",
+    copyrightNote: "",
+  },
+  projectDetail: {
+    backLabel: "Back to Archive",
+    eyebrowPrefix: "CASE STUDY //",
+    liveLabel: "Live Project",
+    sourceLabel: "GitHub Repository",
+    plateLabel: "SPECIMEN PLATE",
+    featuresHeading: "Key Features",
+    techHeading: "Technologies Used",
+    galleryHeading: "Project Gallery",
+    nextLabel: "Next Project",
+    exploreNextLabel: "View Next Project",
+  },
+};
+
+export function mergeSectionCopy(
+  raw?: string | Partial<SectionCopyConfig> | null
+): SectionCopyConfig {
+  let parsed: Partial<SectionCopyConfig> = {};
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      parsed = JSON.parse(raw) as Partial<SectionCopyConfig>;
+    } catch {
+      parsed = {};
+    }
+  } else if (raw && typeof raw === "object") {
+    parsed = raw;
+  }
+
+  return {
+    welcome: { ...DEFAULT_SECTION_COPY.welcome, ...(parsed.welcome || {}) },
+    nav: { ...DEFAULT_SECTION_COPY.nav, ...(parsed.nav || {}) },
+    hero: { ...DEFAULT_SECTION_COPY.hero, ...(parsed.hero || {}) },
+    about: { ...DEFAULT_SECTION_COPY.about, ...(parsed.about || {}) },
+    works: { ...DEFAULT_SECTION_COPY.works, ...(parsed.works || {}) },
+    experience: {
+      ...DEFAULT_SECTION_COPY.experience,
+      ...(parsed.experience || {}),
+    },
+    landscape: {
+      ...DEFAULT_SECTION_COPY.landscape,
+      ...(parsed.landscape || {}),
+    },
+    waifu: {
+      ...DEFAULT_SECTION_COPY.waifu,
+      ...(parsed.waifu || {}),
+    },
+    archive: { ...DEFAULT_SECTION_COPY.archive, ...(parsed.archive || {}) },
+    contact: { ...DEFAULT_SECTION_COPY.contact, ...(parsed.contact || {}) },
+    footer: { ...DEFAULT_SECTION_COPY.footer, ...(parsed.footer || {}) },
+    projectDetail: {
+      ...DEFAULT_SECTION_COPY.projectDetail,
+      ...(parsed.projectDetail || {}),
+    },
+  };
+}

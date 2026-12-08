@@ -1,0 +1,4790 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  Settings,
+  Sparkles,
+  User,
+  Wrench,
+  FolderKanban,
+  Briefcase,
+  GraduationCap,
+  Image as ImageIcon,
+  Share2,
+  Palette,
+  Sliders,
+  Globe,
+  Mail,
+  Eye,
+  Monitor,
+  Smartphone,
+  Save,
+  RotateCcw,
+  Rocket,
+  LogOut,
+  Plus,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+  X,
+  Type,
+  Search,
+  CheckCircle2,
+  Zap,
+  ArrowRight,
+  ExternalLink,
+  Mountain,
+} from "lucide-react";
+import type { PortfolioData } from "@/lib/portfolio";
+import {
+  WAIFU_PLACEMENT_OPTIONS,
+  getWaifuPlacement,
+  isArchiveGalleryImage,
+  isLandscapeGalleryImage,
+  isWaifuGalleryImage,
+  toWaifuCategory,
+  type WaifuPlacement,
+} from "@/lib/works";
+import { PortfolioShell } from "../PortfolioShell";
+import { ImageUploader } from "./ImageUploader";
+import {
+  ColorField,
+  SectionCopyEditor,
+  THEME_COLOR_PRESETS,
+} from "./SectionCopyEditor";
+import {
+  LANGUAGE_BRAND_PRESETS,
+  LanguageBrandLogo,
+} from "../ui/LanguageBrandLogo";
+import { cn } from "@/lib/utils";
+
+type TabId =
+  | "overview"
+  | "general"
+  | "sections"
+  | "intro"
+  | "hero"
+  | "lanyard"
+  | "about"
+  | "languages"
+  | "projects"
+  | "experience"
+  | "education"
+  | "landscape"
+  | "waifu"
+  | "gallery"
+  | "socials"
+  | "theme"
+  | "animation"
+  | "seo"
+  | "feedback"
+  | "messages";
+
+interface ContactMessageItem {
+  id: string;
+  name: string;
+  email: string;
+  subject: string | null;
+  message: string;
+  status: string;
+  createdAt: string | Date;
+}
+
+interface SidebarItem {
+  id: TabId;
+  label: string;
+  description: string;
+  saveMode: "draft" | "instant" | "none";
+  icon: React.ComponentType<{ className?: string }>;
+  keywords: string;
+}
+
+const SIDEBAR_GROUPS: Array<{
+  group: string;
+  items: SidebarItem[];
+}> = [
+  {
+    group: "Workspace",
+    items: [
+      {
+        id: "overview",
+        label: "Overview",
+        description: "Ringkasan isi portfolio dan pintasan cepat ke setiap bagian website.",
+        saveMode: "none",
+        icon: LayoutDashboard,
+        keywords: "dashboard home ringkasan cepat",
+      },
+      {
+        id: "feedback",
+        label: "Saran & Kritik",
+        description: "Kelola saran, kritik, dan upvote dari pengunjung: balas langsung, ubah status (Planned/Done), atau sembunyikan spam.",
+        saveMode: "instant",
+        icon: Sparkles,
+        keywords: "saran kritik feedback upvote balasan komentar",
+      },
+      {
+        id: "messages",
+        label: "Messages",
+        description: "Pesan yang dikirim pengunjung melalui form kontak di halaman utama.",
+        saveMode: "instant",
+        icon: Mail,
+        keywords: "pesan inbox kontak email",
+      },
+    ],
+  },
+  {
+    group: "Page Content",
+    items: [
+      {
+        id: "sections",
+        label: "All Page Texts",
+        description: "Ubah semua teks di seluruh section (Welcome Intro, Nav, Hero, About, Works, Contact, dll).",
+        saveMode: "draft",
+        icon: Type,
+        keywords: "teks text copywriting tulisan label welcome intro",
+      },
+      {
+        id: "intro",
+        label: "Welcome Intro",
+        description: "Atur layar pembuka (aktif/nonaktif, tema Dark/Light, durasi, tombol Skip, dan semua teks intro).",
+        saveMode: "draft",
+        icon: Zap,
+        keywords: "welcome intro loading curtain pembuka tema dark light durasi skip",
+      },
+      {
+        id: "hero",
+        label: "Hero & Intro",
+        description: "Atur greeting, judul utama, subjudul, deskripsi, dan tombol CTA di bagian paling atas.",
+        saveMode: "draft",
+        icon: Sparkles,
+        keywords: "hero banner atas greeting heading cta",
+      },
+      {
+        id: "about",
+        label: "About Me",
+        description: "Edit bio, filosofi desain, fokus saat ini, minat, serta foto potret Anda.",
+        saveMode: "draft",
+        icon: User,
+        keywords: "tentang saya bio profil foto",
+      },
+      {
+        id: "lanyard",
+        label: "3D Lanyard",
+        description: "Atur kartu ID 3D interaktif di Hero (nama, role, handle, warna, dan foto avatar).",
+        saveMode: "draft",
+        icon: User,
+        keywords: "lanyard 3d kartu id card avatar",
+      },
+      {
+        id: "socials",
+        label: "Social Links",
+        description: "Kelola tautan media sosial dan profil eksternal di bagian Contact.",
+        saveMode: "instant",
+        icon: Share2,
+        keywords: "sosial media github linkedin instagram link",
+      },
+    ],
+  },
+  {
+    group: "Portfolio Items",
+    items: [
+      {
+        id: "projects",
+        label: "Projects & Short Films",
+        description:
+          "Tambah, ubah, atau urutkan proyek & film pendek. Isi Category = 'Short Film' + link YouTube/Vimeo di Project URL agar otomatis masuk ke folder Short Films.",
+        saveMode: "instant",
+        icon: FolderKanban,
+        keywords: "proyek karya portfolio works",
+      },
+      {
+        id: "languages",
+        label: "Stack & Languages",
+        description: "Kelola ikon teknologi & bahasa pemrograman untuk filter di section Works.",
+        saveMode: "instant",
+        icon: Wrench,
+        keywords: "bahasa pemrograman stack icon skill filter",
+      },
+      {
+        id: "experience",
+        label: "Experience",
+        description: "Kelola riwayat pengalaman kerja, peran, perusahaan, dan pencapaian.",
+        saveMode: "instant",
+        icon: Briefcase,
+        keywords: "pengalaman kerja karir",
+      },
+      {
+        id: "education",
+        label: "Education",
+        description: "Kelola riwayat pendidikan, institusi, tahun, dan sertifikasi.",
+        saveMode: "instant",
+        icon: GraduationCap,
+        keywords: "pendidikan kuliah sekolah",
+      },
+      {
+        id: "landscape",
+        label: "Landscape",
+        description: "Atur section Landscape Parallax (judul, toggle tampil) dan kelola foto landscape 16:9 / 21:9.",
+        saveMode: "instant",
+        icon: Mountain,
+        keywords: "landscape scenery panorama wide banner parallax",
+      },
+      {
+        id: "waifu",
+        label: "Waifu Showcase",
+        description: "Atur section Waifu Anime Parallax (judul, spotlight, toggle) dan kelola foto portrait waifu.",
+        saveMode: "instant",
+        icon: Sparkles,
+        keywords: "waifu anime character portrait showcase parallax",
+      },
+      {
+        id: "gallery",
+        label: "Visual Archive",
+        description: "Atur section Visual Archive & Photography dan kelola foto carousel arsip.",
+        saveMode: "instant",
+        icon: ImageIcon,
+        keywords: "galeri foto gambar carousel archive photography",
+      },
+    ],
+  },
+  {
+    group: "Look & System",
+    items: [
+      {
+        id: "general",
+        label: "General & Branding",
+        description: "Atur nama brand, teks logo, email kontak, status ketersediaan, dan toggle arsip.",
+        saveMode: "draft",
+        icon: Settings,
+        keywords: "umum brand logo email available",
+      },
+      {
+        id: "theme",
+        label: "Theme & Colors",
+        description: "Pilih preset palet warna atau sesuaikan warna Light & Dark mode secara manual.",
+        saveMode: "draft",
+        icon: Palette,
+        keywords: "tema warna light dark palette",
+      },
+      {
+        id: "animation",
+        label: "Motion & 3D",
+        description: "Atur efek animasi scroll, kecepatan teks berjalan, dan intensitas interaksi 3D.",
+        saveMode: "draft",
+        icon: Sliders,
+        keywords: "animasi gsap scroll motion",
+      },
+      {
+        id: "seo",
+        label: "SEO & Meta",
+        description: "Atur judul tab browser, deskripsi pencarian Google, dan gambar preview link (OG).",
+        saveMode: "draft",
+        icon: Globe,
+        keywords: "seo meta title description google",
+      },
+    ],
+  },
+];
+
+const SIDEBAR_ITEMS: SidebarItem[] = SIDEBAR_GROUPS.flatMap((g) => g.items);
+
+export function StudioDashboard({
+  initialDraft,
+  initialMessages,
+  adminEmail,
+}: {
+  initialDraft: PortfolioData;
+  initialMessages: ContactMessageItem[];
+  adminEmail: string;
+}) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [draft, setDraft] = useState<PortfolioData>(initialDraft);
+  const [messages, setMessages] = useState<ContactMessageItem[]>(initialMessages);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
+  const [menuQuery, setMenuQuery] = useState("");
+
+  // Unsaved changes browser warning
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3200);
+  };
+
+  const refreshData = async () => {
+    const res = await fetch("/api/studio/data");
+    if (res.ok) {
+      const json = await res.json();
+      setDraft(json.draft);
+      setMessages(json.messages);
+      setDirty(false);
+    }
+  };
+
+  const handleSaveOrPublish = async (action: "save" | "publish" | "discard") => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/studio/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          siteSettings: draft.siteSettings,
+          heroContent: draft.heroContent,
+          lanyardSettings: draft.lanyardSettings,
+          aboutContent: draft.aboutContent,
+          languagesContent: draft.languagesContent,
+          animationSettings: draft.animationSettings,
+          themeSettings: draft.themeSettings,
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to save");
+      if (action === "discard") {
+        await refreshData();
+        showToast("Draft reverted to published version.");
+      } else if (action === "publish") {
+        setDirty(false);
+        showToast("Changes published live!");
+      } else {
+        setDirty(false);
+        showToast("Draft saved.");
+      }
+    } catch {
+      showToast("Error saving changes.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/studio/login");
+    router.refresh();
+  };
+
+  // --- Programming Languages CRUD helpers ---
+  const [newLang, setNewLang] = useState({
+    name: "",
+    logoKey: "",
+    accentColor: "",
+    description: "",
+    experienceLevel: "",
+    relatedProjectId: "",
+  });
+
+  const [editingLangId, setEditingLangId] = useState<string | null>(null);
+  const [editingLangForm, setEditingLangForm] = useState({
+    name: "",
+    logoKey: "",
+    accentColor: "",
+    description: "",
+    experienceLevel: "",
+    relatedProjectId: "",
+  });
+
+  const addLanguage = async () => {
+    if (!newLang.name) return;
+    const res = await fetch("/api/studio/languages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newLang),
+    });
+    if (res.ok) {
+      setNewLang({
+        name: "",
+        logoKey: "",
+        accentColor: "",
+        description: "",
+        experienceLevel: "",
+        relatedProjectId: "",
+      });
+      await refreshData();
+      showToast("Language added.");
+    }
+  };
+
+  const updateLanguage = async (id: string, patch: Record<string, unknown>) => {
+    const res = await fetch("/api/studio/languages", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...patch }),
+    });
+    if (res.ok) {
+      await refreshData();
+      showToast("Language updated.");
+    }
+  };
+
+  const moveLanguage = async (idx: number, dir: -1 | 1) => {
+    const list = [...draft.programmingLanguages];
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= list.length) return;
+    [list[idx], list[swapIdx]] = [list[swapIdx], list[idx]];
+    const reorder = list.map((l, i) => ({ id: l.id, sortOrder: i }));
+    await fetch("/api/studio/languages", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reorder }),
+    });
+    await refreshData();
+  };
+
+  const deleteLanguage = async (id: string) => {
+    if (!confirm("Delete this programming language?")) return;
+    const res = await fetch(`/api/studio/languages?id=${id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      await refreshData();
+      showToast("Language deleted.");
+    }
+  };
+
+  const [editingProject, setEditingProject] = useState<{
+    id?: string;
+    title: string;
+    slug: string;
+    shortDescription: string;
+    overview: string;
+    challenge: string;
+    solution: string;
+    category: string;
+    technologiesText: string;
+    featuresText: string;
+    thumbnail: string | null;
+    projectUrl: string;
+    githubUrl: string;
+    completionDate: string;
+    featured: boolean;
+    status: string;
+    accentColor: string;
+  } | null>(null);
+
+  const saveProject = async () => {
+    if (!editingProject) return;
+    const payload = {
+      ...editingProject,
+      technologiesList: editingProject.technologiesText
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+      featuresList: editingProject.featuresText
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+    const res = await fetch("/api/studio/projects", {
+      method: editingProject.id ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      setEditingProject(null);
+      await refreshData();
+      showToast("Project saved.");
+    }
+  };
+
+  const deleteProject = async (id: string) => {
+    if (!confirm("Delete this project?")) return;
+    const res = await fetch(`/api/studio/projects?id=${id}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      await refreshData();
+      showToast("Project deleted.");
+    }
+  };
+
+  const moveProject = async (idx: number, dir: -1 | 1) => {
+    const list = [...draft.projects];
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= list.length) return;
+    [list[idx], list[swapIdx]] = [list[swapIdx], list[idx]];
+    const reorder = list.map((p, i) => ({ id: p.id, sortOrder: i }));
+    await fetch("/api/studio/projects", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reorder }),
+    });
+    await refreshData();
+  };
+
+  const [newExp, setNewExp] = useState({
+    organization: "",
+    position: "",
+    type: "WORK",
+    description: "",
+    startDate: "",
+    endDate: "",
+    isCurrent: false,
+  });
+
+  const addExperience = async () => {
+    if (!newExp.organization || !newExp.position || !newExp.startDate) return;
+    const res = await fetch("/api/studio/experience", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newExp),
+    });
+    if (res.ok) {
+      setNewExp({
+        organization: "",
+        position: "",
+        type: "WORK",
+        description: "",
+        startDate: "",
+        endDate: "",
+        isCurrent: false,
+      });
+      await refreshData();
+      showToast("Experience added.");
+    }
+  };
+
+  const deleteExperience = async (id: string) => {
+    if (!confirm("Delete this experience entry?")) return;
+    await fetch(`/api/studio/experience?id=${id}`, { method: "DELETE" });
+    await refreshData();
+    showToast("Experience deleted.");
+  };
+
+  const [newEdu, setNewEdu] = useState({
+    institution: "",
+    degree: "",
+    field: "",
+    description: "",
+    startDate: "",
+    endDate: "",
+    logo: "",
+  });
+
+  const [editingEduId, setEditingEduId] = useState<string | null>(null);
+  const [editingEduForm, setEditingEduForm] = useState({
+    institution: "",
+    degree: "",
+    field: "",
+    description: "",
+    startDate: "",
+    endDate: "",
+    logo: "",
+    sortOrder: 0,
+    isPublished: true,
+  });
+
+  const addEducation = async () => {
+    if (!newEdu.institution || !newEdu.degree || !newEdu.startDate) return;
+    const res = await fetch("/api/studio/education", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newEdu),
+    });
+    if (res.ok) {
+      setNewEdu({
+        institution: "",
+        degree: "",
+        field: "",
+        description: "",
+        startDate: "",
+        endDate: "",
+        logo: "",
+      });
+      await refreshData();
+      showToast("Education added.");
+    }
+  };
+
+  const updateEducation = async (id: string) => {
+    const res = await fetch("/api/studio/education", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...editingEduForm }),
+    });
+    if (res.ok) {
+      setEditingEduId(null);
+      await refreshData();
+      showToast("Education updated.");
+    }
+  };
+
+  const deleteEducation = async (id: string) => {
+    if (!confirm("Delete this education entry?")) return;
+    await fetch(`/api/studio/education?id=${id}`, { method: "DELETE" });
+    await refreshData();
+    showToast("Education deleted.");
+  };
+
+  const [newSocial, setNewSocial] = useState({
+    platform: "",
+    label: "",
+    url: "",
+    icon: "Globe",
+  });
+
+  const addSocial = async () => {
+    if (!newSocial.platform || !newSocial.url) return;
+    const res = await fetch("/api/studio/socials", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newSocial),
+    });
+    if (res.ok) {
+      setNewSocial({ platform: "", label: "", url: "", icon: "Globe" });
+      await refreshData();
+      showToast("Social link added.");
+    }
+  };
+
+  const deleteSocial = async (id: string) => {
+    if (!confirm("Delete this social link?")) return;
+    await fetch(`/api/studio/socials?id=${id}`, { method: "DELETE" });
+    await refreshData();
+  };
+
+  const [newGallery, setNewGallery] = useState<{
+    url: string | null;
+    title: string;
+    description: string;
+    category: string;
+    isCover: boolean;
+  }>({ url: null, title: "", description: "", category: "archive", isCover: false });
+  const [waifuUploadPlacement, setWaifuUploadPlacement] =
+    useState<WaifuPlacement>("auto");
+
+  // Feedback moderation state (Saran & Kritik + Upvote)
+  const [feedbackList, setFeedbackList] = useState<
+    Array<{
+      id: string;
+      authorName: string;
+      category: string;
+      title: string;
+      message: string;
+      upvotes: number;
+      status: string;
+      ownerReply: string | null;
+      createdAt: string;
+    }>
+  >([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  const loadStudioFeedback = async () => {
+    setFeedbackLoading(true);
+    try {
+      const res = await fetch("/api/studio/feedback", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data.items) ? data.items : [];
+        setFeedbackList(list);
+        const nextDrafts: Record<string, string> = {};
+        list.forEach((it: { id: string; ownerReply: string | null }) => {
+          nextDrafts[it.id] = it.ownerReply || "";
+        });
+        setReplyDrafts(nextDrafts);
+      }
+    } finally {
+      setFeedbackLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "feedback") {
+      loadStudioFeedback();
+    }
+  }, [activeTab]);
+
+  const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
+  const [editingGalleryForm, setEditingGalleryForm] = useState<{
+    title: string;
+    description: string;
+    category: string;
+  }>({ title: "", description: "", category: "archive" });
+
+  const addGalleryImage = async (forcedCategory?: string) => {
+    if (!newGallery.url) return;
+    const payload = {
+      ...newGallery,
+      category: forcedCategory || newGallery.category || "photography",
+    };
+    const res = await fetch("/api/studio/gallery", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) {
+      setNewGallery({
+        url: null,
+        title: "",
+        description: "",
+        category: forcedCategory || "photography",
+        isCover: false,
+      });
+      await refreshData();
+      showToast("Photo added.");
+    }
+  };
+
+  const updateGalleryImage = async (id: string, patch: Record<string, unknown>) => {
+    const res = await fetch("/api/studio/gallery", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...patch }),
+    });
+    if (res.ok) {
+      await refreshData();
+      showToast("Gallery updated.");
+    }
+  };
+
+  const moveGalleryImage = async (idx: number, dir: -1 | 1) => {
+    const list = [...draft.galleryImages];
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= list.length) return;
+    [list[idx], list[swapIdx]] = [list[swapIdx], list[idx]];
+    const reorder = list.map((img, i) => ({ id: img.id, sortOrder: i }));
+    await fetch("/api/studio/gallery", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reorder }),
+    });
+    await refreshData();
+  };
+
+  const deleteGalleryImage = async (id: string) => {
+    if (!confirm("Delete this photo from the archive?")) return;
+    await fetch(`/api/studio/gallery?id=${id}`, { method: "DELETE" });
+    await refreshData();
+    showToast("Photo deleted.");
+  };
+
+  const unreadCount = messages.filter((m) => m.status === "UNREAD").length;
+  const activeItem = SIDEBAR_ITEMS.find((i) => i.id === activeTab) || SIDEBAR_ITEMS[0];
+  const filteredGroups = SIDEBAR_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => {
+      const q = menuQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        item.label.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.keywords.toLowerCase().includes(q)
+      );
+    }),
+  })).filter((g) => g.items.length > 0);
+
+  // Ctrl+S / Cmd+S shortcut to save draft
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!saving && dirty) {
+          handleSaveOrPublish("save");
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-canvas text-ink">
+      {/* Sidebar */}
+      <aside className="w-full lg:w-72 border-b lg:border-b-0 lg:border-r-2 border-ink bg-paper p-4 flex flex-col justify-between shrink-0 lg:sticky lg:top-0 lg:h-screen">
+        <div className="flex flex-col min-h-0 flex-1">
+          <div className="flex items-center justify-between gap-2 mb-4 px-1">
+            <div className="min-w-0">
+              <span className="font-display font-extrabold text-lg block leading-tight">
+                STUDIO CMS
+              </span>
+              <span className="font-hand text-base text-muted truncate block">
+                {adminEmail}
+              </span>
+            </div>
+
+            {/* Mobile quick links */}
+            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1.5 rounded-lg border border-ink/25 text-[11px] font-mono uppercase flex items-center gap-1 hover:bg-lavender"
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>Site</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono uppercase text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+              >
+                Out
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Menu Search */}
+          <div className="relative mb-3">
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={menuQuery}
+              onChange={(e) => setMenuQuery(e.target.value)}
+              placeholder="Cari menu (teks, warna, proyek)..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-ink/20 bg-canvas text-xs focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <nav className="flex lg:flex-col gap-1.5 lg:gap-4 overflow-x-auto lg:overflow-y-auto pb-2 lg:pb-2 lg:pr-1">
+            {filteredGroups.map((group) => (
+              <div
+                key={group.group}
+                className="flex lg:flex-col gap-1 shrink-0"
+              >
+                <span className="hidden lg:block px-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted/80 mb-0.5">
+                  {group.group}
+                </span>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={cn(
+                        "flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors text-left",
+                        active
+                          ? "bg-ink text-canvas font-semibold"
+                          : "text-muted hover:text-ink hover:bg-canvas"
+                      )}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                      {item.id === "messages" && unreadCount > 0 && (
+                        <span className="ml-auto px-1.5 py-0.5 rounded-full bg-orange text-white text-[10px] leading-none">
+                          {unreadCount}
+                        </span>
+                      )}
+                      {item.id === "sections" && !active && (
+                        <span className="hidden lg:inline-block ml-auto px-1.5 py-0.5 rounded bg-lavender text-ink text-[9px] font-mono uppercase">
+                          All
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <div className="hidden lg:block pt-4 mt-2 border-t border-ink/15 space-y-2 shrink-0">
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="w-full px-3 py-2 rounded-xl border border-ink/25 text-xs font-mono uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-lavender"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>View Live Site</span>
+          </a>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full px-3 py-2 rounded-xl text-xs font-mono uppercase tracking-wider flex items-center justify-center gap-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Action Bar */}
+        <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur-sm px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="font-display font-bold text-lg sm:text-xl">
+              {activeItem.label}
+            </h1>
+            {dirty ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-400 text-xs font-medium">
+                Ada perubahan belum dipublish
+              </span>
+            ) : (
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-canvas border border-ink/15 text-[11px] font-mono text-muted">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span>Tersinkron</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="px-3.5 py-2 rounded-xl border-2 border-ink bg-paper text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:bg-lavender"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Preview</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={saving || !dirty}
+              onClick={() => handleSaveOrPublish("discard")}
+              className="px-3 py-2 rounded-xl border border-ink/30 text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:bg-canvas disabled:opacity-40"
+              title="Batalkan perubahan draft yang belum dipublish"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Discard</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={saving || !dirty}
+              onClick={() => handleSaveOrPublish("save")}
+              className="px-3.5 py-2 rounded-xl border-2 border-ink bg-paper text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:bg-lavender disabled:opacity-40"
+              title="Simpan sebagai draft (Ctrl+S)"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Save Draft</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => handleSaveOrPublish("publish")}
+              className="px-4 py-2 rounded-xl border-2 border-ink bg-accent text-white text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:brightness-110 disabled:opacity-50"
+            >
+              <Rocket className="w-3.5 h-3.5" />
+              <span>{saving ? "Publishing..." : "Publish Live"}</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Toast */}
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50 sketch-box-sm bg-ink text-canvas px-5 py-3 text-sm font-medium">
+            {toast}
+          </div>
+        )}
+
+        {/* Tab Body */}
+        <div className="p-4 sm:p-8 max-w-5xl w-full space-y-6">
+          {/* Contextual Tab Guide */}
+          {activeTab !== "overview" && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-dashed border-ink/20">
+              <p className="text-sm text-muted leading-relaxed">
+                {activeItem.description}
+              </p>
+              {activeItem.saveMode === "draft" ? (
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300/70 text-[11px] font-mono text-amber-900 dark:text-amber-200">
+                  <Save className="w-3 h-3" />
+                  <span>Klik Save Draft / Publish Live</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300/70 text-[11px] font-mono text-emerald-900 dark:text-emerald-200">
+                  <Zap className="w-3 h-3" />
+                  <span>Auto-save ke Database</span>
+                </span>
+              )}
+            </div>
+          )}
+
+          {activeTab === "overview" && (
+            <div className="space-y-8">
+              {/* Clickable Quick Stats */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("projects")}
+                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
+                >
+                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
+                    <span>Projects</span>
+                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </span>
+                  <p className="font-display text-3xl font-extrabold mt-1">
+                    {draft.projects.length}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("languages")}
+                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
+                >
+                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
+                    <span>Stack Icons</span>
+                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </span>
+                  <p className="font-display text-3xl font-extrabold mt-1">
+                    {draft.programmingLanguages.length}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("messages")}
+                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
+                >
+                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
+                    <span>Unread Messages</span>
+                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </span>
+                  <p className="font-display text-3xl font-extrabold mt-1 text-orange">
+                    {unreadCount}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("gallery")}
+                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
+                >
+                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
+                    <span>Visual Archive</span>
+                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </span>
+                  <p className="font-display text-3xl font-extrabold mt-1">
+                    {draft.galleryImages.length}
+                  </p>
+                </button>
+              </div>
+
+              {/* Section-by-Section Quick Map */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-display text-lg font-bold">
+                    Mau edit bagian yang mana?
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("sections")}
+                    className="font-mono text-xs uppercase tracking-wider text-accent hover:underline"
+                  >
+                    Buka Semua Teks →
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[
+                    {
+                      num: "01",
+                      title: "Welcome Intro & Hero",
+                      desc: "Animasi pembuka, judul besar, greeting, CTA, dan kartu 3D Lanyard.",
+                      actions: [
+                        { label: "Edit Hero", tab: "hero" as TabId },
+                        { label: "3D Lanyard", tab: "lanyard" as TabId },
+                        { label: "Teks Intro", tab: "sections" as TabId },
+                      ],
+                    },
+                    {
+                      num: "02",
+                      title: "About Me",
+                      desc: "Profil diri, foto potret, filosofi desain, fokus kerja, dan minat.",
+                      actions: [
+                        { label: "Edit About", tab: "about" as TabId },
+                      ],
+                    },
+                    {
+                      num: "03",
+                      title: "What I Can Do & Stack",
+                      desc: "Daftar proyek, plate blueprint, dan stempel ikon teknologi filter.",
+                      actions: [
+                        { label: "Kelola Proyek", tab: "projects" as TabId },
+                        { label: "Stack Icons", tab: "languages" as TabId },
+                      ],
+                    },
+                    {
+                      num: "04",
+                      title: "Experience & Education",
+                      desc: "Riwayat pekerjaan, magang, organisasi, dan latar belakang pendidikan.",
+                      actions: [
+                        { label: "Experience", tab: "experience" as TabId },
+                        { label: "Education", tab: "education" as TabId },
+                      ],
+                    },
+                    {
+                      num: "05",
+                      title: "Visual Archive",
+                      desc: "Galeri foto, eksplorasi desain, dan toggle tampil/sembunyi.",
+                      actions: [
+                        { label: "Kelola Galeri", tab: "gallery" as TabId },
+                      ],
+                    },
+                    {
+                      num: "06",
+                      title: "Tampilan, Warna & Kontak",
+                      desc: "Palet tema Light/Dark, kecepatan animasi, tautan sosial, dan SEO.",
+                      actions: [
+                        { label: "Theme", tab: "theme" as TabId },
+                        { label: "Socials", tab: "socials" as TabId },
+                        { label: "General", tab: "general" as TabId },
+                      ],
+                    },
+                  ].map((card) => (
+                    <div
+                      key={card.num}
+                      className="sketch-box-sm bg-paper p-5 flex flex-col justify-between gap-4"
+                    >
+                      <div>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
+                          Section {card.num}
+                        </span>
+                        <h3 className="font-display font-bold text-base mt-0.5">
+                          {card.title}
+                        </h3>
+                        <p className="text-xs text-muted mt-1 leading-relaxed">
+                          {card.desc}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-ink/10">
+                        {card.actions.map((act) => (
+                          <button
+                            key={act.label}
+                            type="button"
+                            onClick={() => setActiveTab(act.tab)}
+                            className="px-2.5 py-1 rounded-lg border border-ink/25 bg-canvas text-[11px] font-mono hover:bg-ink hover:text-canvas transition-colors"
+                          >
+                            {act.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Workflow Guide */}
+              <div className="sketch-box-sm bg-paper/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold">
+                    Tips Cepat
+                  </span>
+                  <p className="text-xs text-muted leading-relaxed">
+                    Menu di <strong>Page Content</strong> &amp; <strong>Look &amp; System</strong> memakai sistem Draft — tekan{" "}
+                    <kbd className="px-1.5 py-0.5 rounded bg-canvas border border-ink/20 font-mono text-[10px]">
+                      Ctrl+S
+                    </kbd>{" "}
+                    untuk simpan draft atau klik <strong>Publish Live</strong> agar tampil di web. Menu di{" "}
+                    <strong>Portfolio Items</strong> langsung tersimpan otomatis.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="shrink-0 px-4 py-2 rounded-xl border-2 border-ink bg-paper text-xs font-mono uppercase tracking-wider hover:bg-lavender"
+                >
+                  Buka Live Preview
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "general" && (
+            <div className="sketch-box bg-paper p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field
+                  label="Website Title"
+                  value={draft.siteSettings.websiteTitle}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, websiteTitle: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Logo Text"
+                  value={draft.siteSettings.logoText}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, logoText: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Owner Name"
+                  value={draft.siteSettings.ownerName}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, ownerName: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Main Role"
+                  value={draft.siteSettings.mainRole}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, mainRole: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Contact Email"
+                  value={draft.siteSettings.email}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, email: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Availability Text"
+                  value={draft.siteSettings.availabilityText}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, availabilityText: v },
+                    });
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-6 pt-2">
+                <Toggle
+                  label="Available for work"
+                  checked={draft.siteSettings.isAvailable}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, isAvailable: v },
+                    });
+                  }}
+                />
+                <Toggle
+                  label="Show Visual Archive Carousel"
+                  checked={draft.siteSettings.showPlayground}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      siteSettings: { ...draft.siteSettings, showPlayground: v },
+                    });
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === "sections" && (
+            <SectionCopyEditor
+              value={draft.siteSettings.sectionCopyConfig}
+              onChange={(nextCopy) => {
+                setDirty(true);
+                setDraft({
+                  ...draft,
+                  siteSettings: {
+                    ...draft.siteSettings,
+                    sectionCopyConfig: nextCopy,
+                    sectionCopy: JSON.stringify(nextCopy),
+                  },
+                });
+              }}
+              core={{
+                siteSettings: draft.siteSettings,
+                heroContent: draft.heroContent,
+                aboutContent: draft.aboutContent,
+                strokeTextContent: draft.animationSettings.strokeTextContent,
+                onUpdateSite: (patch) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    siteSettings: { ...draft.siteSettings, ...patch },
+                  });
+                },
+                onUpdateHero: (patch) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    heroContent: { ...draft.heroContent, ...patch },
+                  });
+                },
+                onUpdateAbout: (patch) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: { ...draft.aboutContent, ...patch },
+                  });
+                },
+                onUpdateStrokeContent: (val) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    animationSettings: {
+                      ...draft.animationSettings,
+                      strokeTextContent: val,
+                    },
+                  });
+                },
+              }}
+            />
+          )}
+
+          {activeTab === "intro" && (() => {
+            const copyCfg = draft.siteSettings.sectionCopyConfig;
+            const welcome = copyCfg.welcome;
+            const patchWelcome = (patch: Partial<typeof welcome>) => {
+              const nextCopy = {
+                ...copyCfg,
+                welcome: { ...welcome, ...patch },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+
+            return (
+              <div className="space-y-6">
+                <div className="sketch-box bg-paper p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display font-bold text-lg">
+                        Welcome Intro Settings
+                      </h3>
+                      <p className="text-xs text-muted">
+                        Secara default, warna intro mengikuti tema Dark/Light Mode homepage. Klik <strong>Save Draft / Publish</strong> untuk menyimpan.
+                      </p>
+                    </div>
+                    <a
+                      href="/?intro=1"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-xl border border-ink/25 bg-canvas hover:border-accent text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                    >
+                      <span>Preview Intro</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-ink/10">
+                    <Toggle
+                      label="Aktifkan Welcome Intro"
+                      checked={welcome.enabled !== false}
+                      onChange={(v) => patchWelcome({ enabled: v })}
+                    />
+                    <Toggle
+                      label="Tampilkan Tombol Skip"
+                      checked={welcome.showSkip !== false}
+                      onChange={(v) => patchWelcome({ showSkip: v })}
+                    />
+                  </div>
+
+                  {/* Theme Mode */}
+                  <div className="space-y-2">
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+                      Mode Warna Intro
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        {
+                          value: "match" as const,
+                          label: "Ikuti Dark / Light Mode Homepage (Recommended)",
+                        },
+                        {
+                          value: "inverted" as const,
+                          label: "Kontras Terbalik (Inverted)",
+                        },
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => patchWelcome({ themeMode: opt.value })}
+                          className={`px-3 py-2 rounded-xl border text-xs font-mono transition-colors ${
+                            (welcome.themeMode || "match") === opt.value
+                              ? "bg-accent text-white border-accent"
+                              : "bg-canvas text-muted border-ink/20 hover:text-ink"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Duration */}
+                  <div className="space-y-2">
+                    <label className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+                      Durasi Intro ({((welcome.durationMs || 1350) / 1000).toFixed(2)}s)
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: "Cepat (0.9s)", ms: 900 },
+                        { label: "Normal (1.35s)", ms: 1350 },
+                        { label: "Sinematik (2.0s)", ms: 2000 },
+                      ].map((opt) => (
+                        <button
+                          key={opt.ms}
+                          type="button"
+                          onClick={() => patchWelcome({ durationMs: opt.ms })}
+                          className={`px-3 py-1.5 rounded-xl border text-xs font-mono transition-colors ${
+                            (welcome.durationMs || 1350) === opt.ms
+                              ? "bg-accent text-white border-accent"
+                              : "bg-canvas text-muted border-ink/20 hover:text-ink"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* All Welcome Text Fields */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-ink/10">
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">
+                        Main Headline
+                      </label>
+                      <input
+                        value={welcome.headline}
+                        onChange={(e) =>
+                          patchWelcome({ headline: e.target.value })
+                        }
+                        placeholder="WELCOME"
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">
+                        Top Eyebrow / Edition Label
+                      </label>
+                      <input
+                        value={welcome.eyebrow}
+                        onChange={(e) =>
+                          patchWelcome({ eyebrow: e.target.value })
+                        }
+                        placeholder="FOLIO // EDITION 2026"
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">
+                        Handwritten Annotation
+                      </label>
+                      <input
+                        value={welcome.annotation}
+                        onChange={(e) =>
+                          patchWelcome({ annotation: e.target.value })
+                        }
+                        placeholder="hand-drawn playground × spatial 3d"
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">
+                        Skip Button Label
+                      </label>
+                      <input
+                        value={welcome.skipLabel}
+                        onChange={(e) =>
+                          patchWelcome({ skipLabel: e.target.value })
+                        }
+                        placeholder="Skip ↗"
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-mono text-[10px] uppercase tracking-wider text-muted mb-1">
+                        Short Greeting
+                      </label>
+                      <input
+                        value={welcome.greeting}
+                        onChange={(e) =>
+                          patchWelcome({ greeting: e.target.value })
+                        }
+                        placeholder="Welcome to my digital space."
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {activeTab === "hero" && (
+            <div className="sketch-box bg-paper p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field
+                  label="Greeting"
+                  value={draft.heroContent.greeting}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: { ...draft.heroContent, greeting: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Availability Badge"
+                  value={draft.heroContent.availabilityStatus}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: { ...draft.heroContent, availabilityStatus: v },
+                    });
+                  }}
+                />
+              </div>
+              <Field
+                label="Hero Heading"
+                value={draft.heroContent.heading}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    heroContent: { ...draft.heroContent, heading: v },
+                  });
+                }}
+              />
+              <Field
+                label="Subheading"
+                value={draft.heroContent.subheading}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    heroContent: { ...draft.heroContent, subheading: v },
+                  });
+                }}
+              />
+              <TextArea
+                label="Description"
+                value={draft.heroContent.description}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    heroContent: { ...draft.heroContent, description: v },
+                  });
+                }}
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field
+                  label="Primary CTA Label"
+                  value={draft.heroContent.primaryCtaLabel}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: { ...draft.heroContent, primaryCtaLabel: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Primary CTA URL"
+                  value={draft.heroContent.primaryCtaUrl}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: { ...draft.heroContent, primaryCtaUrl: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Secondary CTA Label"
+                  value={draft.heroContent.secondaryCtaLabel}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: { ...draft.heroContent, secondaryCtaLabel: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Secondary CTA URL"
+                  value={draft.heroContent.secondaryCtaUrl}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: { ...draft.heroContent, secondaryCtaUrl: v },
+                    });
+                  }}
+                />
+              </div>
+              <div className="pt-2 border-t border-ink/15 space-y-2">
+                <ImageUploader
+                  label="Hero Parallax Background Image"
+                  value={draft.heroContent.profileImage || ""}
+                  onChange={(url) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      heroContent: {
+                        ...draft.heroContent,
+                        profileImage: url || null,
+                      },
+                    });
+                  }}
+                />
+                <p className="text-xs text-muted">
+                  Upload foto untuk latar parallax di bagian Hero. Jika kosong, Hero otomatis memakai foto pertama dari <strong>Visual Archive</strong>.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl border border-ink/20 bg-canvas text-xs text-muted">
+                The Hero 3D centerpiece is now the interactive 3D Lanyard. Customize its strap, ID card, photo, and physics in the <strong>3D Lanyard</strong> tab.
+              </div>
+            </div>
+          )}
+
+          {activeTab === "lanyard" && (
+            <div className="sketch-box bg-paper p-6 space-y-6">
+              <div className="flex flex-wrap gap-6">
+                <Toggle
+                  label="Enable React Bits Lanyard"
+                  checked={draft.lanyardSettings.enabled}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, enabled: v },
+                    });
+                  }}
+                />
+                <Toggle
+                  label="Interactive (Drag / Throw / Flip)"
+                  checked={draft.lanyardSettings.interactive}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, interactive: v },
+                    });
+                  }}
+                />
+                <Toggle
+                  label="Drop-In Intro"
+                  checked={draft.lanyardSettings.intro}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, intro: v },
+                    });
+                  }}
+                />
+              </div>
+
+              {/* Official React Bits Image Overrides */}
+              <div className="p-4 rounded-xl border border-ink/20 bg-canvas space-y-4">
+                <p className="font-mono text-xs uppercase tracking-wider text-muted">
+                  Custom Card & Strap Textures (Optional — auto-generates hand-drawn card if Front Image is empty)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <ImageUploader
+                    label="ID Card Front Image (frontImage)"
+                    value={draft.lanyardSettings.frontImage}
+                    onChange={(url) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, frontImage: url },
+                      });
+                    }}
+                  />
+                  <ImageUploader
+                    label="ID Card Back Image (backImage)"
+                    value={draft.lanyardSettings.backImage}
+                    onChange={(url) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, backImage: url },
+                      });
+                    }}
+                  />
+                </div>
+                <ImageUploader
+                  label="Lanyard Strap Band Image (strapImage)"
+                  value={draft.lanyardSettings.strapImage}
+                  onChange={(url) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, strapImage: url },
+                    });
+                  }}
+                />
+              </div>
+
+              {/* Auto-generated Card Branding */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field
+                  label="Card Owner Name"
+                  value={draft.lanyardSettings.cardName}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, cardName: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Card Role"
+                  value={draft.lanyardSettings.cardRole}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, cardRole: v },
+                    });
+                  }}
+                />
+                <ImageUploader
+                  label="Profile Photo (for auto card)"
+                  value={draft.lanyardSettings.profilePhoto}
+                  onChange={(url) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, profilePhoto: url },
+                    });
+                  }}
+                />
+                <ImageUploader
+                  label="Personal Logo (for auto card)"
+                  value={draft.lanyardSettings.personalLogo}
+                  onChange={(url) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, personalLogo: url },
+                    });
+                  }}
+                />
+              </div>
+
+              {/* React Bits Appearance Props */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                    Position (anchor)
+                  </label>
+                  <select
+                    value={draft.lanyardSettings.anchor}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, anchor: e.target.value },
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-ink/25 bg-canvas text-sm"
+                  >
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                    Orientation
+                  </label>
+                  <select
+                    value={draft.lanyardSettings.orientation}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, orientation: e.target.value },
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-ink/25 bg-canvas text-sm"
+                  >
+                    <option value="portrait">Portrait</option>
+                    <option value="landscape">Landscape</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                    Card Finish
+                  </label>
+                  <select
+                    value={draft.lanyardSettings.finish}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, finish: e.target.value },
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-ink/25 bg-canvas text-sm"
+                  >
+                    <option value="glossy">Glossy</option>
+                    <option value="matte">Matte</option>
+                    <option value="holographic">Holographic</option>
+                    <option value="metallic">Metallic</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                    Metal Hardware
+                  </label>
+                  <select
+                    value={draft.lanyardSettings.metal}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, metal: e.target.value },
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-ink/25 bg-canvas text-sm"
+                  >
+                    <option value="silver">Silver</option>
+                    <option value="gold">Gold</option>
+                    <option value="graphite">Graphite</option>
+                  </select>
+                </div>
+
+                <Field
+                  label="Strap Color"
+                  value={draft.lanyardSettings.strapColor}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, strapColor: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Card Color"
+                  value={draft.lanyardSettings.cardColor}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      lanyardSettings: { ...draft.lanyardSettings, cardColor: v },
+                    });
+                  }}
+                />
+              </div>
+
+              {/* React Bits Scale & Physics Props */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1">
+                    Scale (size: {draft.lanyardSettings.size.toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1.5}
+                    step={0.05}
+                    value={draft.lanyardSettings.size}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, size: Number(e.target.value) },
+                      });
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1">
+                    Gravity ({draft.lanyardSettings.gravity.toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min={0.3}
+                    max={2.0}
+                    step={0.05}
+                    value={draft.lanyardSettings.gravity}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, gravity: Number(e.target.value) },
+                      });
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1">
+                    Damping ({draft.lanyardSettings.damping.toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min={0.2}
+                    max={2.0}
+                    step={0.05}
+                    value={draft.lanyardSettings.damping}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, damping: Number(e.target.value) },
+                      });
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1">
+                    Elasticity ({draft.lanyardSettings.elasticity.toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min={0.2}
+                    max={2.0}
+                    step={0.05}
+                    value={draft.lanyardSettings.elasticity}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, elasticity: Number(e.target.value) },
+                      });
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1">
+                    Breeze ({draft.lanyardSettings.breeze.toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min={0}
+                    max={2.0}
+                    step={0.05}
+                    value={draft.lanyardSettings.breeze}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, breeze: Number(e.target.value) },
+                      });
+                    }}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-xs uppercase tracking-wider mb-1">
+                    Strap Length ({draft.lanyardSettings.strapLength.toFixed(2)})
+                  </label>
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1.5}
+                    step={0.05}
+                    value={draft.lanyardSettings.strapLength}
+                    onChange={(e) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        lanyardSettings: { ...draft.lanyardSettings, strapLength: Number(e.target.value) },
+                      });
+                    }}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "about" && (
+            <div className="sketch-box bg-paper p-6 space-y-5">
+              <Field
+                label="Intro Title"
+                value={draft.aboutContent.introTitle}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: { ...draft.aboutContent, introTitle: v },
+                  });
+                }}
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field
+                  label="Decorative Handwritten Annotation"
+                  value={draft.aboutContent.annotation || ""}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      aboutContent: { ...draft.aboutContent, annotation: v },
+                    });
+                  }}
+                />
+                <Field
+                  label="Profile Metadata Label"
+                  value={draft.aboutContent.metadataLabel || ""}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      aboutContent: { ...draft.aboutContent, metadataLabel: v },
+                    });
+                  }}
+                />
+              </div>
+              <TextArea
+                label="Biography"
+                value={draft.aboutContent.biography}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: { ...draft.aboutContent, biography: v },
+                  });
+                }}
+              />
+              <TextArea
+                label="Working Philosophy"
+                value={draft.aboutContent.workingPhilosophy}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: { ...draft.aboutContent, workingPhilosophy: v },
+                  });
+                }}
+              />
+              <TextArea
+                label="Current Focus"
+                value={draft.aboutContent.currentFocus}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: { ...draft.aboutContent, currentFocus: v },
+                  });
+                }}
+              />
+              <ImageUploader
+                label="Profile Image"
+                value={draft.aboutContent.profileImage}
+                onChange={(url) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: { ...draft.aboutContent, profileImage: url },
+                  });
+                }}
+              />
+              <Field
+                label="Development Interests (comma separated)"
+                value={draft.aboutContent.interestsList.join(", ")}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    aboutContent: {
+                      ...draft.aboutContent,
+                      interestsList: v
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    },
+                  });
+                }}
+              />
+
+              {/* Optional Profile Facts / Statistics */}
+              <div className="pt-2 space-y-3 border-t border-ink/15">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs uppercase tracking-wider">
+                    Profile Facts / Metadata Items
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        aboutContent: {
+                          ...draft.aboutContent,
+                          statisticsList: [
+                            ...draft.aboutContent.statisticsList,
+                            { label: "Location", value: "Remote", annotation: "open" },
+                          ],
+                        },
+                      });
+                    }}
+                    className="px-3 py-1 rounded-lg border border-ink/30 text-xs font-mono hover:bg-lavender inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Item</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {draft.aboutContent.statisticsList.map((stat, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center"
+                    >
+                      <input
+                        placeholder="Value (e.g. 3D + Web)"
+                        value={stat.value}
+                        onChange={(e) => {
+                          setDirty(true);
+                          const next = [...draft.aboutContent.statisticsList];
+                          next[idx] = { ...next[idx], value: e.target.value };
+                          setDraft({
+                            ...draft,
+                            aboutContent: {
+                              ...draft.aboutContent,
+                              statisticsList: next,
+                            },
+                          });
+                        }}
+                        className="px-3 py-2 rounded-lg border border-ink/25 bg-canvas text-xs"
+                      />
+                      <input
+                        placeholder="Label (e.g. Focus)"
+                        value={stat.label}
+                        onChange={(e) => {
+                          setDirty(true);
+                          const next = [...draft.aboutContent.statisticsList];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setDraft({
+                            ...draft,
+                            aboutContent: {
+                              ...draft.aboutContent,
+                              statisticsList: next,
+                            },
+                          });
+                        }}
+                        className="px-3 py-2 rounded-lg border border-ink/25 bg-canvas text-xs"
+                      />
+                      <input
+                        placeholder="Annotation (optional)"
+                        value={stat.annotation || ""}
+                        onChange={(e) => {
+                          setDirty(true);
+                          const next = [...draft.aboutContent.statisticsList];
+                          next[idx] = {
+                            ...next[idx],
+                            annotation: e.target.value,
+                          };
+                          setDraft({
+                            ...draft,
+                            aboutContent: {
+                              ...draft.aboutContent,
+                              statisticsList: next,
+                            },
+                          });
+                        }}
+                        className="px-3 py-2 rounded-lg border border-ink/25 bg-canvas text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDirty(true);
+                          setDraft({
+                            ...draft,
+                            aboutContent: {
+                              ...draft.aboutContent,
+                              statisticsList:
+                                draft.aboutContent.statisticsList.filter(
+                                  (_, i) => i !== idx
+                                ),
+                            },
+                          });
+                        }}
+                        className="p-2 text-red-600 justify-self-start hover:bg-red-50 rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "languages" && (
+            <div className="space-y-6">
+              {/* Section Heading & Subtitle */}
+              <div className="sketch-box bg-paper p-6 space-y-4">
+                <h2 className="font-display font-bold text-lg">
+                  Programming Languages Section Header
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field
+                    label="Section Title"
+                    value={draft.languagesContent.sectionTitle}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        languagesContent: {
+                          ...draft.languagesContent,
+                          sectionTitle: v,
+                        },
+                      });
+                    }}
+                  />
+                  <Field
+                    label="Decorative Annotation"
+                    value={draft.languagesContent.annotation}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        languagesContent: {
+                          ...draft.languagesContent,
+                          annotation: v,
+                        },
+                      });
+                    }}
+                  />
+                </div>
+                <Field
+                  label="Subtitle"
+                  value={draft.languagesContent.subtitle}
+                  onChange={(v) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      languagesContent: {
+                        ...draft.languagesContent,
+                        subtitle: v,
+                      },
+                    });
+                  }}
+                />
+              </div>
+
+              {/* Add Programming Language */}
+              <div className="sketch-box bg-paper p-6 space-y-4">
+                <h2 className="font-display font-bold text-lg">
+                  Add Programming Language
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <input
+                    type="text"
+                    placeholder="Language name (e.g. TypeScript)"
+                    value={newLang.name}
+                    onChange={(e) =>
+                      setNewLang({ ...newLang, name: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <select
+                    value={
+                      LANGUAGE_BRAND_PRESETS.some((p) => p.key === newLang.logoKey)
+                        ? newLang.logoKey
+                        : ""
+                    }
+                    onChange={(e) =>
+                      setNewLang({ ...newLang, logoKey: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  >
+                    <option value="">Auto-detect Brand Logo</option>
+                    {LANGUAGE_BRAND_PRESETS.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        Logo: {p.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Or custom logoKey / URL"
+                    value={newLang.logoKey}
+                    onChange={(e) =>
+                      setNewLang({ ...newLang, logoKey: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Optional experience level"
+                    value={newLang.experienceLevel}
+                    onChange={(e) =>
+                      setNewLang({ ...newLang, experienceLevel: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                </div>
+                <ImageUploader
+                  label="Or Upload Custom Logo Image (optional)"
+                  value={
+                    newLang.logoKey.startsWith("/") || newLang.logoKey.startsWith("http")
+                      ? newLang.logoKey
+                      : null
+                  }
+                  onChange={(url) =>
+                    setNewLang({ ...newLang, logoKey: url || "" })
+                  }
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Short practical description"
+                  value={newLang.description}
+                  onChange={(e) =>
+                    setNewLang({ ...newLang, description: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                />
+                <div className="flex flex-wrap items-center gap-3">
+                  <select
+                    value={newLang.relatedProjectId}
+                    onChange={(e) =>
+                      setNewLang({ ...newLang, relatedProjectId: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  >
+                    <option value="">No related project</option>
+                    {draft.projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        Used in: {p.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={addLanguage}
+                    className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Language</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Language List */}
+              <div className="space-y-3">
+                {draft.programmingLanguages.map((lang, idx) => {
+                  const isEditing = editingLangId === lang.id;
+                  return (
+                    <div
+                      key={lang.id}
+                      className="sketch-box-sm bg-paper p-4 space-y-3"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          {isEditing ? (
+                            <div className="space-y-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                                <input
+                                  value={editingLangForm.name}
+                                  onChange={(e) =>
+                                    setEditingLangForm({
+                                      ...editingLangForm,
+                                      name: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Language name"
+                                  className="px-3 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                                <input
+                                  value={editingLangForm.logoKey}
+                                  onChange={(e) =>
+                                    setEditingLangForm({
+                                      ...editingLangForm,
+                                      logoKey: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Logo key or /uploads/..."
+                                  className="px-3 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                                <input
+                                  value={editingLangForm.accentColor}
+                                  onChange={(e) =>
+                                    setEditingLangForm({
+                                      ...editingLangForm,
+                                      accentColor: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Accent hex (optional)"
+                                  className="px-3 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                                <input
+                                  value={editingLangForm.experienceLevel}
+                                  onChange={(e) =>
+                                    setEditingLangForm({
+                                      ...editingLangForm,
+                                      experienceLevel: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Experience level (optional)"
+                                  className="px-3 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                              </div>
+                              <textarea
+                                rows={2}
+                                value={editingLangForm.description}
+                                onChange={(e) =>
+                                  setEditingLangForm({
+                                    ...editingLangForm,
+                                    description: e.target.value,
+                                  })
+                                }
+                                placeholder="Description"
+                                className="w-full px-3 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                              />
+                              <select
+                                value={editingLangForm.relatedProjectId}
+                                onChange={(e) =>
+                                  setEditingLangForm({
+                                    ...editingLangForm,
+                                    relatedProjectId: e.target.value,
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                              >
+                                <option value="">No related project</option>
+                                {draft.projects.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    Used in: {p.title}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <span className="font-mono text-xs text-muted">
+                                  {String(idx + 1).padStart(2, "0")}
+                                </span>
+                                <LanguageBrandLogo
+                                  logoKey={lang.logoKey}
+                                  name={lang.name}
+                                  className="w-5 h-5"
+                                />
+                                <h4 className="font-display font-bold text-base">
+                                  {lang.name}
+                                </h4>
+                                {lang.experienceLevel && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-ink/25">
+                                    {lang.experienceLevel}
+                                  </span>
+                                )}
+                                {!lang.isPublished && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-200 text-zinc-700">
+                                    HIDDEN
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted mt-1">
+                                {lang.description}
+                              </p>
+                              {lang.relatedProject && (
+                                <p className="text-[11px] font-mono text-accent mt-1">
+                                  Used in: {lang.relatedProject.title}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => moveLanguage(idx, -1)}
+                            className="p-1.5 rounded-lg border border-ink/20 hover:bg-canvas"
+                            title="Move up"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveLanguage(idx, 1)}
+                            className="p-1.5 rounded-lg border border-ink/20 hover:bg-canvas"
+                            title="Move down"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateLanguage(lang.id, {
+                                isPublished: !lang.isPublished,
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg border border-ink/25 text-[11px] font-mono"
+                          >
+                            {lang.isPublished ? "Hide" : "Show"}
+                          </button>
+                          {isEditing ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await updateLanguage(lang.id, editingLangForm);
+                                setEditingLangId(null);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-accent text-white text-[11px] font-mono"
+                            >
+                              Save
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingLangId(lang.id);
+                                setEditingLangForm({
+                                  name: lang.name,
+                                  logoKey: lang.logoKey || "",
+                                  accentColor: lang.accentColor || "",
+                                  description: lang.description,
+                                  experienceLevel: lang.experienceLevel || "",
+                                  relatedProjectId: lang.relatedProjectId || "",
+                                });
+                              }}
+                              className="px-2.5 py-1 rounded-lg border border-ink/25 text-[11px] font-mono"
+                            >
+                              Edit
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteLanguage(lang.id)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "projects" && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <p className="text-sm text-muted">
+                  Manage portfolio projects, order, and published status.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditingProject({
+                      title: "",
+                      slug: "",
+                      shortDescription: "",
+                      overview: "",
+                      challenge: "",
+                      solution: "",
+                      category: "Web App",
+                      technologiesText: "Next.js, TypeScript",
+                      featuresText: "",
+                      thumbnail: null,
+                      projectUrl: "",
+                      githubUrl: "",
+                      completionDate: "",
+                      featured: true,
+                      status: "PUBLISHED",
+                      accentColor: "#2B59FF",
+                    })
+                  }
+                  className="sketch-box-sm bg-accent text-white px-4 py-2 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>New Project</span>
+                </button>
+              </div>
+
+              {editingProject && (
+                <div className="sketch-box bg-paper p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display font-bold text-lg">
+                      {editingProject.id ? "Edit Project" : "Create Project"}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setEditingProject(null)}
+                      className="p-1.5 rounded-lg hover:bg-canvas"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field
+                      label="Title"
+                      value={editingProject.title}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, title: v })
+                      }
+                    />
+                    <Field
+                      label="Slug (URL path, e.g. my-project)"
+                      value={editingProject.slug}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, slug: v })
+                      }
+                    />
+                    <Field
+                      label="Category"
+                      value={editingProject.category}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, category: v })
+                      }
+                    />
+                    <Field
+                      label="Live URL"
+                      value={editingProject.projectUrl}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, projectUrl: v })
+                      }
+                    />
+                    <Field
+                      label="GitHub URL"
+                      value={editingProject.githubUrl}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, githubUrl: v })
+                      }
+                    />
+                    <Field
+                      label="Completion Date"
+                      value={editingProject.completionDate}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, completionDate: v })
+                      }
+                    />
+                    <Field
+                      label="Accent Color"
+                      value={editingProject.accentColor}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, accentColor: v })
+                      }
+                    />
+                  </div>
+
+                  <ImageUploader
+                    label="Project Thumbnail"
+                    value={editingProject.thumbnail}
+                    onChange={(url) =>
+                      setEditingProject({ ...editingProject, thumbnail: url })
+                    }
+                  />
+
+                  <TextArea
+                    label="Short Description"
+                    value={editingProject.shortDescription}
+                    onChange={(v) =>
+                      setEditingProject({ ...editingProject, shortDescription: v })
+                    }
+                  />
+                  <TextArea
+                    label="Overview"
+                    value={editingProject.overview}
+                    onChange={(v) =>
+                      setEditingProject({ ...editingProject, overview: v })
+                    }
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <TextArea
+                      label="Challenge"
+                      value={editingProject.challenge}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, challenge: v })
+                      }
+                    />
+                    <TextArea
+                      label="Solution"
+                      value={editingProject.solution}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, solution: v })
+                      }
+                    />
+                  </div>
+                  <Field
+                    label="Technologies (comma separated)"
+                    value={editingProject.technologiesText}
+                    onChange={(v) =>
+                      setEditingProject({ ...editingProject, technologiesText: v })
+                    }
+                  />
+                  <TextArea
+                    label="Features (one per line)"
+                    value={editingProject.featuresText}
+                    onChange={(v) =>
+                      setEditingProject({ ...editingProject, featuresText: v })
+                    }
+                  />
+
+                  <div className="flex flex-wrap items-center gap-6">
+                    <Toggle
+                      label="Featured"
+                      checked={editingProject.featured}
+                      onChange={(v) =>
+                        setEditingProject({ ...editingProject, featured: v })
+                      }
+                    />
+                    <select
+                      value={editingProject.status}
+                      onChange={(e) =>
+                        setEditingProject({ ...editingProject, status: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-xs font-mono"
+                    >
+                      <option value="PUBLISHED">PUBLISHED</option>
+                      <option value="DRAFT">DRAFT</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={saveProject}
+                    className="px-5 py-2.5 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider"
+                  >
+                    Save Project
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                {draft.projects.map((p, idx) => (
+                  <div
+                    key={p.id}
+                    className="sketch-box-sm bg-paper p-4 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-display font-bold">{p.title}</h4>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-ink/25">
+                          {p.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted">{p.category}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => moveProject(idx, -1)}
+                        className="p-2 rounded-lg border border-ink/20 hover:bg-canvas"
+                        title="Move up"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveProject(idx, 1)}
+                        className="p-2 rounded-lg border border-ink/20 hover:bg-canvas"
+                        title="Move down"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingProject({
+                            id: p.id,
+                            title: p.title,
+                            slug: p.slug,
+                            shortDescription: p.shortDescription,
+                            overview: p.overview,
+                            challenge: p.challenge,
+                            solution: p.solution,
+                            category: p.category,
+                            technologiesText: p.technologiesList.join(", "),
+                            featuresText: p.featuresList.join("\n"),
+                            thumbnail: p.thumbnail,
+                            projectUrl: p.projectUrl || "",
+                            githubUrl: p.githubUrl || "",
+                            completionDate: p.completionDate || "",
+                            featured: p.featured,
+                            status: p.status,
+                            accentColor: p.accentColor || "#2B59FF",
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg border border-ink/30 text-xs font-mono"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteProject(p.id)}
+                        className="p-2 rounded-lg text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "experience" && (
+            <div className="space-y-6">
+              <div className="sketch-box bg-paper p-6 space-y-4">
+                <h3 className="font-display font-bold">Add Experience</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    placeholder="Organization"
+                    value={newExp.organization}
+                    onChange={(e) =>
+                      setNewExp({ ...newExp, organization: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="Position / Role"
+                    value={newExp.position}
+                    onChange={(e) =>
+                      setNewExp({ ...newExp, position: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <select
+                    value={newExp.type}
+                    onChange={(e) =>
+                      setNewExp({ ...newExp, type: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  >
+                    <option value="WORK">WORK</option>
+                    <option value="INTERNSHIP">INTERNSHIP</option>
+                    <option value="ORGANIZATION">ORGANIZATION</option>
+                  </select>
+                  <input
+                    placeholder="Start Date (e.g. 2024)"
+                    value={newExp.startDate}
+                    onChange={(e) =>
+                      setNewExp({ ...newExp, startDate: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="End Date"
+                    value={newExp.endDate}
+                    onChange={(e) =>
+                      setNewExp({ ...newExp, endDate: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <Toggle
+                    label="Current position"
+                    checked={newExp.isCurrent}
+                    onChange={(v) => setNewExp({ ...newExp, isCurrent: v })}
+                  />
+                </div>
+                <textarea
+                  placeholder="Description"
+                  value={newExp.description}
+                  onChange={(e) =>
+                    setNewExp({ ...newExp, description: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={addExperience}
+                  className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                >
+                  Add Experience
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {draft.experiences.map((exp) => (
+                  <div
+                    key={exp.id}
+                    className="sketch-box-sm bg-paper p-4 flex items-center justify-between"
+                  >
+                    <div>
+                      <p className="font-display font-bold">
+                        {exp.position} — {exp.organization}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {exp.startDate} – {exp.isCurrent ? "Present" : exp.endDate}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteExperience(exp.id)}
+                      className="p-2 text-red-600"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "education" && (
+            <div className="space-y-6">
+              <div className="sketch-box bg-paper p-6 space-y-4">
+                <h3 className="font-display font-bold">Add Education</h3>
+                <ImageUploader
+                  label="Institution Logo"
+                  value={newEdu.logo}
+                  onChange={(url) => setNewEdu({ ...newEdu, logo: url || "" })}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input
+                    placeholder="Institution"
+                    value={newEdu.institution}
+                    onChange={(e) =>
+                      setNewEdu({ ...newEdu, institution: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="Degree"
+                    value={newEdu.degree}
+                    onChange={(e) =>
+                      setNewEdu({ ...newEdu, degree: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="Field of Study (e.g. Undergraduate / TKJ)"
+                    value={newEdu.field}
+                    onChange={(e) =>
+                      setNewEdu({ ...newEdu, field: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="Start Year"
+                    value={newEdu.startDate}
+                    onChange={(e) =>
+                      setNewEdu({ ...newEdu, startDate: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="End Year (blank = Present)"
+                    value={newEdu.endDate}
+                    onChange={(e) =>
+                      setNewEdu({ ...newEdu, endDate: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                </div>
+                <textarea
+                  placeholder="Description (e.g. Faculty / Focus)"
+                  value={newEdu.description}
+                  onChange={(e) =>
+                    setNewEdu({ ...newEdu, description: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={addEducation}
+                  className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                >
+                  Add Education
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {draft.education.map((edu) => {
+                  const isEditing = editingEduId === edu.id;
+                  return (
+                    <div
+                      key={edu.id}
+                      className="sketch-box-sm bg-paper p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {edu.logo && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={edu.logo}
+                              alt={edu.institution}
+                              className="w-9 h-9 object-contain rounded border border-ink/20 bg-canvas p-1 shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-display font-bold truncate">
+                              {edu.degree} — {edu.institution}
+                            </p>
+                            <p className="text-xs text-muted">
+                              {edu.startDate} – {edu.endDate || "Present"}
+                              {edu.field ? ` · ${edu.field}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isEditing) {
+                                setEditingEduId(null);
+                              } else {
+                                setEditingEduId(edu.id);
+                                setEditingEduForm({
+                                  institution: edu.institution,
+                                  degree: edu.degree,
+                                  field: edu.field || "",
+                                  description: edu.description || "",
+                                  startDate: edu.startDate,
+                                  endDate: edu.endDate || "",
+                                  logo: edu.logo || "",
+                                  sortOrder: edu.sortOrder,
+                                  isPublished: edu.isPublished,
+                                });
+                              }
+                            }}
+                            className="px-3 py-1 rounded-lg border border-ink/25 text-xs font-mono hover:bg-lavender"
+                          >
+                            {isEditing ? "Cancel" : "Edit"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteEducation(edu.id)}
+                            className="p-2 text-red-600"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isEditing && (
+                        <div className="pt-3 border-t border-ink/15 space-y-3">
+                          <ImageUploader
+                            label="Institution Logo"
+                            value={editingEduForm.logo}
+                            onChange={(url) =>
+                              setEditingEduForm({
+                                ...editingEduForm,
+                                logo: url || "",
+                              })
+                            }
+                          />
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input
+                              placeholder="Institution"
+                              value={editingEduForm.institution}
+                              onChange={(e) =>
+                                setEditingEduForm({
+                                  ...editingEduForm,
+                                  institution: e.target.value,
+                                })
+                              }
+                              className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                            />
+                            <input
+                              placeholder="Degree"
+                              value={editingEduForm.degree}
+                              onChange={(e) =>
+                                setEditingEduForm({
+                                  ...editingEduForm,
+                                  degree: e.target.value,
+                                })
+                              }
+                              className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                            />
+                            <input
+                              placeholder="Field of Study"
+                              value={editingEduForm.field}
+                              onChange={(e) =>
+                                setEditingEduForm({
+                                  ...editingEduForm,
+                                  field: e.target.value,
+                                })
+                              }
+                              className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                            />
+                            <input
+                              placeholder="Start Year"
+                              value={editingEduForm.startDate}
+                              onChange={(e) =>
+                                setEditingEduForm({
+                                  ...editingEduForm,
+                                  startDate: e.target.value,
+                                })
+                              }
+                              className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                            />
+                            <input
+                              placeholder="End Year"
+                              value={editingEduForm.endDate}
+                              onChange={(e) =>
+                                setEditingEduForm({
+                                  ...editingEduForm,
+                                  endDate: e.target.value,
+                                })
+                              }
+                              className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                            />
+                          </div>
+                          <textarea
+                            placeholder="Description"
+                            value={editingEduForm.description}
+                            onChange={(e) =>
+                              setEditingEduForm({
+                                ...editingEduForm,
+                                description: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateEducation(edu.id)}
+                            className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                          >
+                            Save Changes
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {(activeTab === "landscape" ||
+            activeTab === "waifu" ||
+            activeTab === "gallery") && (() => {
+            const mode = activeTab;
+            const copyCfg = draft.siteSettings.sectionCopyConfig;
+            const patchCopy = (
+              section: "landscape" | "waifu" | "archive",
+              patch: Record<string, unknown>
+            ) => {
+              const nextCopy = {
+                ...copyCfg,
+                [section]: {
+                  ...copyCfg[section],
+                  ...patch,
+                },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+
+            const filteredGallery = draft.galleryImages
+              .map((img, globalIdx) => ({ img, globalIdx }))
+              .filter(({ img }) =>
+                mode === "landscape"
+                  ? isLandscapeGalleryImage(img)
+                  : mode === "waifu"
+                    ? isWaifuGalleryImage(img)
+                    : isArchiveGalleryImage(img)
+              );
+
+            const defaultCat =
+              mode === "landscape"
+                ? "landscape"
+                : mode === "waifu"
+                  ? "waifu"
+                  : "photography";
+
+            return (
+              <div className="space-y-6">
+                {/* 1. Dedicated Section Settings */}
+                <div className="sketch-box bg-paper p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display font-bold text-lg">
+                        {mode === "landscape"
+                          ? "Landscape Section Settings"
+                          : mode === "waifu"
+                            ? "Waifu Showcase Section Settings"
+                            : "Visual Archive Section Settings"}
+                      </h3>
+                      <p className="text-xs text-muted">
+                        Perubahan teks &amp; visibilitas section disimpan lewat tombol <strong>Save Draft / Publish</strong> di kanan atas.
+                      </p>
+                    </div>
+                    <Toggle
+                      label={
+                        mode === "landscape"
+                          ? "Tampilkan Section Landscape"
+                          : mode === "waifu"
+                            ? "Tampilkan Section Waifu"
+                            : "Tampilkan Section Archive"
+                      }
+                      checked={
+                        mode === "landscape"
+                          ? copyCfg.landscape.enabled
+                          : mode === "waifu"
+                            ? copyCfg.waifu.enabled
+                            : copyCfg.archive.enabled !== false
+                      }
+                      onChange={(v) =>
+                        patchCopy(
+                          mode === "gallery" ? "archive" : mode,
+                          { enabled: v }
+                        )
+                      }
+                    />
+                  </div>
+
+                  {mode === "landscape" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        placeholder="Eyebrow"
+                        value={copyCfg.landscape.eyebrow}
+                        onChange={(e) =>
+                          patchCopy("landscape", { eyebrow: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Section Title"
+                        value={copyCfg.landscape.title}
+                        onChange={(e) =>
+                          patchCopy("landscape", { title: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Subtitle"
+                        value={copyCfg.landscape.subtitle}
+                        onChange={(e) =>
+                          patchCopy("landscape", { subtitle: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
+                      />
+                      <input
+                        placeholder="Hand-drawn Annotation"
+                        value={copyCfg.landscape.annotation}
+                        onChange={(e) =>
+                          patchCopy("landscape", { annotation: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
+                      />
+                    </div>
+                  )}
+
+                  {mode === "waifu" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        placeholder="Eyebrow"
+                        value={copyCfg.waifu.eyebrow}
+                        onChange={(e) =>
+                          patchCopy("waifu", { eyebrow: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Section Title"
+                        value={copyCfg.waifu.title}
+                        onChange={(e) =>
+                          patchCopy("waifu", { title: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Subtitle"
+                        value={copyCfg.waifu.subtitle}
+                        onChange={(e) =>
+                          patchCopy("waifu", { subtitle: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Hand-drawn Annotation"
+                        value={copyCfg.waifu.annotation}
+                        onChange={(e) =>
+                          patchCopy("waifu", { annotation: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Spotlight Heading"
+                        value={copyCfg.waifu.spotlightTitle}
+                        onChange={(e) =>
+                          patchCopy("waifu", { spotlightTitle: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
+                      />
+                      <input
+                        placeholder="Spotlight Description"
+                        value={copyCfg.waifu.spotlightBody}
+                        onChange={(e) =>
+                          patchCopy("waifu", { spotlightBody: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
+                      />
+                    </div>
+                  )}
+
+                  {mode === "gallery" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        placeholder="Eyebrow"
+                        value={copyCfg.archive.eyebrow}
+                        onChange={(e) =>
+                          patchCopy("archive", { eyebrow: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Section Title"
+                        value={copyCfg.archive.title}
+                        onChange={(e) =>
+                          patchCopy("archive", { title: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Sub Eyebrow"
+                        value={copyCfg.archive.eyebrowSub}
+                        onChange={(e) =>
+                          patchCopy("archive", { eyebrowSub: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Annotation"
+                        value={copyCfg.archive.annotation}
+                        onChange={(e) =>
+                          patchCopy("archive", { annotation: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Dedicated Photo Uploader for this Section */}
+                <div className="sketch-box bg-paper p-6 space-y-4">
+                  <h3 className="font-display font-bold text-lg">
+                    {mode === "landscape"
+                      ? "Upload Landscape Photo (16:9 / 21:9)"
+                      : mode === "waifu"
+                        ? "Upload Waifu Anime Photo (Portrait 3:4 / 4:5)"
+                        : "Upload Archive / Photography Photo"}
+                  </h3>
+                  <ImageUploader
+                    label="Upload Photo"
+                    value={newGallery.url}
+                    onChange={(url) => setNewGallery({ ...newGallery, url })}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input
+                      placeholder={
+                        mode === "waifu"
+                          ? "Character Name (e.g. Frieren)"
+                          : "Photo Title"
+                      }
+                      value={newGallery.title}
+                      onChange={(e) =>
+                        setNewGallery({ ...newGallery, title: e.target.value })
+                      }
+                      className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                    />
+                    {mode === "gallery" ? (
+                      <input
+                        placeholder="Category (photography, analog, travel)"
+                        value={newGallery.category}
+                        onChange={(e) =>
+                          setNewGallery({
+                            ...newGallery,
+                            category: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    ) : mode === "waifu" ? (
+                      <select
+                        aria-label="Posisi foto waifu"
+                        value={waifuUploadPlacement}
+                        onChange={(e) =>
+                          setWaifuUploadPlacement(
+                            e.target.value as WaifuPlacement
+                          )
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      >
+                        {WAIFU_PLACEMENT_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            Posisi: {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className="px-3 py-2 rounded-xl border border-ink/15 bg-canvas/60 text-xs font-mono uppercase tracking-wider flex items-center text-muted">
+                        AUTO CATEGORY: {defaultCat}
+                      </div>
+                    )}
+                    <input
+                      placeholder={
+                        mode === "waifu"
+                          ? "Anime Title / Note"
+                          : "Caption / Description"
+                      }
+                      value={newGallery.description}
+                      onChange={(e) =>
+                        setNewGallery({
+                          ...newGallery,
+                          description: e.target.value,
+                        })
+                      }
+                      className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4">
+                    {mode === "gallery" && (
+                      <Toggle
+                        label="Set as Carousel Cover"
+                        checked={newGallery.isCover}
+                        onChange={(v) =>
+                          setNewGallery({ ...newGallery, isCover: v })
+                        }
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        addGalleryImage(
+                          mode === "gallery"
+                            ? undefined
+                            : mode === "waifu"
+                              ? toWaifuCategory(waifuUploadPlacement)
+                              : defaultCat
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>
+                        {mode === "landscape"
+                          ? "Add to Landscape"
+                          : mode === "waifu"
+                            ? "Add to Waifu Showcase"
+                            : "Add to Archive"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3. Filtered Photo List */}
+                <div className="space-y-3">
+                  {filteredGallery.length === 0 ? (
+                    <div className="sketch-box-sm bg-paper p-6 text-center text-sm text-muted">
+                      Belum ada foto di section ini. Upload foto pertama di form atas!
+                    </div>
+                  ) : (
+                    filteredGallery.map(({ img, globalIdx }) => {
+                      const isEditing = editingGalleryId === img.id;
+                      return (
+                        <div
+                          key={img.id}
+                          className="sketch-box-sm bg-paper p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                        >
+                          <div className="flex items-center gap-4 min-w-0 flex-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={img.url}
+                              alt={img.title}
+                              className="w-20 h-16 object-cover object-top rounded-lg border border-ink/20 shrink-0"
+                            />
+                            {isEditing ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
+                                <input
+                                  value={editingGalleryForm.title}
+                                  onChange={(e) =>
+                                    setEditingGalleryForm({
+                                      ...editingGalleryForm,
+                                      title: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Title"
+                                  className="px-2.5 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                                <input
+                                  value={editingGalleryForm.category}
+                                  onChange={(e) =>
+                                    setEditingGalleryForm({
+                                      ...editingGalleryForm,
+                                      category: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Category"
+                                  className="px-2.5 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                                <input
+                                  value={editingGalleryForm.description}
+                                  onChange={(e) =>
+                                    setEditingGalleryForm({
+                                      ...editingGalleryForm,
+                                      description: e.target.value,
+                                    })
+                                  }
+                                  placeholder="Caption"
+                                  className="px-2.5 py-1.5 rounded-lg border border-ink/30 bg-canvas text-xs"
+                                />
+                              </div>
+                            ) : (
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-display font-bold text-sm truncate">
+                                    {img.title || "Untitled"}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-ink/25">
+                                    {img.category}
+                                  </span>
+                                  {mode === "gallery" && img.isCover && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-orange text-white">
+                                      COVER
+                                    </span>
+                                  )}
+                                  {!img.isPublished && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-200 text-zinc-700">
+                                      DISABLED
+                                    </span>
+                                  )}
+                                </div>
+                                {img.description && (
+                                  <p className="text-xs text-muted truncate mt-0.5">
+                                    {img.description}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            {mode === "waifu" && (
+                              <select
+                                aria-label={`Ubah posisi ${img.title || "waifu"}`}
+                                value={getWaifuPlacement(img.category)}
+                                onChange={(e) =>
+                                  updateGalleryImage(img.id, {
+                                    category: toWaifuCategory(
+                                      e.target.value as WaifuPlacement
+                                    ),
+                                  })
+                                }
+                                className="px-2 py-1 rounded-lg border border-ink/25 bg-canvas text-[11px] font-mono"
+                              >
+                                {WAIFU_PLACEMENT_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => moveGalleryImage(globalIdx, -1)}
+                              className="p-1.5 rounded-lg border border-ink/20 hover:bg-canvas"
+                              title="Move up"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveGalleryImage(globalIdx, 1)}
+                              className="p-1.5 rounded-lg border border-ink/20 hover:bg-canvas"
+                              title="Move down"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+
+                            {mode === "gallery" && !img.isCover && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateGalleryImage(img.id, { isCover: true })
+                                }
+                                className="px-2.5 py-1 rounded-lg border border-ink/25 text-[11px] font-mono hover:bg-lavender"
+                              >
+                                Set Cover
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateGalleryImage(img.id, {
+                                  isPublished: !img.isPublished,
+                                })
+                              }
+                              className="px-2.5 py-1 rounded-lg border border-ink/25 text-[11px] font-mono hover:bg-canvas"
+                            >
+                              {img.isPublished ? "Disable" : "Enable"}
+                            </button>
+
+                            {isEditing ? (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await updateGalleryImage(
+                                    img.id,
+                                    editingGalleryForm
+                                  );
+                                  setEditingGalleryId(null);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-accent text-white text-[11px] font-mono"
+                              >
+                                Save
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingGalleryId(img.id);
+                                  setEditingGalleryForm({
+                                    title: img.title,
+                                    description: img.description || "",
+                                    category: img.category,
+                                  });
+                                }}
+                                className="px-2.5 py-1 rounded-lg border border-ink/25 text-[11px] font-mono"
+                              >
+                                Edit
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => deleteGalleryImage(img.id)}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                              title="Delete"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {activeTab === "socials" && (
+            <div className="space-y-6">
+              <div className="sketch-box bg-paper p-6 space-y-4">
+                <h3 className="font-display font-bold">Add Social Link</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <input
+                    placeholder="Platform (GitHub)"
+                    value={newSocial.platform}
+                    onChange={(e) =>
+                      setNewSocial({ ...newSocial, platform: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="Label"
+                    value={newSocial.label}
+                    onChange={(e) =>
+                      setNewSocial({ ...newSocial, label: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="URL"
+                    value={newSocial.url}
+                    onChange={(e) =>
+                      setNewSocial({ ...newSocial, url: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                  <input
+                    placeholder="Icon (Github, Linkedin, Mail)"
+                    value={newSocial.icon}
+                    onChange={(e) =>
+                      setNewSocial({ ...newSocial, icon: e.target.value })
+                    }
+                    className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={addSocial}
+                  className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                >
+                  Add Link
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {draft.socialLinks.map((s) => (
+                  <div
+                    key={s.id}
+                    className="sketch-box-sm bg-paper p-4 flex items-center justify-between"
+                  >
+                    <div>
+                      <span className="font-bold text-sm">{s.label}</span>
+                      <span className="text-xs text-muted ml-3">{s.url}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteSocial(s.id)}
+                      className="p-1.5 text-red-600"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "theme" && (
+            <div className="space-y-6">
+              {/* Quick Theme Presets */}
+              <div className="sketch-box bg-paper p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display font-bold text-lg">
+                      Theme &amp; Palette Presets
+                    </h2>
+                    <p className="text-xs text-muted mt-0.5">
+                      Apply a coordinated light + dark sketchbook palette or
+                      customize every surface, ink, and accent color below.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5">
+                  {THEME_COLOR_PRESETS.map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => {
+                        setDirty(true);
+                        const { name: _n, ...tokens } = preset;
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            ...tokens,
+                          },
+                        });
+                      }}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-ink/25 bg-canvas text-xs font-medium hover:border-ink transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="w-3 h-3 rounded-full border border-ink/30"
+                          style={{ backgroundColor: preset.lightBackground }}
+                        />
+                        <span
+                          className="w-3 h-3 rounded-full border border-ink/30"
+                          style={{ backgroundColor: preset.lightAccent }}
+                        />
+                        <span
+                          className="w-3 h-3 rounded-full border border-ink/30"
+                          style={{ backgroundColor: preset.lightSecondary }}
+                        />
+                      </span>
+                      <span>{preset.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Light & Dark Full Color Tokens */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="sketch-box bg-paper p-6 space-y-4">
+                  <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-muted border-b border-dashed border-ink/20 pb-2">
+                    Light Mode Palette
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ColorField
+                      label="Canvas Background"
+                      value={draft.themeSettings.lightBackground}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightBackground: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Card / Paper Surface"
+                      value={draft.themeSettings.lightPaper}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightPaper: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Primary Text & Ink"
+                      value={draft.themeSettings.lightPrimary}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightPrimary: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Muted / Secondary Ink"
+                      value={draft.themeSettings.lightMuted}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightMuted: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Primary Accent"
+                      value={draft.themeSettings.lightAccent}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightAccent: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Secondary / Doodle Color"
+                      value={draft.themeSettings.lightSecondary}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightSecondary: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Highlight / Tape Tint"
+                      value={draft.themeSettings.lightLavender}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            lightLavender: v,
+                          },
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="sketch-box bg-paper p-6 space-y-4">
+                  <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-muted border-b border-dashed border-ink/20 pb-2">
+                    Dark Mode Palette
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ColorField
+                      label="Canvas Background"
+                      value={draft.themeSettings.darkBackground}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkBackground: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Card / Paper Surface"
+                      value={draft.themeSettings.darkPaper}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkPaper: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Primary Text & Ink"
+                      value={draft.themeSettings.darkPrimary}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkPrimary: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Muted / Secondary Ink"
+                      value={draft.themeSettings.darkMuted}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkMuted: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Primary Accent"
+                      value={draft.themeSettings.darkAccent}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkAccent: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Secondary / Doodle Color"
+                      value={draft.themeSettings.darkSecondary}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkSecondary: v,
+                          },
+                        });
+                      }}
+                    />
+                    <ColorField
+                      label="Highlight / Tape Tint"
+                      value={draft.themeSettings.darkLavender}
+                      onChange={(v) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            darkLavender: v,
+                          },
+                        });
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Behavior & Texture Controls */}
+              <div className="sketch-box bg-paper p-6 space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                  <div>
+                    <label className="block font-mono text-xs uppercase mb-1.5">
+                      Default Theme
+                    </label>
+                    <select
+                      value={draft.themeSettings.defaultTheme}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            defaultTheme: e.target.value,
+                          },
+                        });
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm"
+                    >
+                      <option value="light">Light (Warm Paper)</option>
+                      <option value="dark">Dark (Deep Charcoal)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase mb-1.5">
+                      Card Roundedness ({draft.themeSettings.roundedness}px)
+                    </label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={28}
+                      value={draft.themeSettings.roundedness}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            roundedness: Number(e.target.value),
+                          },
+                        });
+                      }}
+                      className="w-full accent-accent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase mb-1.5">
+                      Paper Texture ({draft.themeSettings.textureIntensity}%)
+                    </label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={draft.themeSettings.textureIntensity}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          themeSettings: {
+                            ...draft.themeSettings,
+                            textureIntensity: Number(e.target.value),
+                          },
+                        });
+                      }}
+                      className="w-full accent-accent"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-6 pt-2">
+                  <Toggle
+                    label="Hand-Drawn Doodles Visible"
+                    checked={draft.themeSettings.doodleVisibility}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        themeSettings: {
+                          ...draft.themeSettings,
+                          doodleVisibility: v,
+                        },
+                      });
+                    }}
+                  />
+                  <Toggle
+                    label="Custom Cursor Enabled"
+                    checked={draft.themeSettings.customCursor}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        themeSettings: {
+                          ...draft.themeSettings,
+                          customCursor: v,
+                        },
+                      });
+                    }}
+                  />
+                  <Toggle
+                    label="3D Background & Playground"
+                    checked={draft.themeSettings.background3dVisibility}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        themeSettings: {
+                          ...draft.themeSettings,
+                          background3dVisibility: v,
+                        },
+                      });
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "animation" && (
+            <div className="sketch-box bg-paper p-6 space-y-5">
+              <div>
+                <label className="block font-mono text-xs uppercase mb-1.5">
+                  Animation Intensity
+                </label>
+                <select
+                  value={draft.animationSettings.intensity}
+                  onChange={(e) => {
+                    setDirty(true);
+                    setDraft({
+                      ...draft,
+                      animationSettings: {
+                        ...draft.animationSettings,
+                        intensity: e.target.value,
+                      },
+                    });
+                  }}
+                  className="px-4 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                >
+                  <option value="subtle">Subtle</option>
+                  <option value="balanced">Balanced</option>
+                  <option value="expressive">Expressive</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {(
+                  [
+                    ["gsapEnabled", "GSAP Scroll Animations"],
+                    ["smoothScrollEnabled", "Lenis Smooth Scroll"],
+                    ["scenes3dEnabled", "3D Scenes (WebGL)"],
+                    ["cards3dEnabled", "3D Tilt Cards"],
+                    ["parallaxEnabled", "Parallax Images"],
+                    ["customCursorEnabled", "Custom Cursor"],
+                    ["particlesEnabled", "3D Particles"],
+                    ["doodleAnimationsEnabled", "Doodle Animations"],
+                    ["pageTransitionsEnabled", "Page Transitions"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Toggle
+                    key={key}
+                    label={label}
+                    checked={draft.animationSettings[key]}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        animationSettings: {
+                          ...draft.animationSettings,
+                          [key]: v,
+                        },
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+
+              {/* React Bits Stroke Text Controls */}
+              <div className="pt-5 border-t border-ink/15 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display font-bold text-base">
+                      Stroke Text Effect (React Bits)
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Controls outlined vector typography across Hero, About, Projects, and Contact.
+                    </p>
+                  </div>
+                  <Toggle
+                    label="Enable Stroke Text"
+                    checked={draft.animationSettings.strokeTextEnabled}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        animationSettings: {
+                          ...draft.animationSettings,
+                          strokeTextEnabled: v,
+                        },
+                      });
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Field
+                    label="Decorative Text Content"
+                    value={draft.animationSettings.strokeTextContent}
+                    onChange={(v) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        animationSettings: {
+                          ...draft.animationSettings,
+                          strokeTextContent: v,
+                        },
+                      });
+                    }}
+                  />
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                      Placement Scope
+                    </label>
+                    <select
+                      value={draft.animationSettings.strokeTextPlacement}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          animationSettings: {
+                            ...draft.animationSettings,
+                            strokeTextPlacement: e.target.value,
+                          },
+                        });
+                      }}
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm"
+                    >
+                      <option value="hero">Hero Backdrop Only</option>
+                      <option value="hero-about">Hero + About Backdrop</option>
+                      <option value="hero-about-projects">
+                        Hero + About + Projects Heading (Default)
+                      </option>
+                      <option value="all">
+                        Hero + About + Projects + Contact Label
+                      </option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                      Desktop Base Size ({draft.animationSettings.strokeTextSize}px)
+                    </label>
+                    <input
+                      type="range"
+                      min={64}
+                      max={180}
+                      step={4}
+                      value={draft.animationSettings.strokeTextSize}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          animationSettings: {
+                            ...draft.animationSettings,
+                            strokeTextSize: Number(e.target.value),
+                          },
+                        });
+                      }}
+                      className="w-full accent-accent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                      Stroke Width ({draft.animationSettings.strokeTextWidth}px)
+                    </label>
+                    <input
+                      type="range"
+                      min={0.6}
+                      max={3}
+                      step={0.1}
+                      value={draft.animationSettings.strokeTextWidth}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          animationSettings: {
+                            ...draft.animationSettings,
+                            strokeTextWidth: Number(e.target.value),
+                          },
+                        });
+                      }}
+                      className="w-full accent-accent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                      Backdrop Opacity ({Math.round(draft.animationSettings.strokeTextOpacity * 100)}%)
+                    </label>
+                    <input
+                      type="range"
+                      min={0.08}
+                      max={0.65}
+                      step={0.02}
+                      value={draft.animationSettings.strokeTextOpacity}
+                      onChange={(e) => {
+                        setDirty(true);
+                        setDraft({
+                          ...draft,
+                          animationSettings: {
+                            ...draft.animationSettings,
+                            strokeTextOpacity: Number(e.target.value),
+                          },
+                        });
+                      }}
+                      className="w-full accent-accent"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                      Stroke Color Override (Blank = Theme Auto)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={draft.animationSettings.strokeTextColor || "#2B59FF"}
+                        onChange={(e) => {
+                          setDirty(true);
+                          setDraft({
+                            ...draft,
+                            animationSettings: {
+                              ...draft.animationSettings,
+                              strokeTextColor: e.target.value,
+                            },
+                          });
+                        }}
+                        className="w-11 h-10 rounded-lg border border-ink/25 bg-canvas cursor-pointer p-0.5 shrink-0"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Auto (theme ink / accent)"
+                        value={draft.animationSettings.strokeTextColor}
+                        onChange={(e) => {
+                          setDirty(true);
+                          setDraft({
+                            ...draft,
+                            animationSettings: {
+                              ...draft.animationSettings,
+                              strokeTextColor: e.target.value,
+                            },
+                          });
+                        }}
+                        className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-ink/25 bg-canvas text-xs font-mono"
+                      />
+                      {draft.animationSettings.strokeTextColor && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDirty(true);
+                            setDraft({
+                              ...draft,
+                              animationSettings: {
+                                ...draft.animationSettings,
+                                strokeTextColor: "",
+                              },
+                            });
+                          }}
+                          className="px-2.5 py-2 rounded-lg border border-ink/25 text-[11px] font-mono"
+                        >
+                          Auto
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "seo" && (
+            <div className="sketch-box bg-paper p-6 space-y-4">
+              <Field
+                label="SEO Title"
+                value={draft.siteSettings.seoTitle}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    siteSettings: { ...draft.siteSettings, seoTitle: v },
+                  });
+                }}
+              />
+              <TextArea
+                label="SEO Description"
+                value={draft.siteSettings.seoDescription}
+                onChange={(v) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    siteSettings: { ...draft.siteSettings, seoDescription: v },
+                  });
+                }}
+              />
+              <ImageUploader
+                label="Open Graph Image"
+                value={draft.siteSettings.ogImage}
+                onChange={(url) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    siteSettings: { ...draft.siteSettings, ogImage: url },
+                  });
+                }}
+              />
+            </div>
+          )}
+
+          {activeTab === "feedback" && (
+            <div className="space-y-4">
+              <div className="sketch-box bg-paper p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-display font-bold text-lg">
+                    Moderasi Saran &amp; Kritik ({feedbackList.length})
+                  </h3>
+                  <p className="text-xs text-muted">
+                    Ubah status (Open / Planned / Done / Hidden) atau tulis balasan resmi yang langsung tampil di papan publik.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadStudioFeedback}
+                  className="px-3.5 py-2 rounded-xl border border-ink/25 bg-canvas text-xs font-mono uppercase tracking-wider hover:border-ink"
+                >
+                  Refresh
+                </button>
+              </div>
+
+              {feedbackLoading ? (
+                <div className="sketch-box-sm bg-paper p-8 text-center text-sm text-muted">
+                  Memuat daftar saran dan kritik...
+                </div>
+              ) : feedbackList.length === 0 ? (
+                <div className="sketch-box-sm bg-paper p-8 text-center text-sm text-muted">
+                  Belum ada saran atau kritik dari pengunjung.
+                </div>
+              ) : (
+                feedbackList.map((fb) => (
+                  <div
+                    key={fb.id}
+                    className="sketch-box-sm bg-paper p-5 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
+                          <span className="px-2 py-0.5 rounded-full border border-accent/40 bg-accent/10 text-accent font-bold">
+                            ▲ {fb.upvotes}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full border border-ink/25">
+                            {fb.category}
+                          </span>
+                          <span className="text-muted">oleh {fb.authorName}</span>
+                        </div>
+                        <h4 className="font-display font-bold text-base mt-1.5">
+                          {fb.title}
+                        </h4>
+                        <p className="text-sm text-ink/85 mt-1 whitespace-pre-line">
+                          {fb.message}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          aria-label={`Status untuk ${fb.title}`}
+                          value={fb.status}
+                          onChange={async (e) => {
+                            const status = e.target.value;
+                            await fetch("/api/studio/feedback", {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ id: fb.id, status }),
+                            });
+                            setFeedbackList((prev) =>
+                              prev.map((it) =>
+                                it.id === fb.id ? { ...it, status } : it
+                              )
+                            );
+                            showToast(`Status diubah ke ${status}`);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-ink/25 bg-canvas text-xs font-mono"
+                        >
+                          <option value="OPEN">OPEN</option>
+                          <option value="PLANNED">PLANNED</option>
+                          <option value="DONE">DONE</option>
+                          <option value="HIDDEN">HIDDEN</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await fetch(`/api/studio/feedback?id=${fb.id}`, {
+                              method: "DELETE",
+                            });
+                            setFeedbackList((prev) =>
+                              prev.filter((it) => it.id !== fb.id)
+                            );
+                            showToast("Masukan dihapus.");
+                          }}
+                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                          title="Hapus"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-ink/10 flex flex-col sm:flex-row gap-2">
+                      <input
+                        value={replyDrafts[fb.id] ?? ""}
+                        onChange={(e) =>
+                          setReplyDrafts((prev) => ({
+                            ...prev,
+                            [fb.id]: e.target.value,
+                          }))
+                        }
+                        placeholder="Tulis balasan pemilik (kosongkan untuk menghapus balasan)..."
+                        className="flex-1 px-3 py-2 rounded-xl border border-ink/25 bg-canvas text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ownerReply = replyDrafts[fb.id] ?? "";
+                          await fetch("/api/studio/feedback", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: fb.id, ownerReply }),
+                          });
+                          setFeedbackList((prev) =>
+                            prev.map((it) =>
+                              it.id === fb.id
+                                ? { ...it, ownerReply: ownerReply.trim() || null }
+                                : it
+                            )
+                          );
+                          showToast("Balasan disimpan.");
+                        }}
+                        className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider shrink-0"
+                      >
+                        Simpan Balasan
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {activeTab === "messages" && (
+            <div className="space-y-3">
+              {messages.length === 0 ? (
+                <div className="sketch-box-sm bg-paper p-8 text-center text-muted">
+                  No contact messages yet.
+                </div>
+              ) : (
+                messages.map((m) => (
+                  <div key={m.id} className="sketch-box-sm bg-paper p-5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-display font-bold">{m.name}</span>
+                        <span className="text-xs text-muted ml-2">{m.email}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-ink/25">
+                          {m.status}
+                        </span>
+                        {m.status === "UNREAD" && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await fetch("/api/studio/messages", {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: m.id, status: "READ" }),
+                              });
+                              await refreshData();
+                            }}
+                            className="text-xs underline"
+                          >
+                            Mark Read
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await fetch(`/api/studio/messages?id=${m.id}`, {
+                              method: "DELETE",
+                            });
+                            await refreshData();
+                          }}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    {m.subject && (
+                      <p className="text-sm font-semibold">{m.subject}</p>
+                    )}
+                    <p className="text-sm text-muted whitespace-pre-wrap">
+                      {m.message}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Live Preview Overlay */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex flex-col">
+          <div className="bg-paper border-b-2 border-ink px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="font-display font-bold text-sm">
+                LIVE DRAFT PREVIEW
+              </span>
+              <div className="flex items-center gap-1 border border-ink/30 rounded-lg p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice("desktop")}
+                  className={cn(
+                    "px-2.5 py-1 rounded text-xs flex items-center gap-1",
+                    previewDevice === "desktop" && "bg-ink text-canvas"
+                  )}
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                  <span>Desktop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewDevice("mobile")}
+                  className={cn(
+                    "px-2.5 py-1 rounded text-xs flex items-center gap-1",
+                    previewDevice === "mobile" && "bg-ink text-canvas"
+                  )}
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>Mobile</span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(false)}
+              className="px-3 py-1.5 rounded-lg border border-ink text-xs font-mono uppercase"
+            >
+              Close Preview
+            </button>
+          </div>
+
+          <div className="flex-1 overflow-auto p-4 flex justify-center">
+            <div
+              className={cn(
+                "bg-canvas border-2 border-ink rounded-2xl overflow-y-auto shadow-2xl transition-all",
+                previewDevice === "mobile" ? "w-[390px] h-full" : "w-full h-full"
+              )}
+            >
+              <PortfolioShell data={draft} isPreview />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <div>
+      <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+        {label}
+      </label>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3.5 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm focus:border-accent focus:outline-none"
+      />
+    </div>
+  );
+}
+
+function TextArea({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <div>
+      <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+        {label}
+      </label>
+      <textarea
+        rows={3}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-3.5 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm focus:border-accent focus:outline-none"
+      />
+    </div>
+  );
+}
+
+function Toggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (val: boolean) => void;
+}) {
+  return (
+    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="w-4 h-4 accent-accent"
+      />
+      <span className="text-sm font-medium">{label}</span>
+    </label>
+  );
+}
