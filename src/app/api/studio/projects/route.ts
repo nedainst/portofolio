@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePortfolioCache } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       },
     });
 
-    revalidatePath("/");
+    revalidatePortfolioCache();
     return NextResponse.json({ ok: true, project: created }, { status: 201 });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {
@@ -61,7 +61,7 @@ export async function PUT(req: Request) {
           })
         )
       );
-      revalidatePath("/");
+      revalidatePortfolioCache();
       return NextResponse.json({ ok: true });
     }
 
@@ -88,8 +88,7 @@ export async function PUT(req: Request) {
       },
     });
 
-    revalidatePath("/");
-    revalidatePath(`/projects/${updated.slug}`);
+    revalidatePortfolioCache([`/projects/${updated.slug}`]);
     return NextResponse.json({ ok: true, project: updated });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {
@@ -108,7 +107,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Missing id" }, { status: 400 });
     }
     await prisma.project.delete({ where: { id } });
-    revalidatePath("/");
+    revalidatePortfolioCache();
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {

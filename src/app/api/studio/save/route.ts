@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePortfolioCache } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -221,7 +221,7 @@ export async function POST(req: Request) {
     }
 
     if (action === "publish") {
-      revalidatePath("/");
+      revalidatePortfolioCache();
     }
 
     return NextResponse.json({ ok: true, action: action || "saved" });

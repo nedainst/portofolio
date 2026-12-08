@@ -21,6 +21,7 @@ import { MobileExperienceEnhancer } from "./layout/MobileExperienceEnhancer";
 import {
   isArchiveGalleryImage,
   isLandscapeGalleryImage,
+  isPhotographyGalleryImage,
   isWaifuGalleryImage,
 } from "@/lib/works";
 
@@ -65,6 +66,9 @@ export function PortfolioShell({
     isLandscapeGalleryImage(img)
   );
   const waifuImages = galleryImages.filter((img) => isWaifuGalleryImage(img));
+  const photographyImages = galleryImages.filter((img) =>
+    isPhotographyGalleryImage(img)
+  );
   const archiveImages = galleryImages.filter((img) =>
     isArchiveGalleryImage(img)
   );
@@ -149,9 +153,11 @@ export function PortfolioShell({
             projects={projects}
             languages={programmingLanguages}
             languagesContent={languagesContent}
-            galleryImages={archiveImages}
+            galleryImages={photographyImages}
             doodlesVisible={doodlesVisible}
             copy={sectionCopy.works}
+            photographyCopy={sectionCopy.photography}
+            filmsCopy={sectionCopy.films}
           />
           <ExperienceSection
             experiences={experiences}

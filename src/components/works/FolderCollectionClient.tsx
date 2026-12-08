@@ -26,6 +26,7 @@ import type {
   FolderPhotoItem,
   ProjectItem,
 } from "../sections/ProjectsSection";
+import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { cn } from "@/lib/utils";
 
 function extractVideoEmbedUrl(url: string | null): string | null {
@@ -306,11 +307,14 @@ export function PhotographyFolderView({
   photos,
   counts,
   doodlesVisible,
+  copy,
 }: {
   photos: FolderPhotoItem[];
   counts: { projects: number; photography: number; films: number };
   doodlesVisible: boolean;
+  copy?: SectionCopyConfig["photography"];
 }) {
+  const c = copy ?? DEFAULT_SECTION_COPY.photography;
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -356,16 +360,16 @@ export function PhotographyFolderView({
 
         <header className="mb-10 sm:mb-14">
           <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
-            FOLDER 02 // VISUAL ARCHIVE &amp; PHOTOGRAPHY
+            {c.eyebrow}
           </span>
           <h1 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(2.1rem,6vw,4.5rem)]">
-            <MaskedTextReveal text="Photography Gallery" trigger="mount" />
+            <MaskedTextReveal text={c.title} trigger="mount" />
           </h1>
           {doodlesVisible && (
             <ScribbleUnderline className="mt-3 w-36 text-orange/80" />
           )}
           <p className="font-hand text-xl sm:text-2xl text-muted mt-4">
-            click any photograph to inspect full frame
+            {c.subtitle}
           </p>
         </header>
 
@@ -407,7 +411,7 @@ export function PhotographyFolderView({
           <div className="py-16 text-center border-y border-ink/15 space-y-2">
             <Camera className="w-7 h-7 mx-auto text-muted" />
             <p className="font-mono text-xs uppercase tracking-widest text-muted">
-              No photographs uploaded yet. Add them in /studio → Visual Archive.
+              {c.emptyMessage}
             </p>
           </div>
         ) : (
@@ -524,11 +528,14 @@ export function ShortFilmsFolderView({
   films,
   counts,
   doodlesVisible,
+  copy,
 }: {
   films: ProjectItem[];
   counts: { projects: number; photography: number; films: number };
   doodlesVisible: boolean;
+  copy?: SectionCopyConfig["films"];
 }) {
+  const c = copy ?? DEFAULT_SECTION_COPY.films;
   const [playingId, setPlayingId] = useState<string | null>(null);
 
   return (
@@ -538,16 +545,16 @@ export function ShortFilmsFolderView({
 
         <header className="mb-12 sm:mb-16">
           <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
-            FOLDER 03 // SHORT FILMS &amp; CINEMA REELS
+            {c.eyebrow}
           </span>
           <h1 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(2.1rem,6vw,4.5rem)]">
-            <MaskedTextReveal text="Short Films" trigger="mount" />
+            <MaskedTextReveal text={c.title} trigger="mount" />
           </h1>
           {doodlesVisible && (
             <ScribbleUnderline className="mt-3 w-36 text-orange/80" />
           )}
           <p className="font-hand text-xl sm:text-2xl text-muted mt-4">
-            directed shorts, edits &amp; visual storytelling
+            {c.subtitle}
           </p>
         </header>
 
@@ -555,12 +562,10 @@ export function ShortFilmsFolderView({
           <div className="border border-dashed border-ink/25 bg-ink/[0.04] p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3 rounded-[4px]">
             <Film className="w-8 h-8 mx-auto text-muted" />
             <h2 className="font-display text-xl font-bold text-ink">
-              Belum ada Film Pendek yang ditambahkan
+              {c.emptyTitle}
             </h2>
             <p className="text-sm text-muted leading-relaxed">
-              Buka <strong className="text-ink">/studio → Projects &amp; Short Films</strong>, tambah entri baru dengan{" "}
-              <strong className="text-ink">Category = Short Film</strong>, tempelkan link YouTube / Vimeo / Google Drive di{" "}
-              <strong className="text-ink">Project URL</strong>, lalu upload poster thumbnail-nya. Film akan otomatis muncul di folder ini!
+              {c.emptyMessage}
             </p>
           </div>
         ) : (

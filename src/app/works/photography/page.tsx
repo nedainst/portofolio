@@ -2,14 +2,15 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { getPortfolioData } from "@/lib/portfolio";
 import { SiteShell } from "@/components/layout/SiteShell";
-import { isArchiveGalleryImage, isShortFilmProject } from "@/lib/works";
+import { isPhotographyGalleryImage, isShortFilmProject } from "@/lib/works";
 import { PhotographyFolderView } from "@/components/works/FolderCollectionClient";
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData("PUBLISHED");
+  const copy = data.siteSettings.sectionCopyConfig.photography;
   return {
-    title: `Photography — ${data.siteSettings.ownerName}`,
-    description: `Photography showcase and visual archive by ${data.siteSettings.ownerName}.`,
+    title: `${copy.title} - ${data.siteSettings.ownerName}`,
+    description: copy.subtitle || `Photography showcase by ${data.siteSettings.ownerName}.`,
   };
 }
 
@@ -17,7 +18,7 @@ async function PhotographyFolderLoader() {
   const data = await getPortfolioData("PUBLISHED");
   const codeProjects = data.projects.filter((p) => !isShortFilmProject(p));
   const filmProjects = data.projects.filter((p) => isShortFilmProject(p));
-  const photoGallery = data.galleryImages.filter((img) => isArchiveGalleryImage(img));
+  const photoGallery = data.galleryImages.filter((img) => isPhotographyGalleryImage(img));
 
   return (
     <SiteShell data={data}>
@@ -29,6 +30,7 @@ async function PhotographyFolderLoader() {
           films: filmProjects.length,
         }}
         doodlesVisible={data.themeSettings.doodleVisibility}
+        copy={data.siteSettings.sectionCopyConfig.photography}
       />
     </SiteShell>
   );

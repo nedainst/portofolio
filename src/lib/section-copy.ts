@@ -98,6 +98,23 @@ export interface SectionCopyConfig {
     emptyTitle: string;
     emptyBody: string;
   };
+  photography: {
+    folderLabel: string;
+    folderTagline: string;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    emptyMessage: string;
+  };
+  films: {
+    folderLabel: string;
+    folderTagline: string;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    emptyTitle: string;
+    emptyMessage: string;
+  };
   contact: {
     eyebrow: string;
     availabilityAnnotation: string;
@@ -250,6 +267,25 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     emptyBody:
       "Upload photos, assign categories, and pick a cover frame in /studio → Gallery Manager.",
   },
+  photography: {
+    folderLabel: "Photography",
+    folderTagline: "frames, moments & visual studies",
+    eyebrow: "FOLDER 02 / PHOTOGRAPHY",
+    title: "Photography Gallery",
+    subtitle: "click any photograph to inspect full frame",
+    emptyMessage:
+      "Belum ada foto photography. Upload lewat /studio → Photography.",
+  },
+  films: {
+    folderLabel: "Short Films",
+    folderTagline: "cinematic reels & video links",
+    eyebrow: "FOLDER 03 / SHORT FILMS & REELS",
+    title: "Short Films",
+    subtitle: "directed shorts, edits & visual storytelling",
+    emptyTitle: "Belum ada Film Pendek yang ditambahkan",
+    emptyMessage:
+      "Buka /studio → Short Films untuk menambahkan poster, link YouTube/Vimeo/Drive, dan deskripsi film pendek.",
+  },
   contact: {
     eyebrow: "FEEDBACK / SARAN & KRITIK",
     availabilityAnnotation: "masukan kamu masuk langsung ke pemilik web",
@@ -332,6 +368,11 @@ export function mergeSectionCopy(
       ...(parsed.waifu || {}),
     },
     archive: { ...DEFAULT_SECTION_COPY.archive, ...(parsed.archive || {}) },
+    photography: {
+      ...DEFAULT_SECTION_COPY.photography,
+      ...(parsed.photography || {}),
+    },
+    films: { ...DEFAULT_SECTION_COPY.films, ...(parsed.films || {}) },
     contact: { ...DEFAULT_SECTION_COPY.contact, ...(parsed.contact || {}) },
     footer: { ...DEFAULT_SECTION_COPY.footer, ...(parsed.footer || {}) },
     projectDetail: {

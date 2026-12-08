@@ -36,6 +36,8 @@ import {
   ArrowRight,
   ExternalLink,
   Mountain,
+  Camera,
+  Film,
 } from "lucide-react";
 import type { PortfolioData } from "@/lib/portfolio";
 import {
@@ -43,6 +45,8 @@ import {
   getWaifuPlacement,
   isArchiveGalleryImage,
   isLandscapeGalleryImage,
+  isPhotographyGalleryImage,
+  isShortFilmProject,
   isWaifuGalleryImage,
   toWaifuCategory,
   type WaifuPlacement,
@@ -70,6 +74,8 @@ type TabId =
   | "about"
   | "languages"
   | "projects"
+  | "photography"
+  | "films"
   | "experience"
   | "education"
   | "landscape"
@@ -192,12 +198,30 @@ const SIDEBAR_GROUPS: Array<{
     items: [
       {
         id: "projects",
-        label: "Projects & Short Films",
+        label: "Projects",
         description:
-          "Tambah, ubah, atau urutkan proyek & film pendek. Isi Category = 'Short Film' + link YouTube/Vimeo di Project URL agar otomatis masuk ke folder Short Films.",
+          "Tambah, ubah, atau urutkan proyek web, aplikasi, dan karya interaktif untuk folder Projects.",
         saveMode: "instant",
         icon: FolderKanban,
-        keywords: "proyek karya portfolio works",
+        keywords: "proyek karya portfolio works web app",
+      },
+      {
+        id: "photography",
+        label: "Photography",
+        description:
+          "Atur folder & halaman Photography serta kelola foto fotografi secara terpisah dari Visual Archive.",
+        saveMode: "instant",
+        icon: Camera,
+        keywords: "photography fotografi foto galeri folder",
+      },
+      {
+        id: "films",
+        label: "Short Films",
+        description:
+          "Atur folder & halaman Short Films serta kelola poster/thumbnail dan link video film pendek.",
+        saveMode: "instant",
+        icon: Film,
+        keywords: "short film video cinema reel youtube vimeo",
       },
       {
         id: "languages",
@@ -242,10 +266,10 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "gallery",
         label: "Visual Archive",
-        description: "Atur section Visual Archive & Photography dan kelola foto carousel arsip.",
+        description: "Atur section Visual Archive / Documentation di homepage dan kelola foto carousel dokumentasi.",
         saveMode: "instant",
         icon: ImageIcon,
-        keywords: "galeri foto gambar carousel archive photography",
+        keywords: "galeri foto gambar carousel archive documentation",
       },
     ],
   },
@@ -2779,7 +2803,10 @@ export function StudioDashboard({
               )}
 
               <div className="space-y-3">
-                {draft.projects.map((p, idx) => (
+                {draft.projects
+                  .map((p, idx) => ({ p, idx }))
+                  .filter(({ p }) => !isShortFilmProject(p))
+                  .map(({ p, idx }) => (
                   <div
                     key={p.id}
                     className="sketch-box-sm bg-paper p-4 flex flex-wrap items-center justify-between gap-4"
@@ -2850,6 +2877,311 @@ export function StudioDashboard({
               </div>
             </div>
           )}
+
+          {activeTab === "films" && (() => {
+            const copyCfg = draft.siteSettings.sectionCopyConfig;
+            const patchFilmsCopy = (patch: Record<string, unknown>) => {
+              const nextCopy = {
+                ...copyCfg,
+                films: {
+                  ...copyCfg.films,
+                  ...patch,
+                },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+
+            const filmList = draft.projects
+              .map((p, idx) => ({ p, idx }))
+              .filter(({ p }) => isShortFilmProject(p));
+
+            return (
+              <div className="space-y-6">
+                {/* 1. Short Films Folder & Page Settings */}
+                <div className="sketch-box bg-paper p-6 space-y-4">
+                  <div>
+                    <h3 className="font-display font-bold text-lg">
+                      Short Films Settings
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Atur label folder dan teks halaman Short Films. Perubahan teks disimpan lewat tombol <strong>Save Draft / Publish</strong> di kanan atas.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Field
+                      label="Folder Label"
+                      value={copyCfg.films.folderLabel}
+                      onChange={(v) => patchFilmsCopy({ folderLabel: v })}
+                    />
+                    <Field
+                      label="Folder Tagline"
+                      value={copyCfg.films.folderTagline}
+                      onChange={(v) => patchFilmsCopy({ folderTagline: v })}
+                    />
+                    <Field
+                      label="Page Eyebrow"
+                      value={copyCfg.films.eyebrow}
+                      onChange={(v) => patchFilmsCopy({ eyebrow: v })}
+                    />
+                    <Field
+                      label="Page Title"
+                      value={copyCfg.films.title}
+                      onChange={(v) => patchFilmsCopy({ title: v })}
+                    />
+                    <div className="sm:col-span-2">
+                      <Field
+                        label="Page Subtitle"
+                        value={copyCfg.films.subtitle}
+                        onChange={(v) => patchFilmsCopy({ subtitle: v })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Short Film Items Manager */}
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                  <p className="text-sm text-muted">
+                    Upload poster/thumbnail film dan tempel link YouTube, Vimeo, atau Google Drive.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingProject({
+                        title: "",
+                        slug: "",
+                        shortDescription: "",
+                        overview: "",
+                        challenge: "",
+                        solution: "",
+                        category: "Short Film",
+                        technologiesText: "Direction, Editing, Color Grading",
+                        featuresText: "",
+                        thumbnail: null,
+                        projectUrl: "",
+                        githubUrl: "",
+                        completionDate: String(new Date().getFullYear()),
+                        featured: true,
+                        status: "PUBLISHED",
+                        accentColor: "#B84416",
+                      })
+                    }
+                    className="sketch-box-sm bg-accent text-white px-4 py-2 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>New Short Film</span>
+                  </button>
+                </div>
+
+                {editingProject && (
+                  <div className="sketch-box bg-paper p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display font-bold text-lg">
+                        {editingProject.id ? "Edit Short Film" : "Add Short Film"}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setEditingProject(null)}
+                        className="p-1.5 rounded-lg hover:bg-canvas"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <Field
+                        label="Film Title"
+                        value={editingProject.title}
+                        onChange={(v) =>
+                          setEditingProject({ ...editingProject, title: v })
+                        }
+                      />
+                      <Field
+                        label="Slug (URL path, e.g. senja-pendek)"
+                        value={editingProject.slug}
+                        onChange={(v) =>
+                          setEditingProject({ ...editingProject, slug: v })
+                        }
+                      />
+                      <Field
+                        label="Video URL (YouTube / Vimeo / Drive)"
+                        value={editingProject.projectUrl}
+                        onChange={(v) =>
+                          setEditingProject({ ...editingProject, projectUrl: v })
+                        }
+                      />
+                      <Field
+                        label="Release Year / Duration"
+                        value={editingProject.completionDate}
+                        onChange={(v) =>
+                          setEditingProject({
+                            ...editingProject,
+                            completionDate: v,
+                          })
+                        }
+                      />
+                    </div>
+
+                    <ImageUploader
+                      label="Film Poster / Thumbnail (16:9)"
+                      value={editingProject.thumbnail}
+                      onChange={(url) =>
+                        setEditingProject({ ...editingProject, thumbnail: url })
+                      }
+                    />
+
+                    <TextArea
+                      label="Synopsis / Short Description"
+                      value={editingProject.shortDescription}
+                      onChange={(v) =>
+                        setEditingProject({
+                          ...editingProject,
+                          shortDescription: v,
+                          overview: editingProject.overview || v,
+                        })
+                      }
+                    />
+                    <Field
+                      label="Role / Credits / Tools (comma separated)"
+                      value={editingProject.technologiesText}
+                      onChange={(v) =>
+                        setEditingProject({
+                          ...editingProject,
+                          technologiesText: v,
+                        })
+                      }
+                    />
+
+                    <div className="flex flex-wrap items-center gap-6">
+                      <select
+                        value={editingProject.status}
+                        onChange={(e) =>
+                          setEditingProject({
+                            ...editingProject,
+                            status: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-xs font-mono"
+                      >
+                        <option value="PUBLISHED">PUBLISHED</option>
+                        <option value="DRAFT">DRAFT</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={saveProject}
+                        className="px-5 py-2.5 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider"
+                      >
+                        Save Short Film
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  {filmList.length === 0 ? (
+                    <div className="sketch-box-sm bg-paper p-6 text-center text-sm text-muted">
+                      Belum ada Short Film. Klik <strong>New Short Film</strong> di atas untuk menambahkan film pertama!
+                    </div>
+                  ) : (
+                    filmList.map(({ p, idx }) => (
+                      <div
+                        key={p.id}
+                        className="sketch-box-sm bg-paper p-4 flex flex-wrap items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-4 min-w-0">
+                          {p.thumbnail ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={p.thumbnail}
+                              alt={p.title}
+                              className="w-20 h-12 object-cover rounded-lg border border-ink/20 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-20 h-12 rounded-lg border border-dashed border-ink/25 bg-canvas flex items-center justify-center shrink-0">
+                              <Film className="w-4 h-4 text-muted" />
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-display font-bold truncate">
+                                {p.title}
+                              </h4>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-ink/25 shrink-0">
+                                {p.status}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted truncate">
+                              {p.completionDate || "Short Film"}
+                              {p.projectUrl ? ` · ${p.projectUrl}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => moveProject(idx, -1)}
+                            className="p-2 rounded-lg border border-ink/20 hover:bg-canvas"
+                            title="Move up"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveProject(idx, 1)}
+                            className="p-2 rounded-lg border border-ink/20 hover:bg-canvas"
+                            title="Move down"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingProject({
+                                id: p.id,
+                                title: p.title,
+                                slug: p.slug,
+                                shortDescription: p.shortDescription,
+                                overview: p.overview,
+                                challenge: p.challenge,
+                                solution: p.solution,
+                                category: p.category || "Short Film",
+                                technologiesText: p.technologiesList.join(", "),
+                                featuresText: p.featuresList.join("\n"),
+                                thumbnail: p.thumbnail,
+                                projectUrl: p.projectUrl || "",
+                                githubUrl: p.githubUrl || "",
+                                completionDate: p.completionDate || "",
+                                featured: p.featured,
+                                status: p.status,
+                                accentColor: p.accentColor || "#B84416",
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-lg border border-ink/30 text-xs font-mono"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteProject(p.id)}
+                            className="p-2 rounded-lg text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {activeTab === "experience" && (
             <div className="space-y-6">
@@ -3178,11 +3510,12 @@ export function StudioDashboard({
 
           {(activeTab === "landscape" ||
             activeTab === "waifu" ||
+            activeTab === "photography" ||
             activeTab === "gallery") && (() => {
             const mode = activeTab;
             const copyCfg = draft.siteSettings.sectionCopyConfig;
             const patchCopy = (
-              section: "landscape" | "waifu" | "archive",
+              section: "landscape" | "waifu" | "photography" | "archive",
               patch: Record<string, unknown>
             ) => {
               const nextCopy = {
@@ -3210,7 +3543,9 @@ export function StudioDashboard({
                   ? isLandscapeGalleryImage(img)
                   : mode === "waifu"
                     ? isWaifuGalleryImage(img)
-                    : isArchiveGalleryImage(img)
+                    : mode === "photography"
+                      ? isPhotographyGalleryImage(img)
+                      : isArchiveGalleryImage(img)
               );
 
             const defaultCat =
@@ -3218,7 +3553,9 @@ export function StudioDashboard({
                 ? "landscape"
                 : mode === "waifu"
                   ? "waifu"
-                  : "photography";
+                  : mode === "photography"
+                    ? "photography"
+                    : "archive";
 
             return (
               <div className="space-y-6">
@@ -3231,34 +3568,38 @@ export function StudioDashboard({
                           ? "Landscape Section Settings"
                           : mode === "waifu"
                             ? "Waifu Showcase Section Settings"
-                            : "Visual Archive Section Settings"}
+                            : mode === "photography"
+                              ? "Photography Folder & Page Settings"
+                              : "Visual Archive Section Settings"}
                       </h3>
                       <p className="text-xs text-muted">
                         Perubahan teks &amp; visibilitas section disimpan lewat tombol <strong>Save Draft / Publish</strong> di kanan atas.
                       </p>
                     </div>
-                    <Toggle
-                      label={
-                        mode === "landscape"
-                          ? "Tampilkan Section Landscape"
-                          : mode === "waifu"
-                            ? "Tampilkan Section Waifu"
-                            : "Tampilkan Section Archive"
-                      }
-                      checked={
-                        mode === "landscape"
-                          ? copyCfg.landscape.enabled
-                          : mode === "waifu"
-                            ? copyCfg.waifu.enabled
-                            : copyCfg.archive.enabled !== false
-                      }
-                      onChange={(v) =>
-                        patchCopy(
-                          mode === "gallery" ? "archive" : mode,
-                          { enabled: v }
-                        )
-                      }
-                    />
+                    {mode !== "photography" && (
+                      <Toggle
+                        label={
+                          mode === "landscape"
+                            ? "Tampilkan Section Landscape"
+                            : mode === "waifu"
+                              ? "Tampilkan Section Waifu"
+                              : "Tampilkan Section Archive"
+                        }
+                        checked={
+                          mode === "landscape"
+                            ? copyCfg.landscape.enabled
+                            : mode === "waifu"
+                              ? copyCfg.waifu.enabled
+                              : copyCfg.archive.enabled !== false
+                        }
+                        onChange={(v) =>
+                          patchCopy(
+                            mode === "gallery" ? "archive" : mode,
+                            { enabled: v }
+                          )
+                        }
+                      />
+                    )}
                   </div>
 
                   {mode === "landscape" && (
@@ -3351,6 +3692,55 @@ export function StudioDashboard({
                     </div>
                   )}
 
+                  {mode === "photography" && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        placeholder="Folder Label (e.g. Photography)"
+                        value={copyCfg.photography.folderLabel}
+                        onChange={(e) =>
+                          patchCopy("photography", {
+                            folderLabel: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Folder Tagline"
+                        value={copyCfg.photography.folderTagline}
+                        onChange={(e) =>
+                          patchCopy("photography", {
+                            folderTagline: e.target.value,
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Page Eyebrow"
+                        value={copyCfg.photography.eyebrow}
+                        onChange={(e) =>
+                          patchCopy("photography", { eyebrow: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Page Title"
+                        value={copyCfg.photography.title}
+                        onChange={(e) =>
+                          patchCopy("photography", { title: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                      <input
+                        placeholder="Page Subtitle"
+                        value={copyCfg.photography.subtitle}
+                        onChange={(e) =>
+                          patchCopy("photography", { subtitle: e.target.value })
+                        }
+                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
+                      />
+                    </div>
+                  )}
+
                   {mode === "gallery" && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <input
@@ -3396,7 +3786,9 @@ export function StudioDashboard({
                       ? "Upload Landscape Photo (16:9 / 21:9)"
                       : mode === "waifu"
                         ? "Upload Waifu Anime Photo (Portrait 3:4 / 4:5)"
-                        : "Upload Archive / Photography Photo"}
+                        : mode === "photography"
+                          ? "Upload Photography Photo"
+                          : "Upload Visual Archive / Documentation Photo"}
                   </h3>
                   <ImageUploader
                     label="Upload Photo"
@@ -3418,7 +3810,7 @@ export function StudioDashboard({
                     />
                     {mode === "gallery" ? (
                       <input
-                        placeholder="Category (photography, analog, travel)"
+                        placeholder="Category (archive, analog, travel)"
                         value={newGallery.category}
                         onChange={(e) =>
                           setNewGallery({
@@ -3481,7 +3873,7 @@ export function StudioDashboard({
                       onClick={() =>
                         addGalleryImage(
                           mode === "gallery"
-                            ? undefined
+                            ? newGallery.category.trim() || "archive"
                             : mode === "waifu"
                               ? toWaifuCategory(waifuUploadPlacement)
                               : defaultCat
@@ -3495,7 +3887,9 @@ export function StudioDashboard({
                           ? "Add to Landscape"
                           : mode === "waifu"
                             ? "Add to Waifu Showcase"
-                            : "Add to Archive"}
+                            : mode === "photography"
+                              ? "Add to Photography"
+                              : "Add to Archive"}
                       </span>
                     </button>
                   </div>

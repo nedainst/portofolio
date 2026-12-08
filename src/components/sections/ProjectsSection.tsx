@@ -212,6 +212,8 @@ export function ProjectsSection({
   galleryImages = [],
   doodlesVisible,
   copy,
+  photographyCopy,
+  filmsCopy,
 }: {
   projects: ProjectItem[];
   languages?: ProgrammingLanguageItem[];
@@ -223,11 +225,15 @@ export function ProjectsSection({
   galleryImages?: FolderPhotoItem[];
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["works"];
+  photographyCopy?: SectionCopyConfig["photography"];
+  filmsCopy?: SectionCopyConfig["films"];
   showFilters?: boolean;
   showAllWorksLink?: boolean;
   initialLangName?: string;
 }) {
   const c = copy ?? DEFAULT_SECTION_COPY.works;
+  const photoCopy = photographyCopy ?? DEFAULT_SECTION_COPY.photography;
+  const filmCopy = filmsCopy ?? DEFAULT_SECTION_COPY.films;
   const { reducedMotion } = useAnimationConfig();
   const { navigateWithTransition, prefetchRoute } = usePageTransition();
 
@@ -306,9 +312,9 @@ export function ProjectsSection({
           <ScrollStaggerItem variant="up" className="max-w-[360px] sm:max-w-none mx-auto w-full">
             <InteractiveArchiveFolder
               href="/works/photography"
-              label="Photography"
+              label={photoCopy.folderLabel}
               count={galleryImages.length}
-              tagline="frames, moments & visual studies"
+              tagline={photoCopy.folderTagline}
               accentColor="var(--accent-primary)"
               icon={<Camera className="w-5 h-5" />}
               reducedMotion={reducedMotion}
@@ -327,9 +333,9 @@ export function ProjectsSection({
           <ScrollStaggerItem variant="up" className="max-w-[360px] sm:col-span-2 sm:max-w-[360px] lg:col-span-1 lg:max-w-none mx-auto w-full">
             <InteractiveArchiveFolder
               href="/works/films"
-              label="Short Films"
+              label={filmCopy.folderLabel}
               count={filmProjects.length}
-              tagline="cinematic reels & video links"
+              tagline={filmCopy.folderTagline}
               accentColor="var(--accent-primary)"
               icon={<Film className="w-5 h-5" />}
               reducedMotion={reducedMotion}

@@ -257,8 +257,8 @@ const SECTION_GROUPS: Array<{
   {
     key: "archive",
     tabLabel: "Archive",
-    title: "Photography Archive & Contact Sheet",
-    description: "Customize gallery header, swipe hint, and empty frame copy.",
+    title: "Visual Archive & Documentation Carousel",
+    description: "Customize documentation carousel header, swipe hint, and empty frame copy.",
     fields: [
       { field: "eyebrow", label: "Eyebrow Left" },
       { field: "eyebrowSub", label: "Eyebrow Right" },
@@ -267,6 +267,37 @@ const SECTION_GROUPS: Array<{
       { field: "activeLabel", label: "Active Exposure Label" },
       { field: "emptyTitle", label: "Empty Gallery Title" },
       { field: "emptyBody", label: "Empty Gallery Body", multiline: true },
+    ],
+  },
+  {
+    key: "photography",
+    tabLabel: "Photography",
+    title: "Photography Folder & Page (/works/photography)",
+    description:
+      "Atur label folder Photography di homepage dan judul, subtitle, serta pesan kosong halaman /works/photography.",
+    fields: [
+      { field: "folderLabel", label: "Folder Label" },
+      { field: "folderTagline", label: "Folder Tagline" },
+      { field: "eyebrow", label: "Page Eyebrow" },
+      { field: "title", label: "Page Heading" },
+      { field: "subtitle", label: "Page Subtitle" },
+      { field: "emptyMessage", label: "Empty State Message", multiline: true },
+    ],
+  },
+  {
+    key: "films",
+    tabLabel: "Short Films",
+    title: "Short Films Folder & Page (/works/films)",
+    description:
+      "Atur label folder Short Films di homepage dan judul, subtitle, serta pesan kosong halaman /works/films.",
+    fields: [
+      { field: "folderLabel", label: "Folder Label" },
+      { field: "folderTagline", label: "Folder Tagline" },
+      { field: "eyebrow", label: "Page Eyebrow" },
+      { field: "title", label: "Page Heading" },
+      { field: "subtitle", label: "Page Subtitle" },
+      { field: "emptyTitle", label: "Empty State Title" },
+      { field: "emptyMessage", label: "Empty State Message", multiline: true },
     ],
   },
   {

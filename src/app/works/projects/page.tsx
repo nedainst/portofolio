@@ -2,13 +2,13 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { getPortfolioData } from "@/lib/portfolio";
 import { SiteShell } from "@/components/layout/SiteShell";
-import { isArchiveGalleryImage, isShortFilmProject } from "@/lib/works";
+import { isPhotographyGalleryImage, isShortFilmProject } from "@/lib/works";
 import { ProjectsFolderView } from "@/components/works/FolderCollectionClient";
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPortfolioData("PUBLISHED");
   return {
-    title: `Projects — ${data.siteSettings.ownerName}`,
+    title: `Projects - ${data.siteSettings.ownerName}`,
     description: `Selected software & interactive projects by ${data.siteSettings.ownerName}.`,
   };
 }
@@ -17,7 +17,7 @@ async function ProjectsFolderLoader() {
   const data = await getPortfolioData("PUBLISHED");
   const codeProjects = data.projects.filter((p) => !isShortFilmProject(p));
   const filmProjects = data.projects.filter((p) => isShortFilmProject(p));
-  const photoGallery = data.galleryImages.filter((img) => isArchiveGalleryImage(img));
+  const photoGallery = data.galleryImages.filter((img) => isPhotographyGalleryImage(img));
 
   return (
     <SiteShell data={data}>

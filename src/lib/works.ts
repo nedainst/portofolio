@@ -15,8 +15,18 @@ export function isWaifuGalleryImage(image: { category: string }): boolean {
   );
 }
 
+export function isPhotographyGalleryImage(image: { category: string }): boolean {
+  return /^(photography|photo-showcase|photo-folder|fotografi)/i.test(
+    (image.category || "").trim()
+  );
+}
+
 export function isArchiveGalleryImage(image: { category: string }): boolean {
-  return !isLandscapeGalleryImage(image) && !isWaifuGalleryImage(image);
+  return (
+    !isLandscapeGalleryImage(image) &&
+    !isWaifuGalleryImage(image) &&
+    !isPhotographyGalleryImage(image)
+  );
 }
 
 export type WaifuPlacement =
