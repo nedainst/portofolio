@@ -177,14 +177,15 @@ export async function getProjectBySlug(slug: string) {
     }),
   ]);
 
-  const idx = allPublished.findIndex((p) => p.slug === slug);
+  const codeProjects = allPublished.filter((p) => !isShortFilmProject(p));
+  const idx = codeProjects.findIndex((p) => p.slug === slug);
   const prevProject =
-    allPublished.length > 1
-      ? allPublished[(idx - 1 + allPublished.length) % allPublished.length]
+    codeProjects.length > 1
+      ? codeProjects[(idx - 1 + codeProjects.length) % codeProjects.length]
       : null;
   const nextProject =
-    allPublished.length > 1
-      ? allPublished[(idx + 1) % allPublished.length]
+    codeProjects.length > 1
+      ? codeProjects[(idx + 1) % codeProjects.length]
       : null;
 
   return {

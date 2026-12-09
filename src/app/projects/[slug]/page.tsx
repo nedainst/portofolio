@@ -36,11 +36,11 @@ async function ProjectDetailContent({
           {/* Top Breadcrumb Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-5 mb-10 sm:mb-14">
             <Link
-              href="/#works"
+              href="/works/projects"
               className="inline-flex items-center gap-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-muted hover:text-ink transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{pd.backLabel}</span>
+              <span>Back to Projects</span>
             </Link>
 
             <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">

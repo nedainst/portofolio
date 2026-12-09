@@ -1,22 +1,18 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Camera,
   ExternalLink,
   Film,
+  FolderCode,
   Play,
   X,
 } from "lucide-react";
-import TiltedCard from "../TiltedCard";
-import Magnet from "../Magnet";
 import { usePageTransition } from "../layout/PageTransition";
-import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import {
   ScribbleUnderline,
@@ -132,16 +128,16 @@ export function ProjectsFolderView({
   counts: { projects: number; photography: number; films: number };
   doodlesVisible: boolean;
 }) {
-  const { reducedMotion } = useAnimationConfig();
+  const { navigateWithTransition, prefetchRoute } = usePageTransition();
 
   return (
     <section className="section-pad">
       <div className="page-container">
         <FolderTopBar active="projects" counts={counts} />
 
-        <header className="mb-12 sm:mb-16">
+        <header className="mb-10 sm:mb-12 max-w-3xl">
           <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
-            FOLDER 01 // CODE &amp; INTERACTIVE BUILDS
+            FOLDER 01 / CODE &amp; INTERACTIVE BUILDS
           </span>
           <h1 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(2.1rem,6vw,4.5rem)]">
             <MaskedTextReveal text="Selected Projects" trigger="mount" />
@@ -149,142 +145,148 @@ export function ProjectsFolderView({
           {doodlesVisible && (
             <ScribbleUnderline className="mt-3 w-36 text-orange/80" />
           )}
+          <p className="font-hand text-xl sm:text-2xl text-muted mt-4">
+            web apps, interfaces &amp; interactive builds
+          </p>
         </header>
 
         {projects.length === 0 ? (
-          <div className="py-16 text-center border-y border-ink/15 text-sm text-muted font-mono uppercase tracking-widest">
-            No projects published yet. Add them in /studio → Projects.
+          <div className="border border-dashed border-ink/25 bg-ink/[0.04] p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3 rounded-[4px]">
+            <FolderCode className="w-8 h-8 mx-auto text-muted" />
+            <h2 className="font-display text-xl font-bold text-ink">
+              Belum ada Project yang ditambahkan
+            </h2>
+            <p className="text-sm text-muted leading-relaxed">
+              Buka /studio → Projects untuk menambahkan proyek pertamamu.
+            </p>
           </div>
         ) : (
-          <div className="divide-y divide-ink/15 border-t border-ink/15">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
             {projects.map((project, idx) => {
               const indexStr = String(idx + 1).padStart(2, "0");
-              const accent = project.accentColor || "#2B59FF";
-              const isReversed = idx % 2 === 1;
+              const accent = project.accentColor || "#B84416";
+              const detailHref = `/projects/${project.slug}`;
 
               return (
                 <article
                   key={project.id}
-                  className="py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center"
+                  onMouseEnter={() => prefetchRoute(detailHref)}
+                  className="group flex flex-col border border-ink/15 hover:border-accent/60 bg-paper rounded-xl overflow-hidden transition-colors duration-300"
                 >
-                  <div
-                    className={cn(
-                      "lg:col-span-7 min-w-0",
-                      isReversed ? "lg:order-2" : "lg:order-1"
-                    )}
+                  {/* 16:9 Card Thumbnail -> opens dedicated project detail page */}
+                  <button
+                    type="button"
+                    onClick={() => navigateWithTransition(detailHref, project.title)}
+                    onFocus={() => prefetchRoute(detailHref)}
+                    aria-label={`Open ${project.title}`}
+                    className="relative aspect-video w-full bg-ink overflow-hidden border-b border-ink/15 text-left"
                   >
-                    <SketchFrame showFrame={doodlesVisible}>
-                      <div className="relative aspect-[16/10] w-full">
-                        <div className="absolute inset-0">
-                          <TiltedCard
-                            containerHeight="100%"
-                            containerWidth="100%"
-                            imageWidth="100%"
-                            imageHeight="100%"
-                            rotateAmplitude={reducedMotion ? 0 : 7}
-                            scaleOnHover={reducedMotion ? 1 : 1.015}
-                            glare={reducedMotion ? 0 : 0.16}
-                            shadow={0.2}
-                            radius="2px"
-                            showTooltip={false}
-                            className="w-full h-full"
-                          >
-                            <Link
-                              href={`/projects/${project.slug}`}
-                              className="block relative w-full h-full overflow-hidden border border-ink/15 rounded-[2px] bg-paper"
-                            >
-                              {project.thumbnail ? (
-                                <Image
-                                  src={project.thumbnail}
-                                  alt={project.title}
-                                  fill
-                                  sizes="(max-width: 1024px) 94vw, 56vw"
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full relative flex flex-col justify-between p-6 sm:p-9 select-none">
-                                  <div
-                                    aria-hidden="true"
-                                    className="absolute inset-0"
-                                    style={{
-                                      background: `radial-gradient(circle at 82% 24%, ${accent}24 0%, transparent 58%)`,
-                                    }}
-                                  />
-                                  <span className="relative font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                                    {project.category}
-                                  </span>
-                                  <p className="relative font-display text-3xl sm:text-4xl font-extrabold text-ink">
-                                    {project.title}
-                                  </p>
-                                  <span className="relative font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-                                    {project.technologiesList.join(" / ")}
-                                  </span>
-                                </div>
-                              )}
-                            </Link>
-                          </TiltedCard>
-                        </div>
+                    {project.thumbnail ? (
+                      <Image
+                        src={project.thumbnail}
+                        alt={project.title}
+                        fill
+                        sizes="(max-width: 640px) 94vw, (max-width: 1024px) 46vw, 32vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      />
+                    ) : (
+                      <div className="w-full h-full relative flex flex-col items-center justify-center p-5 text-center bg-ink text-canvas">
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0"
+                          style={{
+                            background: `radial-gradient(circle at 80% 25%, ${accent}38 0%, transparent 62%)`,
+                          }}
+                        />
+                        <FolderCode className="relative w-7 h-7 mb-2 text-canvas/55" />
+                        <span className="relative font-display text-base font-bold line-clamp-2">
+                          {project.title}
+                        </span>
                       </div>
-                    </SketchFrame>
-                  </div>
-
-                  <div
-                    className={cn(
-                      "lg:col-span-5 min-w-0 space-y-5",
-                      isReversed ? "lg:order-1" : "lg:order-2"
                     )}
-                  >
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                      <span>
-                        NO. {indexStr} / {project.category}
+
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent"
+                    />
+
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                      <span className="px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm text-white font-mono text-[10px] uppercase tracking-[0.16em]">
+                        {indexStr}
                       </span>
-                      {project.completionDate && (
-                        <span>{project.completionDate}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm text-white/90 font-mono text-[10px] uppercase tracking-[0.14em] truncate max-w-[70%]">
+                        {project.completionDate || project.category}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Compact Card Content */}
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => navigateWithTransition(detailHref, project.title)}
+                        className="text-left block w-full"
+                      >
+                        <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight leading-snug text-ink group-hover:text-accent transition-colors line-clamp-2">
+                          {project.title}
+                        </h2>
+                      </button>
+                      {project.shortDescription && (
+                        <p className="text-sm text-muted leading-relaxed line-clamp-2">
+                          {project.shortDescription}
+                        </p>
                       )}
                     </div>
-                    <Link href={`/projects/${project.slug}`} className="block group">
-                      <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight leading-[1] group-hover:text-accent transition-colors">
-                        {project.title}
-                      </h2>
-                    </Link>
-                    <p className="text-base text-ink/75 leading-relaxed">
-                      {project.shortDescription}
-                    </p>
-                    {project.technologiesList.length > 0 && (
-                      <p className="pt-3 border-t border-ink/15 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                        {project.technologiesList.join(" · ")}
-                      </p>
-                    )}
-                    <div className="pt-2 flex flex-wrap items-center gap-5">
-                      <Magnet disabled={reducedMotion} padding={28} magnetStrength={3.5}>
-                        <Link
-                          href={`/projects/${project.slug}`}
-                          className="inline-flex items-center gap-2 min-h-[46px] px-5 bg-ink text-canvas rounded-[2px] font-mono text-xs uppercase tracking-[0.18em] font-semibold hover:bg-accent hover:text-white transition-colors"
-                        >
-                          <span>Read Case Study</span>
-                          <ArrowUpRight className="w-4 h-4" />
-                        </Link>
-                      </Magnet>
-                      {project.projectUrl && (
-                        <a
-                          href={project.projectUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted hover:text-ink underline underline-offset-4"
-                        >
-                          Live ↗
-                        </a>
+
+                    <div className="space-y-3 pt-3 border-t border-ink/10">
+                      {project.technologiesList.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {project.technologiesList.slice(0, 3).map((tech) => (
+                            <span
+                              key={tech}
+                              className="px-2 py-0.5 rounded border border-ink/15 bg-canvas text-[10px] font-mono text-muted"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
                       )}
-                      {project.githubUrl && (
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted hover:text-ink underline underline-offset-4"
+
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigateWithTransition(detailHref, project.title)}
+                          className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] font-semibold text-ink hover:text-accent transition-colors"
                         >
-                          Source ↗
-                        </a>
-                      )}
+                          <span>Lihat Detail</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                        <div className="flex items-center gap-3">
+                          {project.projectUrl && (
+                            <a
+                              href={project.projectUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted hover:text-ink transition-colors"
+                            >
+                              <span>Live</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                          {project.githubUrl && (
+                            <a
+                              href={project.githubUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted hover:text-ink transition-colors"
+                            >
+                              <span>Code</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </article>
