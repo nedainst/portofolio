@@ -42,9 +42,16 @@ export async function POST(req: Request) {
     const ext = path.extname(file.name) || ".png";
     const safeName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
 
-    if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const blobToken =
+      process.env.BLOB_READ_WRITE_TOKEN ||
+      Object.entries(process.env).find(
+        ([k, v]) => k.endsWith("_READ_WRITE_TOKEN") && Boolean(v)
+      )?.[1];
+
+    if (blobToken) {
       const blob = await put(`uploads/${safeName}`, file, {
         access: "public",
+        token: blobToken,
       });
       return NextResponse.json({ url: blob.url }, { status: 201 });
     }
