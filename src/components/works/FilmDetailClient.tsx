@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowRight, ExternalLink, Film, Play } from "lucide-react";
 import { usePageTransition } from "../layout/PageTransition";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
@@ -30,7 +31,7 @@ function extractYouTubeId(url: string | null): string | null {
 function extractVideoEmbedUrl(url: string | null): string | null {
   if (!url) return null;
   const ytId = extractYouTubeId(url);
-  if (ytId) return `https://www.youtube.com/embed/${ytId}?rel=0`;
+  if (ytId) return `https://www.youtube.com/embed/${ytId}?rel=0&enablejsapi=1`;
   try {
     const u = new URL(url);
     if (u.hostname.includes("vimeo.com")) {
@@ -58,13 +59,69 @@ export function FilmDetailClient({
   nextFilm: { slug: string; title: string } | null;
   doodlesVisible: boolean;
 }) {
-  const { navigateWithTransition, prefetchRoute, signalPageReady } =
+  const { navigateWithTransition, prefetchRoute, signalPageReady, isTransitioning } =
     usePageTransition();
+  const pathname = usePathname();
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [playing, setPlaying] = useState(false);
+
+  const stopVideo = useCallback(() => {
+    const iframe = iframeRef.current;
+    if (iframe) {
+      try {
+        iframe.contentWindow?.postMessage(
+          JSON.stringify({ event: "command", func: "stopVideo", args: "" }),
+          "*"
+        );
+        iframe.contentWindow?.postMessage(
+          JSON.stringify({ method: "pause" }),
+          "*"
+        );
+      } catch {
+        // Ignore cross-origin postMessage restrictions
+      }
+      iframe.src = "about:blank";
+    }
+    setPlaying(false);
+  }, []);
 
   useEffect(() => {
     signalPageReady();
   }, [film.slug, signalPageReady]);
+
+  // Immediately stop playback when any page transition starts
+  useEffect(() => {
+    if (isTransitioning && playing) {
+      stopVideo();
+    }
+  }, [isTransitioning, playing, stopVideo]);
+
+  // Stop playback if route changes away from this film page
+  useEffect(() => {
+    const expectedPath = `/works/films/${film.slug}`;
+    if (pathname && pathname !== expectedPath) {
+      stopVideo();
+    }
+  }, [pathname, film.slug, stopVideo]);
+
+  // Stop playback on browser Back/Forward, pagehide, or unmount
+  useEffect(() => {
+    const handleExit = () => stopVideo();
+    window.addEventListener("popstate", handleExit);
+    window.addEventListener("pagehide", handleExit);
+    window.addEventListener("beforeunload", handleExit);
+    return () => {
+      window.removeEventListener("popstate", handleExit);
+      window.removeEventListener("pagehide", handleExit);
+      window.removeEventListener("beforeunload", handleExit);
+      stopVideo();
+    };
+  }, [stopVideo]);
+
+  const handleNavigate = (href: string, label: string) => {
+    stopVideo();
+    navigateWithTransition(href, label);
+  };
 
   const embedUrl = extractVideoEmbedUrl(film.projectUrl);
   const ytId = extractYouTubeId(film.projectUrl);
@@ -83,7 +140,7 @@ export function FilmDetailClient({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-5 mb-8 sm:mb-10">
           <button
             type="button"
-            onClick={() => navigateWithTransition("/works/films", "SHORT FILMS")}
+            onClick={() => handleNavigate("/works/films", "SHORT FILMS")}
             onMouseEnter={() => prefetchRoute("/works/films")}
             onFocus={() => prefetchRoute("/works/films")}
             className="inline-flex items-center gap-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-muted hover:text-ink transition-colors"
@@ -112,6 +169,7 @@ export function FilmDetailClient({
         <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-ink/20 bg-ink mb-10 shadow-lg">
           {playing && embedUrl ? (
             <iframe
+              ref={iframeRef}
               src={`${embedUrl}&autoplay=1`}
               title={film.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -248,7 +306,7 @@ export function FilmDetailClient({
               <button
                 type="button"
                 onClick={() =>
-                  navigateWithTransition(`/works/films/${prevFilm.slug}`, prevFilm.title)
+                  handleNavigate(`/works/films/${prevFilm.slug}`, prevFilm.title)
                 }
                 onMouseEnter={() => prefetchRoute(`/works/films/${prevFilm.slug}`)}
                 className="inline-flex items-center gap-2 min-h-[44px] text-left font-mono text-xs uppercase tracking-[0.14em] text-muted hover:text-ink transition-colors max-w-[46%]"
@@ -264,7 +322,7 @@ export function FilmDetailClient({
               <button
                 type="button"
                 onClick={() =>
-                  navigateWithTransition(`/works/films/${nextFilm.slug}`, nextFilm.title)
+                  handleNavigate(`/works/films/${nextFilm.slug}`, nextFilm.title)
                 }
                 onMouseEnter={() => prefetchRoute(`/works/films/${nextFilm.slug}`)}
                 className="inline-flex items-center gap-2 min-h-[44px] text-right font-mono text-xs uppercase tracking-[0.14em] text-muted hover:text-ink transition-colors max-w-[46%] ml-auto"
