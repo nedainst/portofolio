@@ -342,7 +342,7 @@ export function PhotoCarouselSection({
               {/* Synced Interactive Thumbnail Filmstrip & Fullscreen Trigger */}
               {count > 1 && (
                 <div className="mt-6 pt-5 border-t border-ink/15 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-2.5 overflow-x-auto max-w-full pb-1">
+                  <div className="flex items-center gap-2.5 overflow-x-auto overscroll-x-contain max-w-full pb-1">
                     {visibleImages.map((photo, idx) => {
                       const isCurrent = idx === activeIdx;
                       return (

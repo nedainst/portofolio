@@ -52,6 +52,7 @@ export function DepthCarousel({
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [cardMetrics, setCardMetrics] = useState({ width: 320, spread: 210 });
+  const stageRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<{
     x: number;
     y: number;
@@ -166,23 +167,66 @@ export function DepthCarousel({
     setDragX(0);
   };
 
-  const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (count <= 1) return;
-    // Support horizontal trackpad swipe or Shift+Wheel without hijacking vertical scroll
-    const delta =
-      Math.abs(e.deltaX) > Math.abs(e.deltaY)
-        ? e.deltaX
-        : e.shiftKey
-          ? e.deltaY
-          : 0;
-    if (Math.abs(delta) < 18) return;
+  // Prevent browser history back/forward navigation on trackpad wheel & touch swipe
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || count <= 1) return;
 
-    e.preventDefault();
-    const now = performance.now();
-    if (now - wheelLockRef.current < 320) return;
-    wheelLockRef.current = now;
-    step(delta > 0 ? 1 : -1);
-  };
+    const handleNativeWheel = (e: WheelEvent) => {
+      const isHorizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      const isShiftWheel = e.shiftKey && Math.abs(e.deltaY) > 0;
+      if (!isHorizontal && !isShiftWheel) return;
+
+      // Must be non-passive preventDefault to stop browser two-finger Back/Forward swipe
+      e.preventDefault();
+      e.stopPropagation();
+
+      const delta = isHorizontal ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 14) return;
+
+      const now = performance.now();
+      if (now - wheelLockRef.current < 320) return;
+      wheelLockRef.current = now;
+      step(delta > 0 ? 1 : -1);
+    };
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchLockedAxis: "x" | "y" | null = null;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchLockedAxis = null;
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+
+      if (!touchLockedAxis && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        touchLockedAxis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
+      }
+
+      if (touchLockedAxis === "x") {
+        e.preventDefault();
+      }
+    };
+
+    stage.addEventListener("wheel", handleNativeWheel, { passive: false });
+    stage.addEventListener("touchstart", handleTouchStart, { passive: true });
+    stage.addEventListener("touchmove", handleTouchMove, { passive: false });
+
+    return () => {
+      stage.removeEventListener("wheel", handleNativeWheel);
+      stage.removeEventListener("touchstart", handleTouchStart);
+      stage.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [count, step]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "ArrowRight") {
@@ -213,15 +257,16 @@ export function DepthCarousel({
     >
       {/* 3D Perspective Stage */}
       <div
+        ref={stageRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        onWheel={onWheel}
         style={{
           height: cardHeight + 48,
           perspective: "1200px",
           touchAction: "pan-y",
+          overscrollBehaviorX: "contain",
         }}
         className={cn(
           "relative w-full flex items-center justify-center overflow-hidden",
