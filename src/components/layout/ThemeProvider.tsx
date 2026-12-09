@@ -37,7 +37,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+  theme: "dark",
   toggleTheme: () => {},
   setTheme: () => {},
 });
@@ -57,9 +57,7 @@ export function ThemeProvider({
   settings: ThemeSettingsInput;
 }) {
   const router = useRouter();
-  const [theme, setThemeState] = useState<"light" | "dark">(
-    settings.defaultTheme === "dark" ? "dark" : "light"
-  );
+  const [theme, setThemeState] = useState<"light" | "dark">("dark");
 
   const applyThemeTokens = useCallback(
     (targetTheme: "light" | "dark") => {

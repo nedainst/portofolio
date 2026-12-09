@@ -297,7 +297,7 @@ model AnimationSettings {
 model ThemeSettings {
   id                     String   @id @default(cuid())
   status                 String   @unique @default("PUBLISHED") // PUBLISHED | DRAFT
-  defaultTheme           String   @default("light") // light | dark
+  defaultTheme           String   @default("dark") // light | dark
   lightPrimary           String   @default("#1A1A20")
   lightAccent            String   @default("#2B59FF")
   lightBackground        String   @default("#F6F3EB")

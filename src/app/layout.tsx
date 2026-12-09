@@ -41,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       suppressHydrationWarning
       className={cn(
+        "dark",
         "h-full",
         "antialiased",
         montserrat.variable,
@@ -54,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.getItem('portfolio_theme')==='dark'){document.documentElement.classList.add('dark');}var forceIntro=window.location.search.indexOf('intro=1')!==-1;if(forceIntro){sessionStorage.removeItem('portfolio_welcome_seen');delete document.documentElement.dataset.skipWelcome;}else if(sessionStorage.getItem('portfolio_welcome_seen')==='1'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.dataset.skipWelcome='1';}}catch(e){}",
+              "try{if(localStorage.getItem('portfolio_theme')==='light'){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}var forceIntro=window.location.search.indexOf('intro=1')!==-1;if(forceIntro){sessionStorage.removeItem('portfolio_welcome_seen');delete document.documentElement.dataset.skipWelcome;}else if(sessionStorage.getItem('portfolio_welcome_seen')==='1'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.dataset.skipWelcome='1';}}catch(e){}",
           }}
         />
         <Suspense fallback={null}>
