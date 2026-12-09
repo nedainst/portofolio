@@ -22,6 +22,7 @@ interface LandscapeParallaxSectionProps {
   ownerName: string;
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["landscape"];
+  belowContent?: React.ReactNode;
 }
 
 /**
@@ -34,6 +35,7 @@ export function LandscapeParallaxSection({
   ownerName,
   doodlesVisible,
   copy,
+  belowContent,
 }: LandscapeParallaxSectionProps) {
   const c = copy ?? DEFAULT_SECTION_COPY.landscape;
   const rootRef = useRef<HTMLElement>(null);
@@ -166,7 +168,9 @@ export function LandscapeParallaxSection({
     return () => mm.revert();
   }, [enabled, c.enabled, reducedMotion, gsapEnabled, parallaxEnabled, intensity, images.length]);
 
-  if (!enabled || !c.enabled) return null;
+  if (!enabled || !c.enabled) {
+    return belowContent ? <>{belowContent}</> : null;
+  }
 
   const heroPhoto = images[0] ?? null;
   const secondaryLeft = images[1] ?? null;
@@ -183,41 +187,45 @@ export function LandscapeParallaxSection({
     >
       {/* 1. Full-Bleed Widescreen ScrollExpand Opening (or clean compact card if empty) */}
       {!heroPhoto ? (
-        <div className="section-pad bg-canvas">
-          <div className="page-container space-y-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                {c.eyebrow && <span className="text-ink">{c.eyebrow}</span>}
-                {c.eyebrow && (
-                  <span aria-hidden="true" className="w-6 h-px bg-ink/30" />
+        <>
+          <div className="section-pad bg-canvas">
+            <div className="page-container space-y-6">
+              <div className="space-y-3 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+                  {c.eyebrow && <span className="text-ink">{c.eyebrow}</span>}
+                  {c.eyebrow && (
+                    <span aria-hidden="true" className="w-6 h-px bg-ink/30" />
+                  )}
+                  <span>00 FRAMES // {ownerName}</span>
+                </div>
+                {c.title && (
+                  <h2 className="font-display font-extrabold tracking-tight leading-[0.98] text-[clamp(1.75rem,7vw,4rem)] text-balance">
+                    <MaskedTextReveal text={c.title} trigger="scroll" stagger={0.05} />
+                  </h2>
                 )}
-                <span>00 FRAMES // {ownerName}</span>
+                {c.subtitle && (
+                  <p className="text-sm sm:text-base text-muted leading-relaxed">
+                    {c.subtitle}
+                  </p>
+                )}
               </div>
-              {c.title && (
-                <h2 className="font-display font-extrabold tracking-tight leading-[0.98] text-[clamp(1.75rem,7vw,4rem)] text-balance">
-                  <MaskedTextReveal text={c.title} trigger="scroll" stagger={0.05} />
-                </h2>
-              )}
-              {c.subtitle && (
-                <p className="text-sm sm:text-base text-muted leading-relaxed">
-                  {c.subtitle}
+              <div className="aspect-[16/9] sm:aspect-[21/9] rounded-[4px] border border-dashed border-ink/20 bg-ink/[0.03] flex flex-col items-center justify-center gap-2.5 px-6 text-center">
+                <ImageIcon className="w-7 h-7 text-muted/60" />
+                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink">
+                  LANDSCAPE BANNER SLOT (16:9)
                 </p>
-              )}
-            </div>
-            <div className="aspect-[16/9] sm:aspect-[21/9] rounded-[4px] border border-dashed border-ink/20 bg-ink/[0.03] flex flex-col items-center justify-center gap-2.5 px-6 text-center">
-              <ImageIcon className="w-7 h-7 text-muted/60" />
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink">
-                LANDSCAPE BANNER SLOT (16:9)
-              </p>
-              <p className="text-xs sm:text-sm text-muted max-w-md">
-                Upload foto landscape di <strong>/studio → Landscape</strong> untuk menampilkan banner widescreen di sini.
-              </p>
+                <p className="text-xs sm:text-sm text-muted max-w-md">
+                  Upload foto landscape di <strong>/studio → Landscape</strong> untuk menampilkan banner widescreen di sini.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+          {belowContent}
+        </>
       ) : (
         <ScrollExpand
           initialRadius={24}
+          belowContent={!secondaryLeft && !secondaryRight && !finalePhoto ? belowContent : undefined}
           overlay={
             c.title || c.subtitle ? (
               <>
@@ -409,6 +417,9 @@ export function LandscapeParallaxSection({
           </div>
         </div>
       )}
+
+      {/* Render belowContent after extra landscape plates if 2+ landscape photos exist */}
+      {heroPhoto && (secondaryLeft || secondaryRight || finalePhoto) && belowContent}
 
       {/* Lightbox */}
       {lightboxIdx !== null && images[lightboxIdx] && (

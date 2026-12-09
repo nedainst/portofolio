@@ -13,6 +13,7 @@ if (typeof window !== "undefined") {
 interface ScrollExpandProps {
   children: React.ReactNode;
   overlay?: React.ReactNode;
+  belowContent?: React.ReactNode;
   className?: string;
   initialRadius?: number;
   disabled?: boolean;
@@ -21,21 +22,27 @@ interface ScrollExpandProps {
 /**
  * React Bits-inspired ScrollExpand stage:
  * - Desktop & Tablet: starts as a centered rounded card and expands to full-bleed viewport
+ * - When `belowContent` is provided, the expanded landscape remains pinned as the atmospheric
+ *   background while the next section glides smoothly over it with a legibility scrim
  * - Mobile (<768px): keeps a strict 16:9 landscape aspect ratio while smoothly expanding width
  * - Progressive edge fade & vignette blends the borders into the canvas as you scroll
  */
 export function ScrollExpand({
   children,
   overlay,
+  belowContent,
   className,
   initialRadius = 24,
   disabled = false,
 }: ScrollExpandProps) {
   const runwayRef = useRef<HTMLDivElement>(null);
+  const expandTriggerRef = useRef<HTMLDivElement>(null);
+  const belowRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const mediaWrapRef = useRef<HTMLDivElement>(null);
   const edgeFadeRef = useRef<HTMLDivElement>(null);
   const overlayWrapRef = useRef<HTMLDivElement>(null);
+  const backdropScrimRef = useRef<HTMLDivElement>(null);
   const { reducedMotion, gsapEnabled, parallaxEnabled } = useAnimationConfig();
 
   const shouldAnimate =
@@ -43,11 +50,14 @@ export function ScrollExpand({
 
   useEffect(() => {
     const runway = runwayRef.current;
+    const expandTrigger = expandTriggerRef.current || runway;
+    const belowEl = belowRef.current;
     const frame = frameRef.current;
     const mediaWrap = mediaWrapRef.current;
     const edgeFade = edgeFadeRef.current;
     const overlayWrap = overlayWrapRef.current;
-    if (!shouldAnimate || !runway || !frame) return;
+    const backdropScrim = backdropScrimRef.current;
+    if (!shouldAnimate || !runway || !expandTrigger || !frame) return;
 
     const mm = gsap.matchMedia();
 
@@ -60,8 +70,8 @@ export function ScrollExpand({
 
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: runway,
-          start: "top top",
+          trigger: expandTrigger,
+          start: belowEl ? "top bottom" : "top top",
           end: "bottom bottom",
           scrub: 0.6,
           invalidateOnRefresh: true,
@@ -110,6 +120,40 @@ export function ScrollExpand({
           0.1
         );
       }
+
+      // Smoothly dim the expanded landscape photo into a legible backdrop as the next section glides over it
+      if (belowEl && backdropScrim) {
+        gsap.fromTo(
+          backdropScrim,
+          { opacity: 0 },
+          {
+            opacity: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: belowEl,
+              start: "top 92%",
+              end: "top 25%",
+              scrub: 0.5,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
+
+        if (overlayWrap) {
+          gsap.to(overlayWrap, {
+            opacity: 0,
+            y: -28,
+            ease: "none",
+            scrollTrigger: {
+              trigger: belowEl,
+              start: "top 95%",
+              end: "top 45%",
+              scrub: 0.4,
+              invalidateOnRefresh: true,
+            },
+          });
+        }
+      }
     };
 
     const bindMobileExpand = (radius: number) => {
@@ -117,7 +161,7 @@ export function ScrollExpand({
 
       const tl = gsap.timeline({
         scrollTrigger: {
-          trigger: runway,
+          trigger: expandTrigger,
           start: "top 75%",
           end: "center center",
           scrub: 0.6,
@@ -170,20 +214,27 @@ export function ScrollExpand({
     );
 
     return () => mm.revert();
-  }, [shouldAnimate, initialRadius]);
+  }, [shouldAnimate, initialRadius, belowContent]);
 
   return (
     <div
       ref={runwayRef}
       className={cn(
         "relative w-full bg-canvas",
-        shouldAnimate
-          ? "py-10 md:py-0 md:min-h-[155svh]"
-          : "py-10 md:py-0 md:min-h-[70svh]",
+        !belowContent &&
+          (shouldAnimate
+            ? "py-10 md:py-0 md:min-h-[155svh]"
+            : "py-10 md:py-0 md:min-h-[70svh]"),
         className
       )}
     >
-      <div className="md:sticky md:top-0 md:h-[100svh] w-full flex items-center justify-center overflow-hidden">
+      {/* Sticky full-viewport landscape stage (stays pinned while belowContent glides over on md+) */}
+      <div
+        className={cn(
+          "md:sticky md:top-0 md:h-[100svh] w-full flex items-center justify-center overflow-hidden z-0",
+          belowContent ? "py-10 md:py-0" : ""
+        )}
+      >
         <div
           ref={frameRef}
           className="relative aspect-[16/9] md:aspect-auto w-full md:h-full overflow-hidden bg-paper will-change-[width,height,border-radius] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]"
@@ -218,6 +269,16 @@ export function ScrollExpand({
             />
           </div>
 
+          {/* Backdrop atmospheric legibility scrim for the section gliding over the expanded photo */}
+          {belowContent && (
+            <div
+              ref={backdropScrimRef}
+              aria-hidden="true"
+              style={{ opacity: shouldAnimate ? 0 : 0.82 }}
+              className="pointer-events-none absolute inset-0 z-[8] bg-canvas/72 backdrop-blur-[2px] will-change-opacity"
+            />
+          )}
+
           {overlay && (
             <div
               ref={overlayWrapRef}
@@ -228,6 +289,23 @@ export function ScrollExpand({
           )}
         </div>
       </div>
+
+      {/* Expand scroll runway spacer (when belowContent shares the sticky backdrop) */}
+      {belowContent && (
+        <>
+          <div
+            ref={expandTriggerRef}
+            aria-hidden="true"
+            className={cn(
+              "hidden md:block pointer-events-none",
+              shouldAnimate ? "h-[65svh]" : "h-0"
+            )}
+          />
+          <div ref={belowRef} className="relative z-20">
+            {belowContent}
+          </div>
+        </>
+      )}
     </div>
   );
 }

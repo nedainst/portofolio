@@ -21,6 +21,7 @@ interface WaifuParallaxSectionProps {
   images: ParallaxPhotoAsset[];
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["waifu"];
+  hasLandscapeBackdrop?: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export function WaifuParallaxSection({
   images,
   doodlesVisible,
   copy,
+  hasLandscapeBackdrop = false,
 }: WaifuParallaxSectionProps) {
   const c = copy ?? DEFAULT_SECTION_COPY.waifu;
   const rootRef = useRef<HTMLElement>(null);
@@ -250,7 +252,11 @@ export function WaifuParallaxSection({
       id="waifu"
       ref={rootRef}
       aria-label="Anime Waifu Showcase"
-      className="section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
+      className={
+        hasLandscapeBackdrop
+          ? "section-pad overflow-x-clip bg-canvas md:bg-transparent"
+          : "section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
+      }
     >
       <div className="page-container">
         {/* Editorial Masthead */}
