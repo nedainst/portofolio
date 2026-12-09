@@ -3,8 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
+  ArrowUp,
   Briefcase,
   FolderKanban,
   Home,
@@ -199,30 +200,33 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Mobile & Tablet Floating Glassmorphic Dock */}
+      {/* Mobile & Tablet Floating Dynamic Capsule Dock */}
       <nav
         aria-label="Mobile Dock Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-[60] pointer-events-none flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-[60] pointer-events-none flex items-center justify-center gap-2 px-3 pb-[max(0.95rem,env(safe-area-inset-bottom))]"
       >
         <motion.div
-          initial={reducedMotion ? false : { y: 28, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
+          layout
+          initial={reducedMotion ? false : { y: 32, opacity: 0, scale: 0.94 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto relative flex items-center justify-between gap-0.5 sm:gap-1.5 px-1.5 sm:px-2 py-1.5 rounded-2xl border border-ink/20 bg-paper/88 backdrop-blur-xl shadow-[0_14px_38px_-10px_rgba(0,0,0,0.48)] w-full max-w-[366px] sm:w-auto sm:max-w-none"
+          className="pointer-events-auto relative flex items-center gap-1 p-1.5 rounded-full border border-ink/15 bg-paper/82 dark:bg-[#111115]/88 backdrop-blur-2xl ring-1 ring-white/15 dark:ring-white/10 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.6)] max-w-[calc(100vw-4.5rem)]"
         >
-          {/* Specular top glass highlight */}
+          {/* Specular top rim */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-ink/25 to-transparent"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-ink/30 dark:via-white/30 to-transparent"
           />
 
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentActiveId === item.id;
-            const shortLabel =
-              item.id === "experience" && item.label.length > 7
+            const activeLabel =
+              item.id === "experience" && item.label.length > 9
                 ? "Exp"
-                : item.label;
+                : item.label.length > 10
+                  ? item.label.split(" ")[0]
+                  : item.label;
 
             return (
               <Link
@@ -232,8 +236,10 @@ export function Navbar({
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.label}
                 className={cn(
-                  "relative flex flex-1 sm:flex-none flex-col items-center justify-center gap-1 min-w-0 sm:min-w-[62px] min-h-[46px] px-1.5 sm:px-2 py-1.5 rounded-xl transition-colors select-none active:scale-90",
-                  isActive ? "text-canvas" : "text-muted hover:text-ink"
+                  "relative flex items-center justify-center h-11 rounded-full transition-colors select-none active:scale-90",
+                  isActive
+                    ? "px-3.5 text-canvas"
+                    : "w-10 text-muted hover:text-ink"
                 )}
               >
                 {isActive && (
@@ -242,24 +248,54 @@ export function Navbar({
                     transition={
                       reducedMotion
                         ? { duration: 0 }
-                        : { type: "spring", stiffness: 420, damping: 32 }
+                        : { type: "spring", stiffness: 430, damping: 32 }
                     }
-                    className="absolute inset-0 rounded-xl bg-ink shadow-[0_6px_16px_-4px_rgba(0,0,0,0.35)]"
+                    className="absolute inset-0 rounded-full bg-ink shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)]"
                   />
                 )}
-                <Icon
-                  className={cn(
-                    "relative z-10 w-[18px] h-[18px] transition-transform duration-200",
-                    isActive && "-translate-y-[1px]"
-                  )}
-                />
-                <span className="relative z-10 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.06em] leading-none truncate max-w-[56px]">
-                  {shortLabel}
+                <span className="relative z-10 flex items-center gap-1.5">
+                  <Icon className="w-[18px] h-[18px] shrink-0" />
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {isActive && (
+                      <motion.span
+                        key={item.id}
+                        initial={reducedMotion ? false : { opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: "auto" }}
+                        exit={reducedMotion ? undefined : { opacity: 0, width: 0 }}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden whitespace-nowrap font-display text-[11px] font-bold tracking-tight flex items-center gap-1.5"
+                      >
+                        <span>{activeLabel}</span>
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
+                        />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </span>
               </Link>
             );
           })}
         </motion.div>
+
+        {/* Scroll-Aware Floating Back-to-Top Chip */}
+        <AnimatePresence>
+          {scrolled && (
+            <motion.button
+              type="button"
+              initial={reducedMotion ? false : { scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={reducedMotion ? undefined : { scale: 0.6, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              aria-label="Kembali ke atas"
+              className="pointer-events-auto w-11 h-11 rounded-full border border-ink/15 bg-paper/82 dark:bg-[#111115]/88 backdrop-blur-2xl ring-1 ring-white/15 dark:ring-white/10 shadow-[0_16px_38px_-10px_rgba(0,0,0,0.55)] inline-flex items-center justify-center text-ink hover:text-accent active:scale-90 transition-colors shrink-0"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </motion.button>
+          )}
+        </AnimatePresence>
       </nav>
     </>
   );
