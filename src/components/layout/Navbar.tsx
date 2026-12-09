@@ -129,14 +129,20 @@ export function Navbar({
     const onScroll = () => {
       setScrolled(window.scrollY > 24);
       if (pathname !== "/") return;
-      const scrollPos = window.scrollY + 180;
+      if (window.scrollY < 40) {
+        setActiveSection("home");
+        return;
+      }
+      const threshold = 180;
+      let current = "home";
       for (let i = navItems.length - 1; i >= 0; i--) {
         const el = document.getElementById(navItems[i].id);
-        if (el && el.offsetTop <= scrollPos) {
-          setActiveSection(navItems[i].id);
+        if (el && el.getBoundingClientRect().top <= threshold) {
+          current = navItems[i].id;
           break;
         }
       }
+      setActiveSection(current);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
