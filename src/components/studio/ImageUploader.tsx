@@ -16,25 +16,72 @@ export function ImageUploader({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
+  const compressIfNeeded = async (file: File): Promise<File> => {
+    const compressible =
+      file.type === "image/jpeg" ||
+      file.type === "image/png" ||
+      file.type === "image/webp";
+    if (!compressible || file.size < 900 * 1024) return file;
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1920;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return file;
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      bitmap.close();
+
+      const outType = file.type === "image/png" ? "image/webp" : "image/jpeg";
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, outType, 0.84)
+      );
+      if (!blob || blob.size >= file.size) return file;
+      const ext = outType === "image/webp" ? ".webp" : ".jpg";
+      const base = file.name.replace(/\.[^.]+$/, "");
+      return new File([blob], `${base}${ext}`, { type: outType });
+    } catch {
+      return file;
+    }
+  };
+
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     setUploading(true);
     setError("");
     try {
+      const file = await compressIfNeeded(rawFile);
       const formData = new FormData();
       formData.append("file", file);
       const res = await fetch("/api/studio/upload", {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const text = await res.text();
+      let data: { url?: string; error?: string } = {};
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = {
+          error:
+            res.status === 413
+              ? "Ukuran gambar terlalu besar untuk server (maks 4 MB)."
+              : text.slice(0, 140) || `Upload gagal (HTTP ${res.status})`,
+        };
+      }
       if (!res.ok) throw new Error(data.error || "Upload failed");
-      onChange(data.url);
+      if (data.url) onChange(data.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 

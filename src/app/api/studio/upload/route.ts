@@ -48,19 +48,25 @@ export async function POST(req: Request) {
         ([k, v]) => k.endsWith("_READ_WRITE_TOKEN") && Boolean(v)
       )?.[1];
 
+    const buffer = Buffer.from(await file.arrayBuffer());
+
     if (blobToken) {
-      const blob = await put(`uploads/${safeName}`, file, {
+      const blob = await put(`uploads/${safeName}`, buffer, {
         access: "public",
+        contentType: file.type,
+        addRandomSuffix: false,
         token: blobToken,
       });
       return NextResponse.json({ url: blob.url }, { status: 201 });
     }
 
     if (process.env.VERCEL) {
+      const hasStoreId = Boolean(process.env.BLOB_STORE_ID);
       return NextResponse.json(
         {
-          error:
-            "Vercel Blob belum terhubung. Aktifkan Blob Store di dashboard Vercel (gratis) atau tempel URL gambar langsung.",
+          error: hasStoreId
+            ? "BLOB_READ_WRITE_TOKEN belum aktif di project Vercel. Di menu Storage -> Blob Store -> Connect, pastikan mencentang 'Add a read-write token env var', lalu Redeploy."
+            : "Vercel Blob belum terhubung. Aktifkan Blob Store di dashboard Vercel (centang read-write token), lalu Redeploy.",
         },
         { status: 400 }
       );
@@ -69,7 +75,6 @@ export async function POST(req: Request) {
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await mkdir(uploadDir, { recursive: true });
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     await writeFile(path.join(uploadDir, safeName), buffer);
 
     return NextResponse.json({ url: `/uploads/${safeName}` }, { status: 201 });
@@ -77,6 +82,11 @@ export async function POST(req: Request) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    const detail =
+      err instanceof Error ? err.message.slice(0, 180) : "Upload failed";
+    return NextResponse.json(
+      { error: `Upload gagal: ${detail}` },
+      { status: 500 }
+    );
   }
 }
