@@ -156,53 +156,6 @@ export function ScrollExpand({
       }
     };
 
-    const bindMobileExpand = (radius: number) => {
-      if (!runway.isConnected) return;
-
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: expandTrigger,
-          start: "top 75%",
-          end: "center center",
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      // Keep strict 16:9 ratio on mobile; expand width only
-      tl.fromTo(
-        frame,
-        {
-          width: "86%",
-          borderRadius: `${radius}px`,
-        },
-        {
-          width: "100%",
-          borderRadius: "0px",
-          ease: "power2.out",
-        },
-        0
-      );
-
-      if (mediaWrap) {
-        tl.fromTo(
-          mediaWrap,
-          { scale: 1.06 },
-          { scale: 1, ease: "power2.out" },
-          0
-        );
-      }
-
-      if (edgeFade) {
-        tl.fromTo(
-          edgeFade,
-          { opacity: 0 },
-          { opacity: 1, ease: "power2.out" },
-          0.2
-        );
-      }
-    };
-
     mm.add("(min-width: 1024px)", () =>
       bindDesktopExpand("62%", "58%", initialRadius)
     );
@@ -210,7 +163,7 @@ export function ScrollExpand({
       bindDesktopExpand("76%", "56%", Math.round(initialRadius * 0.85))
     );
     mm.add("(max-width: 767px)", () =>
-      bindMobileExpand(Math.round(initialRadius * 0.65))
+      bindDesktopExpand("86%", "62%", Math.round(initialRadius * 0.75))
     );
 
     return () => mm.revert();
@@ -222,22 +175,15 @@ export function ScrollExpand({
       className={cn(
         "relative w-full bg-canvas",
         !belowContent &&
-          (shouldAnimate
-            ? "py-10 md:py-0 md:min-h-[155svh]"
-            : "py-10 md:py-0 md:min-h-[70svh]"),
+          (shouldAnimate ? "min-h-[145svh] md:min-h-[155svh]" : "min-h-[70svh]"),
         className
       )}
     >
-      {/* Sticky full-viewport landscape stage (stays pinned while belowContent glides over on md+) */}
-      <div
-        className={cn(
-          "md:sticky md:top-0 md:h-[100svh] w-full flex items-center justify-center overflow-hidden z-0",
-          belowContent ? "py-10 md:py-0" : ""
-        )}
-      >
+      {/* Sticky full-viewport landscape stage (stays pinned while belowContent glides over on all devices) */}
+      <div className="sticky top-0 h-[100svh] w-full flex items-center justify-center overflow-hidden z-0">
         <div
           ref={frameRef}
-          className="relative aspect-[16/9] md:aspect-auto w-full md:h-full overflow-hidden bg-paper will-change-[width,height,border-radius] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]"
+          className="relative w-full h-full overflow-hidden bg-paper will-change-[width,height,border-radius] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)]"
         >
           <div
             ref={mediaWrapRef}
@@ -297,8 +243,8 @@ export function ScrollExpand({
             ref={expandTriggerRef}
             aria-hidden="true"
             className={cn(
-              "hidden md:block pointer-events-none",
-              shouldAnimate ? "h-[65svh]" : "h-0"
+              "block pointer-events-none",
+              shouldAnimate ? "h-[55svh] md:h-[65svh]" : "h-0"
             )}
           />
           <div ref={belowRef} className="relative z-20">

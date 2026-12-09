@@ -254,7 +254,7 @@ export function WaifuParallaxSection({
       aria-label="Anime Waifu Showcase"
       className={
         hasLandscapeBackdrop
-          ? "section-pad overflow-x-clip bg-canvas md:bg-transparent"
+          ? "section-pad overflow-x-clip bg-transparent"
           : "section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
       }
     >
