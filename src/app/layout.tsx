@@ -4,6 +4,7 @@ import { Montserrat, Caveat, Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { GlobalSmoothCursor } from "@/components/ui/GlobalSmoothCursor";
 import { PageTransitionProvider } from "@/components/layout/PageTransition";
+import { getPortfolioData } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
 
 const montserrat = Montserrat({
@@ -26,14 +27,58 @@ const caveat = Caveat({
   weight: ["500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
-  ),
-  title: "Thieyy / Creative Developer & Digital Playground",
-  description:
-    "Hand-drawn digital playground, interactive 3D web experiences, and experimental Swiss-grid interfaces.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const baseUrl = new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://thieyyproject.vercel.app"
+  );
+
+  try {
+    const data = await getPortfolioData("PUBLISHED");
+    const { siteSettings } = data;
+    const title =
+      siteSettings.seoTitle ||
+      siteSettings.websiteTitle ||
+      "Thieyy / Creative Developer & Digital Playground";
+    const description =
+      siteSettings.seoDescription ||
+      siteSettings.websiteDescription ||
+      "Hand-drawn digital playground, interactive 3D web experiences, and experimental Swiss-grid interfaces.";
+    const faviconUrl = siteSettings.favicon?.trim() || undefined;
+    const ogImageUrl = siteSettings.ogImage?.trim() || undefined;
+
+    return {
+      metadataBase: baseUrl,
+      title,
+      description,
+      icons: faviconUrl
+        ? {
+            icon: [{ url: faviconUrl }],
+            shortcut: [{ url: faviconUrl }],
+            apple: [{ url: faviconUrl }],
+          }
+        : undefined,
+      openGraph: {
+        title,
+        description,
+        type: "website",
+        images: ogImageUrl ? [{ url: ogImageUrl }] : undefined,
+      },
+      twitter: {
+        card: ogImageUrl ? "summary_large_image" : "summary",
+        title,
+        description,
+        images: ogImageUrl ? [ogImageUrl] : undefined,
+      },
+    };
+  } catch {
+    return {
+      metadataBase: baseUrl,
+      title: "Thieyy / Creative Developer & Digital Playground",
+      description:
+        "Hand-drawn digital playground, interactive 3D web experiences, and experimental Swiss-grid interfaces.",
+    };
+  }
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

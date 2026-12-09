@@ -4877,7 +4877,21 @@ export function StudioDashboard({
                 }}
               />
               <ImageUploader
-                label="Open Graph Image"
+                label="Favicon / Icon Tab Browser & SEO (PNG / SVG / JPG)"
+                value={draft.siteSettings.favicon}
+                onChange={(url) => {
+                  setDirty(true);
+                  setDraft({
+                    ...draft,
+                    siteSettings: { ...draft.siteSettings, favicon: url },
+                  });
+                }}
+              />
+              <p className="text-[11px] text-muted -mt-2">
+                Icon ini tampil di tab browser, bookmark, dan hasil pencarian Google. Klik <strong>Publish</strong> di kanan atas setelah upload.
+              </p>
+              <ImageUploader
+                label="Open Graph Image (Thumbnail Share Link)"
                 value={draft.siteSettings.ogImage}
                 onChange={(url) => {
                   setDirty(true);
