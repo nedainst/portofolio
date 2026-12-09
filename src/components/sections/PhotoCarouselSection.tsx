@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowLeft, ArrowRight, Camera, X } from "lucide-react";
 import { DepthCarousel } from "../DepthCarousel";
 import { ScrollExpand } from "../ScrollExpand";
+import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { SectionHeader } from "../ui/SectionHeader";
 import { ScrollReveal } from "../animations/AnimationWrappers";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
@@ -316,11 +317,45 @@ export function PhotoCarouselSection({
   }
 
   return (
-    <div className="border-t border-ink/15 overflow-x-clip">
-      <ScrollExpand initialRadius={24} belowContent={archiveSection}>
+    <div
+      id="documentation-landscape"
+      className="border-t border-ink/15 overflow-x-clip"
+    >
+      <ScrollExpand
+        initialRadius={24}
+        belowContent={archiveSection}
+        overlay={
+          c.backdropTitle || c.backdropSubtitle ? (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+              />
+              <div className="page-container relative z-10 py-10 sm:py-14 lg:py-16 text-white">
+                <div className="max-w-3xl space-y-3">
+                  {c.backdropTitle && (
+                    <h2 className="font-display font-extrabold tracking-tight leading-[0.96] text-[clamp(1.85rem,6.5vw,4.25rem)] text-balance">
+                      <MaskedTextReveal
+                        text={c.backdropTitle}
+                        trigger="scroll"
+                        stagger={0.05}
+                      />
+                    </h2>
+                  )}
+                  {c.backdropSubtitle && (
+                    <p className="text-sm sm:text-base text-white/80 max-w-xl leading-relaxed">
+                      {c.backdropSubtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : undefined
+        }
+      >
         <Image
           src={backdropUrl}
-          alt={c.title || "Documentation background"}
+          alt={c.backdropTitle || c.title || "Documentation landscape"}
           fill
           sizes="100vw"
           className="object-cover object-center"

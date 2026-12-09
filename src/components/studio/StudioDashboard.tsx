@@ -3775,16 +3775,41 @@ export function StudioDashboard({
                         }
                         className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                       />
-                      <div className="sm:col-span-2 pt-2 border-t border-ink/15">
+                      <div className="sm:col-span-2 pt-3 border-t border-ink/15 space-y-3">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink font-semibold">
+                          Landscape Banner 2 (di atas My Documentation)
+                        </p>
                         <ImageUploader
-                          label="Scroll Expand Background Photo (My Documentation)"
+                          label="Foto Landscape My Documentation (terpisah dari Landscape Waifu)"
                           value={copyCfg.archive.backdropImage || null}
                           onChange={(url) =>
                             patchCopy("archive", { backdropImage: url || "" })
                           }
                         />
-                        <p className="text-[11px] text-muted mt-1.5">
-                          Foto ini akan membesar penuh saat di-scroll (Scroll Expand) lalu menjadi background untuk section My Documentation. Klik <strong>Publish</strong> setelah upload.
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <input
+                            placeholder="Judul Overlay Landscape 2 (Opsional)"
+                            value={copyCfg.archive.backdropTitle || ""}
+                            onChange={(e) =>
+                              patchCopy("archive", {
+                                backdropTitle: e.target.value,
+                              })
+                            }
+                            className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                          />
+                          <input
+                            placeholder="Subtitle Overlay Landscape 2 (Opsional)"
+                            value={copyCfg.archive.backdropSubtitle || ""}
+                            onChange={(e) =>
+                              patchCopy("archive", {
+                                backdropSubtitle: e.target.value,
+                              })
+                            }
+                            className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                          />
+                        </div>
+                        <p className="text-[11px] text-muted">
+                          Foto ini tampil sebagai Landscape ke-2 di atas My Documentation dengan efek Scroll Expand lalu menjadi background section My Documentation. Klik <strong>Publish</strong> di kanan atas setelah selesai.
                         </p>
                       </div>
                     </div>

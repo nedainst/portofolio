@@ -267,7 +267,9 @@ const SECTION_GROUPS: Array<{
       { field: "activeLabel", label: "Active Exposure Label" },
       { field: "emptyTitle", label: "Empty Gallery Title" },
       { field: "emptyBody", label: "Empty Gallery Body", multiline: true },
-      { field: "backdropImage", label: "Scroll Expand Background Image URL (Optional)" },
+      { field: "backdropImage", label: "Landscape 2 Photo URL (di atas My Documentation)" },
+      { field: "backdropTitle", label: "Landscape 2 Overlay Title (Opsional)" },
+      { field: "backdropSubtitle", label: "Landscape 2 Overlay Subtitle (Opsional)" },
     ],
   },
   {
