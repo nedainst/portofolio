@@ -424,3 +424,16 @@ html[data-magicui-theme-vt="active"] body {
 html[data-skip-welcome="1"] #welcome-intro-curtain {
   display: none !important;
 }
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-dot-ring-cursor,
+  html.has-dot-ring-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-dot-ring-cursor input,
+  html.has-dot-ring-cursor textarea,
+  html.has-dot-ring-cursor [contenteditable="true"] {
+    cursor: text !important;
+  }
+}

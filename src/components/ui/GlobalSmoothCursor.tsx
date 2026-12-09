@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { TargetCursor } from "@/components/TargetCursor";
+import { MinimalDotRingCursor } from "@/components/MinimalDotRingCursor";
 
 const CURSOR_SETTING_EVENT = "portfolio:cursor-setting";
 
@@ -53,12 +53,5 @@ export function GlobalSmoothCursor() {
     return null;
   }
 
-  return (
-    <TargetCursor
-      spinDuration={2.2}
-      hoverDuration={0.2}
-      hideDefaultCursor
-      parallaxOn
-    />
-  );
+  return <MinimalDotRingCursor />;
 }
