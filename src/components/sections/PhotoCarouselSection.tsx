@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowLeft, ArrowRight, Camera, X } from "lucide-react";
 import { DepthCarousel } from "../DepthCarousel";
+import { ScrollExpand } from "../ScrollExpand";
 import { SectionHeader } from "../ui/SectionHeader";
 import { ScrollReveal } from "../animations/AnimationWrappers";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
@@ -143,12 +144,18 @@ export function PhotoCarouselSection({
   const btn =
     "w-11 h-11 inline-flex items-center justify-center border border-ink/30 rounded-[2px] hover:bg-ink hover:text-canvas transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-  return (
+  const backdropUrl = c.backdropImage?.trim() || "";
+  const hasBackdrop = Boolean(backdropUrl);
+
+  const archiveSection = (
     <section
       id="archive"
       ref={sectionRef}
       aria-label="Visual Archive"
-      className="section-pad border-t border-ink/15 overflow-x-clip"
+      className={cn(
+        "section-pad overflow-x-clip",
+        hasBackdrop ? "bg-transparent" : "border-t border-ink/15 bg-canvas"
+      )}
     >
       <div className="page-container">
         <SectionHeader title={c.title} />
@@ -302,5 +309,23 @@ export function PhotoCarouselSection({
         </div>
       )}
     </section>
+  );
+
+  if (!hasBackdrop) {
+    return archiveSection;
+  }
+
+  return (
+    <div className="border-t border-ink/15 overflow-x-clip">
+      <ScrollExpand initialRadius={24} belowContent={archiveSection}>
+        <Image
+          src={backdropUrl}
+          alt={c.title || "Documentation background"}
+          fill
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+      </ScrollExpand>
+    </div>
   );
 }

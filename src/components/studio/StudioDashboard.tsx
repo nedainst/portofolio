@@ -3775,6 +3775,18 @@ export function StudioDashboard({
                         }
                         className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                       />
+                      <div className="sm:col-span-2 pt-2 border-t border-ink/15">
+                        <ImageUploader
+                          label="Scroll Expand Background Photo (My Documentation)"
+                          value={copyCfg.archive.backdropImage || null}
+                          onChange={(url) =>
+                            patchCopy("archive", { backdropImage: url || "" })
+                          }
+                        />
+                        <p className="text-[11px] text-muted mt-1.5">
+                          Foto ini akan membesar penuh saat di-scroll (Scroll Expand) lalu menjadi background untuk section My Documentation. Klik <strong>Publish</strong> setelah upload.
+                        </p>
+                      </div>
                     </div>
                   )}
                 </div>

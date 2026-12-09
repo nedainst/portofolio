@@ -97,6 +97,7 @@ export interface SectionCopyConfig {
     activeLabel: string;
     emptyTitle: string;
     emptyBody: string;
+    backdropImage?: string;
   };
   photography: {
     folderLabel: string;
@@ -266,6 +267,7 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     emptyTitle: "Contact Sheet Ready",
     emptyBody:
       "Upload photos, assign categories, and pick a cover frame in /studio → Gallery Manager.",
+    backdropImage: "",
   },
   photography: {
     folderLabel: "Photography",

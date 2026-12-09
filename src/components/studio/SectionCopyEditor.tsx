@@ -267,6 +267,7 @@ const SECTION_GROUPS: Array<{
       { field: "activeLabel", label: "Active Exposure Label" },
       { field: "emptyTitle", label: "Empty Gallery Title" },
       { field: "emptyBody", label: "Empty Gallery Body", multiline: true },
+      { field: "backdropImage", label: "Scroll Expand Background Image URL (Optional)" },
     ],
   },
   {
