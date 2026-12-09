@@ -52,24 +52,6 @@ function extractYouTubeId(url: string | null): string | null {
   return null;
 }
 
-function extractVideoEmbedUrl(url: string | null): string | null {
-  if (!url) return null;
-  const ytId = extractYouTubeId(url);
-  if (ytId) return `https://www.youtube.com/embed/${ytId}?rel=0`;
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes("vimeo.com")) {
-      const id = u.pathname.split("/").filter(Boolean)[0];
-      if (id && /^\d+$/.test(id)) {
-        return `https://player.vimeo.com/video/${id}`;
-      }
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function FolderTopBar({
   active,
   counts,
@@ -549,25 +531,7 @@ export function ShortFilmsFolderView({
   copy?: SectionCopyConfig["films"];
 }) {
   const c = copy ?? DEFAULT_SECTION_COPY.films;
-  const [activeFilm, setActiveFilm] = useState<ProjectItem | null>(null);
-  const [playingInModal, setPlayingInModal] = useState(false);
-
-  useEffect(() => {
-    if (!activeFilm) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setActiveFilm(null);
-        setPlayingInModal(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [activeFilm]);
-
-  const openFilmModal = (film: ProjectItem, autoPlay = false) => {
-    setActiveFilm(film);
-    setPlayingInModal(autoPlay);
-  };
+  const { navigateWithTransition, prefetchRoute } = usePageTransition();
 
   return (
     <section className="section-pad">
@@ -607,17 +571,20 @@ export function ShortFilmsFolderView({
               const posterSrc =
                 film.thumbnail ||
                 (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null);
+              const detailHref = `/works/films/${film.slug}`;
 
               return (
                 <article
                   key={film.id}
+                  onMouseEnter={() => prefetchRoute(detailHref)}
                   className="group flex flex-col border border-ink/15 hover:border-accent/60 bg-paper rounded-xl overflow-hidden transition-colors duration-300"
                 >
-                  {/* 16:9 Card Thumbnail */}
+                  {/* 16:9 Card Thumbnail -> opens dedicated film detail page */}
                   <button
                     type="button"
-                    onClick={() => openFilmModal(film, true)}
-                    aria-label={`Play ${film.title}`}
+                    onClick={() => navigateWithTransition(detailHref, film.title)}
+                    onFocus={() => prefetchRoute(detailHref)}
+                    aria-label={`Open ${film.title}`}
                     className="relative aspect-video w-full bg-ink overflow-hidden border-b border-ink/15 text-left"
                   >
                     {posterSrc ? (
@@ -663,9 +630,15 @@ export function ShortFilmsFolderView({
                   {/* Compact Card Content */}
                   <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
-                      <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight leading-snug text-ink line-clamp-2">
-                        {film.title}
-                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => navigateWithTransition(detailHref, film.title)}
+                        className="text-left block w-full"
+                      >
+                        <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight leading-snug text-ink group-hover:text-accent transition-colors line-clamp-2">
+                          {film.title}
+                        </h2>
+                      </button>
                       {film.shortDescription && (
                         <p className="text-sm text-muted leading-relaxed line-clamp-2">
                           {film.shortDescription}
@@ -690,11 +663,11 @@ export function ShortFilmsFolderView({
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
-                          onClick={() => openFilmModal(film, false)}
+                          onClick={() => navigateWithTransition(detailHref, film.title)}
                           className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] font-semibold text-ink hover:text-accent transition-colors"
                         >
-                          <Play className="w-3.5 h-3.5 fill-current" />
-                          <span>Detail &amp; Play</span>
+                          <span>Lihat Detail</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                         {film.projectUrl && (
                           <a
@@ -716,137 +689,6 @@ export function ShortFilmsFolderView({
           </div>
         )}
       </div>
-
-      {/* Clean Cinema Modal for Full Video & Synopsis */}
-      {activeFilm && (() => {
-        const embedUrl = extractVideoEmbedUrl(activeFilm.projectUrl);
-        const ytId = extractYouTubeId(activeFilm.projectUrl);
-        const posterSrc =
-          activeFilm.thumbnail ||
-          (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null);
-
-        return (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeFilm.title}
-            onClick={() => {
-              setActiveFilm(null);
-              setPlayingInModal(false);
-            }}
-            className="fixed inset-0 z-[85] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-4xl bg-paper border border-ink/20 rounded-2xl overflow-hidden shadow-2xl my-auto max-h-[90vh] flex flex-col"
-            >
-              {/* Modal Top Bar */}
-              <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-ink/15 shrink-0">
-                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted truncate">
-                  {activeFilm.completionDate || "SHORT FILM"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveFilm(null);
-                    setPlayingInModal(false);
-                  }}
-                  aria-label="Close modal"
-                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-ink/20 hover:bg-ink hover:text-canvas transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Scrollable Modal Body */}
-              <div className="overflow-y-auto">
-                <div className="relative aspect-video w-full bg-ink border-b border-ink/15">
-                  {playingInModal && embedUrl ? (
-                    <iframe
-                      src={`${embedUrl}&autoplay=1`}
-                      title={activeFilm.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="w-full h-full border-0"
-                    />
-                  ) : (
-                    <>
-                      {posterSrc && (
-                        <Image
-                          src={posterSrc}
-                          alt={activeFilm.title}
-                          fill
-                          sizes="(max-width: 1024px) 94vw, 896px"
-                          className="object-cover"
-                        />
-                      )}
-                      {embedUrl ? (
-                        <button
-                          type="button"
-                          onClick={() => setPlayingInModal(true)}
-                          aria-label={`Play ${activeFilm.title}`}
-                          className="absolute inset-0 bg-black/35 hover:bg-black/45 transition-colors flex items-center justify-center group"
-                        >
-                          <span className="w-16 h-16 rounded-full bg-canvas text-ink flex items-center justify-center shadow-xl transition-transform group-hover:scale-110">
-                            <Play className="w-6 h-6 ml-0.5 fill-current" />
-                          </span>
-                        </button>
-                      ) : activeFilm.projectUrl ? (
-                        <a
-                          href={activeFilm.projectUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="absolute inset-0 bg-black/35 hover:bg-black/45 transition-colors flex items-center justify-center group"
-                        >
-                          <span className="w-16 h-16 rounded-full bg-canvas text-ink flex items-center justify-center shadow-xl transition-transform group-hover:scale-110">
-                            <Play className="w-6 h-6 ml-0.5 fill-current" />
-                          </span>
-                        </a>
-                      ) : null}
-                    </>
-                  )}
-                </div>
-
-                <div className="p-6 sm:p-7 space-y-4">
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-                    {activeFilm.title}
-                  </h2>
-                  {activeFilm.shortDescription && (
-                    <p className="text-sm sm:text-base text-ink/80 leading-relaxed whitespace-pre-line">
-                      {activeFilm.shortDescription}
-                    </p>
-                  )}
-                  {activeFilm.technologiesList.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {activeFilm.technologiesList.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-1 rounded-md border border-ink/15 bg-canvas text-xs font-mono text-ink/80"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {activeFilm.projectUrl && (
-                    <div className="pt-3 border-t border-ink/15 flex flex-wrap items-center gap-3">
-                      <a
-                        href={activeFilm.projectUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 min-h-[44px] px-5 bg-ink text-canvas rounded-lg font-mono text-xs uppercase tracking-[0.16em] font-semibold hover:bg-accent hover:text-white transition-colors"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Buka Link Video</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
     </section>
   );
 }

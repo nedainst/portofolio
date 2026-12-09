@@ -88,7 +88,10 @@ export async function PUT(req: Request) {
       },
     });
 
-    revalidatePortfolioCache([`/projects/${updated.slug}`]);
+    revalidatePortfolioCache([
+      `/projects/${updated.slug}`,
+      `/works/films/${updated.slug}`,
+    ]);
     return NextResponse.json({ ok: true, project: updated });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {

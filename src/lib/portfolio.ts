@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "./db";
 import { ensureSeeded } from "./seed";
 import { mergeSectionCopy } from "./section-copy";
+import { isShortFilmProject } from "./works";
 
 export type PortfolioStatus = "PUBLISHED" | "DRAFT";
 
@@ -196,5 +197,45 @@ export async function getProjectBySlug(slug: string) {
     nextProject,
     themeSettings: themeSettings!,
     projectDetailCopy: mergeSectionCopy(siteSettings?.sectionCopy).projectDetail,
+  };
+}
+
+export async function getShortFilmBySlug(slug: string) {
+  const film = await prisma.project.findUnique({
+    where: { slug },
+    include: { images: { orderBy: { sortOrder: "asc" } } },
+  });
+
+  if (!film || film.status !== "PUBLISHED" || !isShortFilmProject(film)) {
+    return null;
+  }
+
+  const allPublished = await prisma.project.findMany({
+    where: { status: "PUBLISHED" },
+    orderBy: { sortOrder: "asc" },
+    select: { slug: true, title: true, category: true, completionDate: true },
+  });
+  const allFilms = allPublished.filter((p) => isShortFilmProject(p));
+  const idx = allFilms.findIndex((p) => p.slug === slug);
+
+  const prevFilm =
+    allFilms.length > 1
+      ? allFilms[(idx - 1 + allFilms.length) % allFilms.length]
+      : null;
+  const nextFilm =
+    allFilms.length > 1
+      ? allFilms[(idx + 1) % allFilms.length]
+      : null;
+
+  return {
+    film: {
+      ...film,
+      featuresList: safeJsonParse<string[]>(film.features, []),
+      technologiesList: safeJsonParse<string[]>(film.technologies, []),
+    },
+    index: idx >= 0 ? idx + 1 : 1,
+    total: allFilms.length || 1,
+    prevFilm,
+    nextFilm,
   };
 }
