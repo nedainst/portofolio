@@ -281,13 +281,18 @@ export function ProjectsSection({
           </div>
         </ScrollReveal>
 
-        {/* 3 Interactive Archive Folders — 1-col phone, 2-col tablet, 3-col desktop */}
+        {/* Mobile Swipe Hint */}
+        <p className="sm:hidden mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+          Geser untuk melihat folder -&gt;
+        </p>
+
+        {/* 3 Interactive Archive Folders — horizontal snap deck on phone, 2-col tablet, 3-col desktop */}
         <ScrollStaggerGroup
           stagger={0.09}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-9 lg:gap-12 items-end"
+          className="flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-9 lg:gap-12 items-end overflow-x-auto sm:overflow-visible snap-x snap-mandatory overscroll-x-contain no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 pb-4 sm:pb-0"
         >
           {/* Folder 1: Projects */}
-          <ScrollStaggerItem variant="up" className="max-w-[360px] sm:max-w-none mx-auto w-full">
+          <ScrollStaggerItem variant="up" className="w-[80vw] max-w-[310px] shrink-0 snap-center sm:w-full sm:max-w-none sm:mx-auto">
             <InteractiveArchiveFolder
               href="/works/projects"
               label="Projects"
@@ -309,7 +314,7 @@ export function ProjectsSection({
           </ScrollStaggerItem>
 
           {/* Folder 2: Photography */}
-          <ScrollStaggerItem variant="up" className="max-w-[360px] sm:max-w-none mx-auto w-full">
+          <ScrollStaggerItem variant="up" className="w-[80vw] max-w-[310px] shrink-0 snap-center sm:w-full sm:max-w-none sm:mx-auto">
             <InteractiveArchiveFolder
               href="/works/photography"
               label={photoCopy.folderLabel}
@@ -330,7 +335,7 @@ export function ProjectsSection({
           </ScrollStaggerItem>
 
           {/* Folder 3: Short Films */}
-          <ScrollStaggerItem variant="up" className="max-w-[360px] sm:col-span-2 sm:max-w-[360px] lg:col-span-1 lg:max-w-none mx-auto w-full">
+          <ScrollStaggerItem variant="up" className="w-[80vw] max-w-[310px] shrink-0 snap-center sm:col-span-2 sm:w-full sm:max-w-[360px] lg:col-span-1 lg:max-w-none sm:mx-auto">
             <InteractiveArchiveFolder
               href="/works/films"
               label={filmCopy.folderLabel}

@@ -307,59 +307,112 @@ export function WaifuParallaxSection({
             ))}
           </div>
         ) : (
-          <div
-            data-waifu-gallery
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 lg:gap-8 items-start mb-14 sm:mb-20 lg:mb-28"
-          >
-            {lanes.map((laneItems, laneIdx) => (
-              <div
-                key={laneIdx}
-                data-waifu-lane={String(laneIdx + 1)}
-                className={`space-y-8 will-change-transform ${
-                  laneIdx === 1 ? "lg:mt-14" : laneIdx === 2 ? "lg:mt-6" : ""
-                }`}
-              >
-                {laneItems.map(({ photo, index }) => (
-                  <article key={photo.id} className="group">
-                    <SketchFrame
-                      showFrame={doodlesVisible}
-                      className="p-2 bg-ink/[0.03]"
+          <>
+            {/* Mobile Horizontal Swipeable Editorial Reel (<640px) */}
+            <div className="sm:hidden mb-12">
+              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                Geser untuk melihat galeri -&gt;
+              </p>
+              <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar -mx-5 px-5 pb-3">
+                {images.map((photo, index) => (
+                  <article
+                    key={`mobile-${photo.id}`}
+                    className="w-[74vw] max-w-[276px] shrink-0 snap-center"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIdx(index)}
+                      className="group relative block w-full aspect-[3/4] overflow-hidden rounded-2xl border border-ink/20 bg-paper shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)] active:scale-[0.98] transition-transform text-left"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIdx(index)}
-                        className="relative block w-full aspect-[3/4] overflow-hidden rounded-[2px] cursor-zoom-in bg-paper"
-                      >
-                        <Image
-                          src={photo.url}
-                          alt={photo.title || `Waifu ${index + 1}`}
-                          fill
-                          sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
-                          className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.04] group-active:scale-[0.98]"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                        />
-                        {photo.title && (
-                          <div className="pointer-events-none absolute inset-x-3.5 bottom-3 text-left">
-                            <p className="font-display font-bold text-base text-white truncate">
+                      <Image
+                        src={photo.url}
+                        alt={photo.title || `Waifu ${index + 1}`}
+                        fill
+                        sizes="76vw"
+                        className="object-cover object-top"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+                      />
+                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-white font-mono text-[10px] tracking-[0.16em]">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {(photo.title || photo.description) && (
+                        <div className="pointer-events-none absolute inset-x-3.5 bottom-3.5 text-white">
+                          {photo.title && (
+                            <p className="font-display font-bold text-base truncate">
                               {photo.title}
                             </p>
-                          </div>
-                        )}
-                      </button>
-                    </SketchFrame>
-                    {photo.description && (
-                      <p className="mt-2.5 text-xs text-muted leading-relaxed px-1">
-                        {photo.description}
-                      </p>
-                    )}
+                          )}
+                          {photo.description && (
+                            <p className="text-[11px] text-white/80 truncate mt-0.5">
+                              {photo.description}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </button>
                   </article>
                 ))}
               </div>
-            ))}
-          </div>
+            </div>
+
+            {/* Tablet & Desktop 2/3-Lane Multi-Speed Parallax Grid */}
+            <div
+              data-waifu-gallery
+              className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 lg:gap-8 items-start mb-14 sm:mb-20 lg:mb-28"
+            >
+              {lanes.map((laneItems, laneIdx) => (
+                <div
+                  key={laneIdx}
+                  data-waifu-lane={String(laneIdx + 1)}
+                  className={`space-y-8 will-change-transform ${
+                    laneIdx === 1 ? "lg:mt-14" : laneIdx === 2 ? "lg:mt-6" : ""
+                  }`}
+                >
+                  {laneItems.map(({ photo, index }) => (
+                    <article key={photo.id} className="group">
+                      <SketchFrame
+                        showFrame={doodlesVisible}
+                        className="p-2 bg-ink/[0.03]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIdx(index)}
+                          className="relative block w-full aspect-[3/4] overflow-hidden rounded-[2px] cursor-zoom-in bg-paper"
+                        >
+                          <Image
+                            src={photo.url}
+                            alt={photo.title || `Waifu ${index + 1}`}
+                            fill
+                            sizes="(max-width: 1024px) 46vw, 30vw"
+                            className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.04] group-active:scale-[0.98]"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                          />
+                          {photo.title && (
+                            <div className="pointer-events-none absolute inset-x-3.5 bottom-3 text-left">
+                              <p className="font-display font-bold text-base text-white truncate">
+                                {photo.title}
+                              </p>
+                            </div>
+                          )}
+                        </button>
+                      </SketchFrame>
+                      {photo.description && (
+                        <p className="mt-2.5 text-xs text-muted leading-relaxed px-1">
+                          {photo.description}
+                        </p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </>
         )}
 
         {/* 2. Counter-Moving Spotlight Band */}

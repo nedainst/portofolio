@@ -168,6 +168,7 @@ html {
   scroll-behavior: auto;
   overflow-x: clip;
   overscroll-behavior-x: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -423,6 +424,15 @@ html[data-magicui-theme-vt="active"] body {
 
 html[data-skip-welcome="1"] #welcome-intro-curtain {
   display: none !important;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
