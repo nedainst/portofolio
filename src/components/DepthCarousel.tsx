@@ -16,6 +16,8 @@ export interface DepthCarouselItem {
 
 interface DepthCarouselProps {
   items: DepthCarouselItem[];
+  activeIndex?: number;
+  onActiveChange?: (index: number) => void;
   onCenterClick?: (index: number) => void;
   reducedMotion?: boolean;
   className?: string;
@@ -29,11 +31,24 @@ interface DepthCarouselProps {
  */
 export function DepthCarousel({
   items,
+  activeIndex,
+  onActiveChange,
   onCenterClick,
   reducedMotion = false,
   className,
 }: DepthCarouselProps) {
-  const [active, setActive] = useState(0);
+  const [internalActive, setInternalActive] = useState(0);
+  const active = activeIndex !== undefined ? activeIndex : internalActive;
+  const setActive = useCallback(
+    (next: number | ((prev: number) => number)) => {
+      const resolved = typeof next === "function" ? next(active) : next;
+      if (activeIndex === undefined) {
+        setInternalActive(resolved);
+      }
+      onActiveChange?.(resolved);
+    },
+    [active, activeIndex, onActiveChange]
+  );
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [cardMetrics, setCardMetrics] = useState({ width: 320, spread: 210 });
@@ -68,14 +83,14 @@ export function DepthCarousel({
     if (active >= count && count > 0) {
       setActive(0);
     }
-  }, [active, count]);
+  }, [active, count, setActive]);
 
   const step = useCallback(
     (dir: 1 | -1) => {
       if (count <= 1) return;
       setActive((prev) => (prev + dir + count) % count);
     },
-    [count]
+    [count, setActive]
   );
 
   // Shortest circular signed offset from active index
