@@ -1,18 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  Camera,
-  Code2,
-  Disc3,
-  Film,
-  Globe,
-  Mail,
-  MessageCircle,
-  Play,
-  Send,
-  Share2,
-} from "lucide-react";
+import { Globe, Mail } from "lucide-react";
 
 export interface SocialPreset {
   key: string;
@@ -189,33 +178,110 @@ export function detectSocialPreset(input: {
 
 export function SocialPlatformIcon({
   presetKey,
-  className = "w-3.5 h-3.5",
+  className = "w-4 h-4",
 }: {
   presetKey: string;
   className?: string;
 }) {
+  const svgProps: React.SVGProps<SVGSVGElement> = {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    className,
+    "aria-hidden": true,
+  };
+
   switch (presetKey) {
     case "github":
-      return <Code2 className={className} aria-hidden="true" />;
+      return (
+        <svg {...svgProps}>
+          <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+          <path d="M9 18c-4.51 2-5-2-7-2" />
+        </svg>
+      );
     case "instagram":
-      return <Camera className={className} aria-hidden="true" />;
+      return (
+        <svg {...svgProps}>
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      );
     case "youtube":
+      return (
+        <svg {...svgProps}>
+          <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+          <path d="m10 15 5-3-5-3z" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg {...svgProps}>
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+          <rect width="4" height="12" x="2" y="9" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+      );
+    case "twitter":
+      return (
+        <svg {...svgProps}>
+          <path d="M4 4l11.733 16h4.267l-11.733 -16z" />
+          <path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772" />
+        </svg>
+      );
     case "tiktok":
-      return <Play className={className} aria-hidden="true" />;
-    case "spotify":
-      return <Disc3 className={className} aria-hidden="true" />;
-    case "letterboxd":
-      return <Film className={className} aria-hidden="true" />;
+      return (
+        <svg {...svgProps}>
+          <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+        </svg>
+      );
     case "discord":
+      return (
+        <svg {...svgProps}>
+          <circle cx="9" cy="12" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12" r="1" fill="currentColor" stroke="none" />
+          <path d="M7.5 7.5c3.5-1 5.5-1 9 0" />
+          <path d="M7 16.5c3.5 1 6.5 1 10 0" />
+          <path d="M15.5 17c0 1 1.5 3 2 3 1.5 0 2.833-1.667 3.5-3 .667-1.667.5-5.833-1.5-11.5-1.457-1.015-3-1.34-4.5-1.5l-1 2.5" />
+          <path d="M8.5 17c0 1-1.356 3-1.832 3-1.429 0-2.698-1.667-3.333-3-.635-1.667-.476-5.833 1.428-11.5C6.151 4.485 7.545 4.16 9 4l1 2.5" />
+        </svg>
+      );
+    case "spotify":
+      return (
+        <svg {...svgProps}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M8 14.5c2.5-1 5.5-1 8 0" />
+          <path d="M7 11.5c3.2-1.2 6.8-1.2 10 0" />
+          <path d="M6.5 8.5c3.8-1.3 7.2-1.3 11 0" />
+        </svg>
+      );
     case "whatsapp":
-      return <MessageCircle className={className} aria-hidden="true" />;
+      return (
+        <svg {...svgProps}>
+          <path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21" />
+          <path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1" />
+        </svg>
+      );
     case "telegram":
-      return <Send className={className} aria-hidden="true" />;
+      return (
+        <svg {...svgProps}>
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+      );
+    case "letterboxd":
+      return (
+        <svg {...svgProps}>
+          <circle cx="7" cy="12" r="3" />
+          <circle cx="12" cy="12" r="3" />
+          <circle cx="17" cy="12" r="3" />
+        </svg>
+      );
     case "email":
       return <Mail className={className} aria-hidden="true" />;
-    case "linkedin":
-    case "twitter":
-      return <Share2 className={className} aria-hidden="true" />;
     default:
       return <Globe className={className} aria-hidden="true" />;
   }
