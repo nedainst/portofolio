@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePortfolioCache } from "@/lib/revalidate";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
         isPublished: body.isPublished !== false,
       },
     });
-    revalidatePath("/");
+    revalidatePortfolioCache();
     return NextResponse.json({ ok: true, social: created }, { status: 201 });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {
@@ -39,10 +39,10 @@ export async function PUT(req: Request) {
         url: body.url,
         icon: body.icon,
         sortOrder: Number(body.sortOrder ?? 0),
-        isPublished: Boolean(body.isPublished),
+        isPublished: body.isPublished !== false,
       },
     });
-    revalidatePath("/");
+    revalidatePortfolioCache();
     return NextResponse.json({ ok: true, social: updated });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {
@@ -59,7 +59,7 @@ export async function DELETE(req: Request) {
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
     await prisma.socialLink.delete({ where: { id } });
-    revalidatePath("/");
+    revalidatePortfolioCache();
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof Error && err.message === "UNAUTHORIZED") {

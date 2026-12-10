@@ -692,6 +692,7 @@ export function StudioDashboard({
     showToast("Education deleted.");
   };
 
+  const [editingSocialId, setEditingSocialId] = useState<string | null>(null);
   const [newSocial, setNewSocial] = useState({
     platform: "",
     label: "",
@@ -699,23 +700,33 @@ export function StudioDashboard({
     icon: "Globe",
   });
 
-  const addSocial = async () => {
-    if (!newSocial.platform || !newSocial.url) return;
+  const saveSocial = async () => {
+    if (!newSocial.platform.trim() || !newSocial.url.trim()) return;
+    const isEditing = Boolean(editingSocialId);
     const res = await fetch("/api/studio/socials", {
-      method: "POST",
+      method: isEditing ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newSocial),
+      body: JSON.stringify(
+        isEditing
+          ? { id: editingSocialId, ...newSocial, isPublished: true }
+          : newSocial
+      ),
     });
     if (res.ok) {
+      setEditingSocialId(null);
       setNewSocial({ platform: "", label: "", url: "", icon: "Globe" });
       await refreshData();
-      showToast("Social link added.");
+      showToast(isEditing ? "Social link updated." : "Social link added.");
     }
   };
 
   const deleteSocial = async (id: string) => {
     if (!confirm("Delete this social link?")) return;
     await fetch(`/api/studio/socials?id=${id}`, { method: "DELETE" });
+    if (editingSocialId === id) {
+      setEditingSocialId(null);
+      setNewSocial({ platform: "", label: "", url: "", icon: "Globe" });
+    }
     await refreshData();
   };
 
@@ -4225,13 +4236,33 @@ export function StudioDashboard({
           {activeTab === "socials" && (
             <div className="space-y-6">
               <div className="sketch-box bg-paper p-6 space-y-4">
-                <div>
-                  <h3 className="font-display font-bold text-lg">
-                    Add Social Link
-                  </h3>
-                  <p className="text-xs text-muted mt-0.5">
-                    Pilih preset platform di bawah agar label, ikon, dan warna aksennya otomatis bervariasi (atau ketik label custom sendiri).
-                  </p>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-display font-bold text-lg">
+                      {editingSocialId ? "Edit Social Link" : "Add Social Link"}
+                    </h3>
+                    <p className="text-xs text-muted mt-0.5">
+                      Pilih preset platform di bawah agar label, ikon, dan warna aksennya otomatis bervariasi (atau ketik label custom sendiri).
+                    </p>
+                  </div>
+                  {editingSocialId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSocialId(null);
+                        setNewSocial({
+                          platform: "",
+                          label: "",
+                          url: "",
+                          icon: "Globe",
+                        });
+                      }}
+                      className="p-1.5 rounded-lg hover:bg-canvas"
+                      aria-label="Cancel edit"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Quick Platform & Varied Label Presets */}
@@ -4297,13 +4328,32 @@ export function StudioDashboard({
                     className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={addSocial}
-                  className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
-                >
-                  Add Link
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={saveSocial}
+                    className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                  >
+                    {editingSocialId ? "Save Changes" : "Add Link"}
+                  </button>
+                  {editingSocialId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSocialId(null);
+                        setNewSocial({
+                          platform: "",
+                          label: "",
+                          url: "",
+                          icon: "Globe",
+                        });
+                      }}
+                      className="px-4 py-2 rounded-xl border border-ink/25 text-xs font-mono uppercase"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -4332,13 +4382,31 @@ export function StudioDashboard({
                           </span>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteSocial(s.id)}
-                        className="p-1.5 text-red-600 shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingSocialId(s.id);
+                            setNewSocial({
+                              platform: s.platform || "",
+                              label: s.label || "",
+                              url: s.url || "",
+                              icon: s.icon || "Globe",
+                            });
+                          }}
+                          className="px-3 py-1.5 rounded-lg border border-ink/30 text-xs font-mono hover:bg-canvas transition-colors"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteSocial(s.id)}
+                          className="p-1.5 text-red-600"
+                          aria-label="Delete social link"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
