@@ -1,3 +1,14 @@
+export interface MusicTrackItem {
+  id: string;
+  title: string;
+  artist: string;
+  album?: string;
+  coverUrl: string;
+  audioUrl: string;
+  externalUrl?: string;
+  note?: string;
+}
+
 export interface SectionCopyConfig {
   welcome: {
     enabled: boolean;
@@ -87,6 +98,14 @@ export interface SectionCopyConfig {
     annotation: string;
     spotlightTitle: string;
     spotlightBody: string;
+  };
+  music: {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    annotation: string;
+    tracks: MusicTrackItem[];
   };
   archive: {
     enabled?: boolean;
@@ -259,6 +278,15 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     spotlightBody:
       "A dedicated corner for favorite anime portraits, managed directly from Studio.",
   },
+  music: {
+    enabled: true,
+    eyebrow: "ROTATION / FAVORITE TRACKS",
+    title: "Favorite Songs.",
+    subtitle:
+      "Lagu-lagu favorit yang paling sering diputar saat ngoding, ngedit, dan mencari inspirasi.",
+    annotation: "put on headphones & press play",
+    tracks: [],
+  },
   archive: {
     enabled: true,
     eyebrow: "ARCHIVE",
@@ -372,6 +400,13 @@ export function mergeSectionCopy(
     waifu: {
       ...DEFAULT_SECTION_COPY.waifu,
       ...(parsed.waifu || {}),
+    },
+    music: {
+      ...DEFAULT_SECTION_COPY.music,
+      ...(parsed.music || {}),
+      tracks: Array.isArray(parsed.music?.tracks)
+        ? parsed.music.tracks
+        : DEFAULT_SECTION_COPY.music.tracks,
     },
     archive: { ...DEFAULT_SECTION_COPY.archive, ...(parsed.archive || {}) },
     photography: {

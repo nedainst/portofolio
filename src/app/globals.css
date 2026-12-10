@@ -435,6 +435,33 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
   display: none;
 }
 
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 11s linear infinite;
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.78s ease-in-out infinite;
+}
+
 @media (hover: hover) and (pointer: fine) {
   html.has-dot-ring-cursor,
   html.has-dot-ring-cursor * {

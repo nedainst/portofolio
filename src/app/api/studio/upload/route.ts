@@ -11,9 +11,18 @@ const ALLOWED_TYPES = new Set([
   "image/webp",
   "image/gif",
   "image/svg+xml",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/aac",
+  "audio/webm",
 ]);
 
-const MAX_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_BYTES = 4.4 * 1024 * 1024; // 4.4MB (safe under Vercel 4.5MB serverless limit)
 
 export async function POST(req: Request) {
   try {
@@ -27,14 +36,17 @@ export async function POST(req: Request) {
 
     if (!ALLOWED_TYPES.has(file.type)) {
       return NextResponse.json(
-        { error: "Unsupported image type. Use PNG, JPG, WEBP, GIF, or SVG." },
+        {
+          error:
+            "Unsupported file type. Use PNG, JPG, WEBP, GIF, SVG, or MP3/WAV/OGG/M4A audio.",
+        },
         { status: 400 }
       );
     }
 
     if (file.size > MAX_BYTES) {
       return NextResponse.json(
-        { error: "Image exceeds 5MB limit." },
+        { error: "File exceeds 4.4MB limit." },
         { status: 400 }
       );
     }

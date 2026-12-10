@@ -38,6 +38,7 @@ import {
   Mountain,
   Camera,
   Film,
+  Music,
 } from "lucide-react";
 import type { PortfolioData } from "@/lib/portfolio";
 import {
@@ -53,6 +54,7 @@ import {
 } from "@/lib/works";
 import { PortfolioShell } from "../PortfolioShell";
 import { ImageUploader } from "./ImageUploader";
+import { MusicStudioPanel } from "./MusicStudioPanel";
 import {
   ColorField,
   SectionCopyEditor,
@@ -78,6 +80,7 @@ type TabId =
   | "films"
   | "experience"
   | "education"
+  | "music"
   | "landscape"
   | "waifu"
   | "gallery"
@@ -246,6 +249,15 @@ const SIDEBAR_GROUPS: Array<{
         saveMode: "instant",
         icon: GraduationCap,
         keywords: "pendidikan kuliah sekolah",
+      },
+      {
+        id: "music",
+        label: "Favorite Songs",
+        description:
+          "Atur section Favorite Songs (vinyl berputar, ambient glow, upload cover & MP3 atau link Spotify/YouTube).",
+        saveMode: "draft",
+        icon: Music,
+        keywords: "lagu musik favorite songs spotify youtube mp3 vinyl audio",
       },
       {
         id: "landscape",
@@ -3506,6 +3518,27 @@ export function StudioDashboard({
                 })}
               </div>
             </div>
+          )}
+
+          {activeTab === "music" && (
+            <MusicStudioPanel
+              musicConfig={draft.siteSettings.sectionCopyConfig.music}
+              onChange={(nextMusic) => {
+                const nextCopy = {
+                  ...draft.siteSettings.sectionCopyConfig,
+                  music: nextMusic,
+                };
+                setDirty(true);
+                setDraft({
+                  ...draft,
+                  siteSettings: {
+                    ...draft.siteSettings,
+                    sectionCopyConfig: nextCopy,
+                    sectionCopy: JSON.stringify(nextCopy),
+                  },
+                });
+              }}
+            />
           )}
 
           {(activeTab === "landscape" ||

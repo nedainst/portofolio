@@ -227,6 +227,19 @@ const SECTION_GROUPS: Array<{
     ],
   },
   {
+    key: "music",
+    tabLabel: "Favorite Songs",
+    title: "Favorite Songs & Vinyl Player (#music)",
+    description:
+      "Atur eyebrow, judul, subtitle, dan catatan tulisan tangan untuk section Favorite Songs. Daftar lagu dikelola di menu Favorite Songs.",
+    fields: [
+      { field: "eyebrow", label: "Section Eyebrow" },
+      { field: "title", label: "Main Heading" },
+      { field: "subtitle", label: "Subtitle Description", multiline: true },
+      { field: "annotation", label: "Handwritten Note" },
+    ],
+  },
+  {
     key: "landscape",
     tabLabel: "Landscape",
     title: "Landscape Parallax Gallery",

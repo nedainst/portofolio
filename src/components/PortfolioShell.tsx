@@ -12,6 +12,7 @@ import { HeroSection } from "./sections/HeroSection";
 import { AboutSection } from "./sections/AboutSection";
 import { ProjectsSection } from "./sections/ProjectsSection";
 import { ExperienceSection } from "./sections/ExperienceSection";
+import { MusicSection } from "./sections/MusicSection";
 import { LandscapeParallaxSection } from "./parallax/LandscapeParallaxSection";
 import { WaifuParallaxSection } from "./parallax/WaifuParallaxSection";
 import { PhotoCarouselSection } from "./sections/PhotoCarouselSection";
@@ -164,6 +165,11 @@ export function PortfolioShell({
             education={education}
             doodlesVisible={doodlesVisible}
             copy={sectionCopy.experience}
+          />
+          <MusicSection
+            enabled={sectionCopy.music.enabled}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.music}
           />
           <LandscapeParallaxSection
             enabled={sectionCopy.landscape.enabled}
