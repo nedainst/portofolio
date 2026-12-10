@@ -13,6 +13,7 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { ScribbleUnderline } from "../ui/HandDrawnPrimitives";
@@ -116,12 +117,15 @@ export function MusicSection({
     [c.tracks]
   );
 
-  const { reducedMotion } = useAnimationConfig();
+  const { reducedMotion, scrollTo } = useAnimationConfig();
+  const sectionRef = useRef<HTMLElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [embedActive, setEmbedActive] = useState(false);
+  const [inMusicView, setInMusicView] = useState(true);
+  const [miniDismissed, setMiniDismissed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -153,6 +157,26 @@ export function MusicSection({
       setEmbedActive(false);
     }
   }, [safeIdx, activeTrack?.id, embedInfo.kind]);
+
+  // Track whether #music is visible so the Floating Mini Player only appears after scrolling away
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInMusicView(Boolean(entries[0]?.isIntersecting));
+      },
+      { threshold: 0.12 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tracks.length]);
+
+  useEffect(() => {
+    if (isVisualPlaying) {
+      setMiniDismissed(false);
+    }
+  }, [isVisualPlaying]);
 
   // Stop audio cleanly on unmount
   useEffect(() => {
@@ -240,11 +264,24 @@ export function MusicSection({
     setMuted((prev) => !prev);
   };
 
+  const stopAndCloseMini = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+    setIsPlaying(false);
+    setEmbedActive(false);
+    setMiniDismissed(true);
+  };
+
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const showMiniPlayer =
+    Boolean(activeTrack) && isVisualPlaying && !inMusicView && !miniDismissed;
 
   return (
+    <>
     <section
       id="music"
+      ref={sectionRef}
       aria-label="Favorite Songs"
       className="section-pad border-t border-ink/15 bg-canvas relative overflow-x-clip"
     >
@@ -683,5 +720,104 @@ export function MusicSection({
         ) : null}
       </div>
     </section>
+
+    {/* Global Floating Mini Music Player (appears when playing and scrolled away from #music) */}
+    <AnimatePresence>
+      {showMiniPlayer && activeTrack && (
+        <motion.aside
+          aria-label="Mini Music Player"
+          initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.94 }}
+          transition={{ type: "spring", stiffness: 380, damping: 28 }}
+          className="fixed top-[4.4rem] right-3 lg:top-auto lg:bottom-6 lg:right-6 z-[62] max-w-[calc(100vw-1.5rem)]"
+        >
+          <div className="flex items-center gap-2.5 pl-2 pr-2 py-1.5 rounded-full border border-ink/15 bg-paper/88 dark:bg-[#111115]/92 backdrop-blur-2xl ring-1 ring-white/15 dark:ring-white/10 shadow-[0_18px_46px_-12px_rgba(0,0,0,0.6)]">
+            {/* Spinning Mini Disc */}
+            <button
+              type="button"
+              onClick={() => scrollTo("#music")}
+              aria-label="Jump to Favorite Songs section"
+              className="relative w-9 h-9 rounded-full overflow-hidden border border-ink/25 bg-ink shrink-0"
+            >
+              <div
+                style={{
+                  animationPlayState:
+                    isVisualPlaying && !reducedMotion ? "running" : "paused",
+                }}
+                className="relative w-full h-full animate-vinyl-spin"
+              >
+                {activeTrack.coverUrl ? (
+                  <Image
+                    src={activeTrack.coverUrl}
+                    alt={activeTrack.title}
+                    fill
+                    sizes="36px"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-canvas">
+                    <Music2 className="w-4 h-4" />
+                  </div>
+                )}
+              </div>
+              <span className="pointer-events-none absolute inset-0 m-auto w-2 h-2 rounded-full bg-[#101014] border border-white/40" />
+            </button>
+
+            {/* Title & Artist (click to jump back to #music) */}
+            <button
+              type="button"
+              onClick={() => scrollTo("#music")}
+              className="min-w-0 max-w-[120px] sm:max-w-[165px] text-left pr-1"
+            >
+              <div className="flex items-center gap-1.5">
+                <EqualizerBars active={isVisualPlaying} />
+                <p className="font-display font-bold text-xs text-ink truncate">
+                  {activeTrack.title}
+                </p>
+              </div>
+              <p className="text-[10px] font-mono text-muted truncate">
+                {activeTrack.artist}
+              </p>
+            </button>
+
+            {/* Compact Transport Controls */}
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={isVisualPlaying ? "Pause" : "Play"}
+                className="w-8 h-8 rounded-full bg-ink text-canvas hover:bg-accent hover:text-white inline-flex items-center justify-center active:scale-90 transition-all"
+              >
+                {isVisualPlaying ? (
+                  <Pause className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
+                )}
+              </button>
+              {tracks.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => stepTrack(1)}
+                  aria-label="Next track"
+                  className="w-8 h-8 rounded-full border border-ink/15 bg-canvas/70 text-ink hover:border-ink inline-flex items-center justify-center active:scale-90 transition-all"
+                >
+                  <SkipForward className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={stopAndCloseMini}
+                aria-label="Stop and close mini player"
+                className="w-7 h-7 rounded-full text-muted hover:text-ink inline-flex items-center justify-center active:scale-90 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+    </>
   );
 }

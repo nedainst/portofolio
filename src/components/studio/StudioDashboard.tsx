@@ -347,6 +347,27 @@ export function StudioDashboard({
   const [menuQuery, setMenuQuery] = useState("");
 
   // Unsaved changes browser warning
+  const [siteStats, setSiteStats] = useState<{ views: number; upvotes: number }>({
+    views: 0,
+    upvotes: 0,
+  });
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/analytics/views")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch("/api/feedback/site-upvote")
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]).then(([v, u]) => {
+      setSiteStats({
+        views: typeof v?.views === "number" ? v.views : 0,
+        upvotes: typeof u?.upvotes === "number" ? u.upvotes : 0,
+      });
+    });
+  }, []);
+
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -1046,6 +1067,40 @@ export function StudioDashboard({
 
           {activeTab === "overview" && (
             <div className="space-y-8">
+              {/* Live Visitor & Upvote Analytics */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sketch-box-sm bg-paper p-5 flex items-center justify-between gap-4">
+                  <div>
+                    <span className="font-mono text-xs uppercase text-muted block">
+                      Total Website Views
+                    </span>
+                    <p className="font-display text-3xl font-extrabold mt-1">
+                      {siteStats.views.toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                  <span className="w-11 h-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                    <Eye className="w-5 h-5" />
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("feedback")}
+                  className="sketch-box-sm bg-paper p-5 flex items-center justify-between gap-4 text-left hover:bg-lavender/40 transition-colors"
+                >
+                  <div>
+                    <span className="font-mono text-xs uppercase text-muted block">
+                      Website Upvotes
+                    </span>
+                    <p className="font-display text-3xl font-extrabold mt-1 text-accent">
+                      {siteStats.upvotes.toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                  <span className="w-11 h-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </span>
+                </button>
+              </div>
+
               {/* Clickable Quick Stats */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <button

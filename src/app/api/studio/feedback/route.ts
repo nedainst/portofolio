@@ -13,7 +13,9 @@ export async function GET() {
   try {
     await requireAdmin();
     const items = await prisma.feedbackItem.findMany({
-      where: { id: { not: "site-portfolio-upvote" } },
+      where: {
+        id: { notIn: ["site-portfolio-upvote", "site-portfolio-views"] },
+      },
       orderBy: { createdAt: "desc" },
       take: 200,
     });

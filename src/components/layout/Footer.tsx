@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Eye } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
@@ -33,6 +33,41 @@ export function Footer({
   const { scrollTo } = useAnimationConfig();
   const pathname = usePathname();
   const year = new Date().getFullYear();
+  const [views, setViews] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const key = "portfolio_view_counted_v1";
+    let alreadyCounted = false;
+    try {
+      alreadyCounted = sessionStorage.getItem(key) === "1";
+    } catch {
+      alreadyCounted = false;
+    }
+
+    fetch("/api/analytics/views", {
+      method: alreadyCounted ? "GET" : "POST",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || typeof data.views !== "number") return;
+        setViews(data.views);
+        if (!alreadyCounted) {
+          try {
+            sessionStorage.setItem(key, "1");
+          } catch {
+            // ignore storage errors
+          }
+        }
+      })
+      .catch(() => {
+        // ignore network errors
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const sections = [
     { id: "home", label: "Home", href: "/#home" },
@@ -119,9 +154,20 @@ export function Footer({
             ))}
           </div>
 
-          <span>
-            © {year} {ownerName}
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            {views !== null && (
+              <span
+                title="Total kunjungan website"
+                className="inline-flex items-center gap-1.5 text-muted"
+              >
+                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{views.toLocaleString("id-ID")} views</span>
+              </span>
+            )}
+            <span>
+              © {year} {ownerName}
+            </span>
+          </div>
         </div>
       </div>
     </footer>

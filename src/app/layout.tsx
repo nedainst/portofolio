@@ -4,6 +4,7 @@ import { Montserrat, Caveat, Geist, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { GlobalSmoothCursor } from "@/components/ui/GlobalSmoothCursor";
 import { PageTransitionProvider } from "@/components/layout/PageTransition";
+import { Analytics } from "@vercel/analytics/next";
 import { getPortfolioData } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
 
@@ -111,6 +112,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <GlobalSmoothCursor />
           </Suspense>
         </div>
+        <Analytics />
       </body>
     </html>
   );
