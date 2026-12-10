@@ -4,6 +4,10 @@ import React, { useEffect, useState } from "react";
 import { ArrowUpRight, Check, ChevronUp, Copy, Send } from "lucide-react";
 import { SectionHeader } from "../ui/SectionHeader";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
+import {
+  SocialPlatformIcon,
+  detectSocialPreset,
+} from "../ui/SocialBrandBadge";
 import { cn } from "@/lib/utils";
 
 interface SocialItem {
@@ -267,22 +271,53 @@ export function ContactSection({
               </a>
 
               {socialLinks.length > 0 && (
-                <div className="pt-3 border-t border-ink/10 flex flex-wrap gap-2">
-                  {socialLinks.map((s) => (
-                    <a
-                      key={s.id}
-                      href={s.url}
-                      target={s.url.startsWith("http") ? "_blank" : undefined}
-                      rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                      className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[3px] border border-ink/15 bg-canvas font-mono text-[11px] uppercase tracking-[0.12em] text-muted hover:border-ink hover:text-ink transition-colors"
-                    >
-                      <span>{s.label}</span>
-                      <ArrowUpRight
-                        className="w-3.5 h-3.5"
-                        aria-hidden="true"
-                      />
-                    </a>
-                  ))}
+                <div className="pt-3 border-t border-ink/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {socialLinks.map((s) => {
+                    const preset = detectSocialPreset(s);
+                    return (
+                      <a
+                        key={s.id}
+                        href={s.url}
+                        target={s.url.startsWith("http") ? "_blank" : undefined}
+                        rel={s.url.startsWith("http") ? "noreferrer" : undefined}
+                        className={cn(
+                          "group flex items-center justify-between gap-2.5 min-h-[48px] px-3 py-2 rounded-lg border border-ink/15 bg-canvas transition-all duration-200 hover:-translate-y-0.5",
+                          preset.hoverBorder
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={cn(
+                              "w-8 h-8 rounded-md flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105",
+                              preset.badgeBg
+                            )}
+                          >
+                            <SocialPlatformIcon presetKey={preset.key} className="w-4 h-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <span
+                              className={cn(
+                                "block font-display font-bold text-xs text-ink truncate transition-colors",
+                                preset.hoverText
+                              )}
+                            >
+                              {s.label}
+                            </span>
+                            <span className="block font-mono text-[10px] text-muted truncate">
+                              {preset.tagline}
+                            </span>
+                          </div>
+                        </div>
+                        <ArrowUpRight
+                          className={cn(
+                            "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+                            preset.hoverText
+                          )}
+                          aria-hidden="true"
+                        />
+                      </a>
+                    );
+                  })}
                 </div>
               )}
             </div>

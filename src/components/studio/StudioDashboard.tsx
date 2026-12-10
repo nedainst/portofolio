@@ -64,6 +64,11 @@ import {
   LANGUAGE_BRAND_PRESETS,
   LanguageBrandLogo,
 } from "../ui/LanguageBrandLogo";
+import {
+  SOCIAL_PLATFORM_PRESETS,
+  SocialPlatformIcon,
+  detectSocialPreset,
+} from "../ui/SocialBrandBadge";
 import { cn } from "@/lib/utils";
 
 type TabId =
@@ -4220,10 +4225,47 @@ export function StudioDashboard({
           {activeTab === "socials" && (
             <div className="space-y-6">
               <div className="sketch-box bg-paper p-6 space-y-4">
-                <h3 className="font-display font-bold">Add Social Link</h3>
+                <div>
+                  <h3 className="font-display font-bold text-lg">
+                    Add Social Link
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    Pilih preset platform di bawah agar label, ikon, dan warna aksennya otomatis bervariasi (atau ketik label custom sendiri).
+                  </p>
+                </div>
+
+                {/* Quick Platform & Varied Label Presets */}
+                <div className="flex flex-wrap gap-2">
+                  {SOCIAL_PLATFORM_PRESETS.map((preset) => (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() =>
+                        setNewSocial({
+                          platform: preset.platform,
+                          label: preset.suggestedLabel,
+                          url: newSocial.url || "",
+                          icon: preset.key,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-ink/20 bg-canvas hover:border-accent text-xs font-mono transition-colors"
+                    >
+                      <span
+                        className={cn(
+                          "w-5 h-5 rounded flex items-center justify-center",
+                          preset.badgeBg
+                        )}
+                      >
+                        <SocialPlatformIcon presetKey={preset.key} className="w-3 h-3" />
+                      </span>
+                      <span>{preset.suggestedLabel}</span>
+                    </button>
+                  ))}
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <input
-                    placeholder="Platform (GitHub)"
+                    placeholder="Platform (GitHub, Instagram)"
                     value={newSocial.platform}
                     onChange={(e) =>
                       setNewSocial({ ...newSocial, platform: e.target.value })
@@ -4231,7 +4273,7 @@ export function StudioDashboard({
                     className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                   />
                   <input
-                    placeholder="Label"
+                    placeholder="Label Variasi (e.g. Instagram · Visuals)"
                     value={newSocial.label}
                     onChange={(e) =>
                       setNewSocial({ ...newSocial, label: e.target.value })
@@ -4239,7 +4281,7 @@ export function StudioDashboard({
                     className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                   />
                   <input
-                    placeholder="URL"
+                    placeholder="URL (https://...)"
                     value={newSocial.url}
                     onChange={(e) =>
                       setNewSocial({ ...newSocial, url: e.target.value })
@@ -4247,7 +4289,7 @@ export function StudioDashboard({
                     className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                   />
                   <input
-                    placeholder="Icon (Github, Linkedin, Mail)"
+                    placeholder="Icon key (github, instagram, spotify)"
                     value={newSocial.icon}
                     onChange={(e) =>
                       setNewSocial({ ...newSocial, icon: e.target.value })
@@ -4265,24 +4307,41 @@ export function StudioDashboard({
               </div>
 
               <div className="space-y-2">
-                {draft.socialLinks.map((s) => (
-                  <div
-                    key={s.id}
-                    className="sketch-box-sm bg-paper p-4 flex items-center justify-between"
-                  >
-                    <div>
-                      <span className="font-bold text-sm">{s.label}</span>
-                      <span className="text-xs text-muted ml-3">{s.url}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteSocial(s.id)}
-                      className="p-1.5 text-red-600"
+                {draft.socialLinks.map((s) => {
+                  const preset = detectSocialPreset(s);
+                  return (
+                    <div
+                      key={s.id}
+                      className="sketch-box-sm bg-paper p-4 flex items-center justify-between gap-3"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={cn(
+                            "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
+                            preset.badgeBg
+                          )}
+                        >
+                          <SocialPlatformIcon presetKey={preset.key} className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <span className="font-bold text-sm block truncate">
+                            {s.label}
+                          </span>
+                          <span className="text-xs text-muted block truncate">
+                            {s.url}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => deleteSocial(s.id)}
+                        className="p-1.5 text-red-600 shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

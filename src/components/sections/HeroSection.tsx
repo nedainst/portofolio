@@ -19,6 +19,11 @@ import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { usePortfolioTheme } from "../layout/ThemeProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
+import {
+  SocialPlatformIcon,
+  detectSocialPreset,
+} from "../ui/SocialBrandBadge";
+import { cn } from "@/lib/utils";
 
 interface HeroSectionProps {
   hero: {
@@ -404,18 +409,34 @@ export function HeroSection({
             )}
 
             {socialLinks.length > 0 && (
-              <div className="hero-stagger flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                {socialLinks.map((s) => (
-                  <a
-                    key={s.id}
-                    href={s.url}
-                    target={s.url.startsWith("http") ? "_blank" : undefined}
-                    rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                    className="inline-flex items-center min-h-[40px] hover:text-ink transition-colors underline underline-offset-4 decoration-ink/20 hover:decoration-accent"
-                  >
-                    {s.label}
-                  </a>
-                ))}
+              <div className="hero-stagger flex flex-wrap items-center gap-2">
+                {socialLinks.map((s) => {
+                  const preset = detectSocialPreset(s);
+                  return (
+                    <a
+                      key={s.id}
+                      href={s.url}
+                      target={s.url.startsWith("http") ? "_blank" : undefined}
+                      rel={s.url.startsWith("http") ? "noreferrer" : undefined}
+                      className={cn(
+                        "group inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-full border border-ink/15 bg-paper/75 backdrop-blur-sm font-mono text-[11px] tracking-[0.08em] text-ink/85 transition-all hover:-translate-y-0.5",
+                        preset.hoverBorder
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-5 h-5 rounded-full flex items-center justify-center shrink-0",
+                          preset.badgeBg
+                        )}
+                      >
+                        <SocialPlatformIcon presetKey={preset.key} className="w-3 h-3" />
+                      </span>
+                      <span className={cn("font-semibold transition-colors", preset.hoverText)}>
+                        {s.label}
+                      </span>
+                    </a>
+                  );
+                })}
               </div>
             )}
           </div>
