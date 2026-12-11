@@ -5,18 +5,16 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  ArrowLeft,
-  ArrowRight,
   Camera,
   LayoutGrid,
   Layers,
   Maximize2,
-  X,
 } from "lucide-react";
 import { DepthCarousel } from "../DepthCarousel";
 import { ScrollExpand } from "../ScrollExpand";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { ScribbleUnderline } from "../ui/HandDrawnPrimitives";
+import { PhotoLightbox } from "../ui/PhotoLightbox";
 import { ScrollReveal } from "../animations/AnimationWrappers";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
@@ -387,80 +385,12 @@ export function PhotoCarouselSection({
         </div>
       </div>
 
-      {/* Lightbox */}
-      {lightboxIdx !== null && visibleImages[lightboxIdx] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Image Lightbox"
-          onClick={() => setLightboxIdx(null)}
-          className="fixed inset-0 z-[80] bg-canvas/95 backdrop-blur-md flex flex-col justify-between p-5 sm:p-8"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-between gap-4 border-b border-ink/15 pb-3"
-          >
-            <span className="font-display font-bold text-sm sm:text-base text-ink truncate">
-              {visibleImages[lightboxIdx].title &&
-              visibleImages[lightboxIdx].title !== "Untitled"
-                ? visibleImages[lightboxIdx].title
-                : `Photo ${lightboxIdx + 1}`}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(null)}
-              aria-label="Close lightbox"
-              className={btn}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex-1 my-6 max-w-4xl w-full mx-auto"
-          >
-            <Image
-              src={visibleImages[lightboxIdx].url}
-              alt={visibleImages[lightboxIdx].title || `Photo ${lightboxIdx + 1}`}
-              fill
-              sizes="90vw"
-              className="object-contain"
-            />
-          </div>
-
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-between gap-4 border-t border-ink/15 pt-3"
-          >
-            <p className="text-sm text-muted truncate">
-              {visibleImages[lightboxIdx].description || ""}
-            </p>
-            {count > 1 && (
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setLightboxIdx((lightboxIdx - 1 + count) % count)
-                  }
-                  aria-label="Previous image"
-                  className={btn}
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLightboxIdx((lightboxIdx + 1) % count)}
-                  aria-label="Next image"
-                  className={btn}
-                >
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <PhotoLightbox
+        images={visibleImages}
+        index={lightboxIdx}
+        onIndexChange={setLightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+      />
     </section>
   );
 

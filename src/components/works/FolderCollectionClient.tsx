@@ -18,6 +18,7 @@ import {
   ScribbleUnderline,
   SketchFrame,
 } from "../ui/HandDrawnPrimitives";
+import { PhotoLightbox } from "../ui/PhotoLightbox";
 import type {
   FolderPhotoItem,
   ProjectItem,
@@ -455,67 +456,12 @@ export function PhotographyFolderView({
         )}
       </div>
 
-      {/* Keyboard Lightbox */}
-      {lightboxIdx !== null && visible[lightboxIdx] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Photo Lightbox"
-          className="fixed inset-0 z-[80] bg-canvas/95 backdrop-blur-md flex flex-col justify-between p-5 sm:p-8"
-        >
-          <div className="flex items-center justify-between gap-4 border-b border-ink/15 pb-3">
-            <span className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
-              {visible[lightboxIdx].title || `Frame ${lightboxIdx + 1}`} /{" "}
-              {String(lightboxIdx + 1).padStart(2, "0")} /{" "}
-              {String(visible.length).padStart(2, "0")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(null)}
-              aria-label="Close lightbox"
-              className={btnCls}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="relative flex-1 my-6 max-w-5xl w-full mx-auto">
-            <Image
-              src={visible[lightboxIdx].url}
-              alt={visible[lightboxIdx].title || "Photograph"}
-              fill
-              sizes="92vw"
-              className="object-contain"
-            />
-          </div>
-          <div className="flex items-center justify-between gap-4 border-t border-ink/15 pt-3">
-            <p className="font-hand text-xl text-muted truncate">
-              {visible[lightboxIdx].description || visible[lightboxIdx].category}
-            </p>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() =>
-                  setLightboxIdx((lightboxIdx - 1 + visible.length) % visible.length)
-                }
-                aria-label="Previous"
-                className={btnCls}
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setLightboxIdx((lightboxIdx + 1) % visible.length)
-                }
-                aria-label="Next"
-                className={btnCls}
-              >
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PhotoLightbox
+        images={visible}
+        index={lightboxIdx}
+        onIndexChange={setLightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+      />
     </section>
   );
 }

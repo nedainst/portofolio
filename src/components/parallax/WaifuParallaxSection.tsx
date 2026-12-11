@@ -4,10 +4,11 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowLeft, ArrowRight, Sparkles, X } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { ScribbleUnderline, SketchFrame } from "../ui/HandDrawnPrimitives";
+import { PhotoLightbox } from "../ui/PhotoLightbox";
 import type { ParallaxPhotoAsset } from "./ParallaxVisuals";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { getWaifuPlacement } from "@/lib/works";
@@ -502,76 +503,12 @@ export function WaifuParallaxSection({
         )}
       </div>
 
-      {/* Lightbox */}
-      {lightboxIdx !== null && images[lightboxIdx] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightboxIdx(null)}
-          className="fixed inset-0 z-[90] bg-canvas/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-w-4xl w-full flex flex-col items-center gap-4"
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(null)}
-              aria-label="Close lightbox"
-              className="self-end w-11 h-11 inline-flex items-center justify-center border border-ink/30 rounded-[2px] hover:bg-ink hover:text-canvas transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[76vh] border border-ink/20 bg-paper">
-              <Image
-                src={images[lightboxIdx].url}
-                alt={images[lightboxIdx].title || "Waifu"}
-                fill
-                sizes="90vw"
-                className="object-contain"
-              />
-            </div>
-            <div className="w-full flex items-center justify-between gap-4">
-              <div>
-                <p className="font-display font-bold text-lg">
-                  {images[lightboxIdx].title || `Waifu #${lightboxIdx + 1}`}
-                </p>
-                {images[lightboxIdx].description && (
-                  <p className="text-sm text-muted">
-                    {images[lightboxIdx].description}
-                  </p>
-                )}
-              </div>
-              {images.length > 1 && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxIdx(
-                        (lightboxIdx - 1 + images.length) % images.length
-                      )
-                    }
-                    aria-label="Previous"
-                    className="w-11 h-11 inline-flex items-center justify-center border border-ink/30 rounded-[2px] hover:bg-ink hover:text-canvas transition-colors"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxIdx((lightboxIdx + 1) % images.length)
-                    }
-                    aria-label="Next"
-                    className="w-11 h-11 inline-flex items-center justify-center border border-ink/30 rounded-[2px] hover:bg-ink hover:text-canvas transition-colors"
-                  >
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <PhotoLightbox
+        images={images}
+        index={lightboxIdx}
+        onIndexChange={setLightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+      />
     </section>
   );
 }
