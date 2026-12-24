@@ -36,12 +36,14 @@ const PREFETCH_ROUTES = [
   "/works/films",
 ];
 
+const BLIND_COUNT = 6;
+
 /**
- * Clean, zero-jank GSAP Page Transition Provider mounted in RootLayout.
- * - Never wraps {children} in a transformed div (preserves fixed Navbar, cursor, Lenis & ScrollTrigger)
- * - Smoothly dissolves a theme-matched veil (opacity 0 -> 1) over 0.28s
- * - Navigates once fully covered so the route swap & scroll alignment are 100% invisible
- * - Prefetches folder routes on mount & hover so transitions feel instant
+ * Kinetic Shutter Blinds GSAP Page Transition Provider mounted in RootLayout.
+ * - Never wraps {children} in a transformed div (preserves fixed Navbar, Dock, cursor, Lenis & ScrollTrigger)
+ * - 6 vertical architectural shutter blinds sweep shut in a staggered wave (GPU scaleY)
+ * - Oversized exhibition title rises from a clip mask with a vermilion accent bar
+ * - Route swap & scroll alignment happen invisibly while sealed, then blinds peel open in reverse wave
  */
 export function PageTransitionProvider({
   children,
@@ -52,8 +54,11 @@ export function PageTransitionProvider({
   const pathname = usePathname();
 
   const overlayRef = useRef<HTMLDivElement>(null);
+  const blindsRef = useRef<Array<HTMLDivElement | null>>([]);
   const contentRef = useRef<HTMLDivElement>(null);
+  const eyebrowRef = useRef<HTMLSpanElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
+  const accentLineRef = useRef<HTMLSpanElement>(null);
 
   const busyRef = useRef(false);
   const coverDoneRef = useRef(false);
@@ -113,9 +118,12 @@ export function PageTransitionProvider({
     clearFailsafe();
 
     const overlay = overlayRef.current;
-    const content = contentRef.current;
+    const blinds = blindsRef.current.filter(Boolean) as HTMLDivElement[];
+    const eyebrow = eyebrowRef.current;
+    const label = labelRef.current;
+    const accentLine = accentLineRef.current;
 
-    if (!overlay) {
+    if (!overlay || blinds.length === 0) {
       busyRef.current = false;
       coverDoneRef.current = false;
       pageReadyRef.current = false;
@@ -125,14 +133,15 @@ export function PageTransitionProvider({
       return;
     }
 
-    // Align scroll invisibly while screen is fully covered
+    // Align scroll invisibly while blinds fully cover the viewport
     alignScrollUnderVeil(pendingHrefRef.current);
 
-    gsap.killTweensOf([overlay, content].filter(Boolean));
+    gsap.killTweensOf([overlay, ...blinds, eyebrow, label, accentLine].filter(Boolean));
+    gsap.set(blinds, { transformOrigin: "top center" });
 
     const tl = gsap.timeline({
       onComplete: () => {
-        gsap.set(overlay, { display: "none", opacity: 0 });
+        gsap.set(overlay, { display: "none" });
         busyRef.current = false;
         coverDoneRef.current = false;
         pageReadyRef.current = false;
@@ -142,11 +151,11 @@ export function PageTransitionProvider({
       },
     });
 
-    if (content) {
+    if (eyebrow) {
       tl.to(
-        content,
+        eyebrow,
         {
-          y: -8,
+          yPercent: -120,
           opacity: 0,
           duration: 0.2,
           ease: "power2.in",
@@ -155,14 +164,42 @@ export function PageTransitionProvider({
       );
     }
 
+    if (label) {
+      tl.to(
+        label,
+        {
+          yPercent: -115,
+          opacity: 0,
+          duration: 0.24,
+          ease: "power3.in",
+        },
+        0.02
+      );
+    }
+
+    if (accentLine) {
+      tl.to(
+        accentLine,
+        {
+          scaleX: 0,
+          opacity: 0,
+          duration: 0.2,
+          ease: "power2.in",
+        },
+        0
+      );
+    }
+
+    // Reverse wave peel-open revealing the new page
     tl.to(
-      overlay,
+      blinds,
       {
-        opacity: 0,
-        duration: 0.34,
-        ease: "power2.out",
+        scaleY: 0,
+        duration: 0.46,
+        ease: "power4.inOut",
+        stagger: { each: 0.042, from: "end" },
       },
-      0.06
+      0.1
     );
   }, [alignScrollUnderVeil, clearFailsafe]);
 
@@ -200,7 +237,7 @@ export function PageTransitionProvider({
   }, [pathname, tryReveal]);
 
   const navigateWithTransition = useCallback(
-    (href: string, label?: string) => {
+    (href: string, labelText?: string) => {
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -212,7 +249,10 @@ export function PageTransitionProvider({
         return;
       }
 
-      if (reduced || !overlayRef.current) {
+      const overlay = overlayRef.current;
+      const blinds = blindsRef.current.filter(Boolean) as HTMLDivElement[];
+
+      if (reduced || !overlay || blinds.length === 0) {
         router.push(href);
         return;
       }
@@ -226,19 +266,31 @@ export function PageTransitionProvider({
       pendingPathRef.current = targetClean;
       setIsTransitioning(true);
 
-      const overlay = overlayRef.current;
-      const content = contentRef.current;
+      const eyebrow = eyebrowRef.current;
+      const label = labelRef.current;
+      const accentLine = accentLineRef.current;
 
-      gsap.killTweensOf([overlay, content].filter(Boolean));
+      gsap.killTweensOf([overlay, ...blinds, eyebrow, label, accentLine].filter(Boolean));
 
-      if (labelRef.current) {
-        labelRef.current.textContent = label || "OPENING FOLDER";
+      if (label) {
+        label.textContent = labelText || "OPENING";
+      }
+      if (eyebrow) {
+        eyebrow.textContent =
+          targetClean === "/works/projects"
+            ? "FOLDER 01 / ARCHIVE"
+            : targetClean === "/works/photography"
+              ? "FOLDER 02 / GALLERY"
+              : targetClean.startsWith("/works/films")
+                ? "FOLDER 03 / CINEMA"
+                : "NAVIGATING";
       }
 
-      gsap.set(overlay, { display: "flex", opacity: 0 });
-      if (content) {
-        gsap.set(content, { y: 10, opacity: 0 });
-      }
+      gsap.set(overlay, { display: "block" });
+      gsap.set(blinds, { scaleY: 0, transformOrigin: "bottom center" });
+      if (eyebrow) gsap.set(eyebrow, { yPercent: 120, opacity: 0 });
+      if (label) gsap.set(label, { yPercent: 115, opacity: 0 });
+      if (accentLine) gsap.set(accentLine, { scaleX: 0, opacity: 1 });
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -256,26 +308,53 @@ export function PageTransitionProvider({
         },
       });
 
+      // Staggered architectural shutter blinds wave shut
       tl.to(
-        overlay,
+        blinds,
         {
-          opacity: 1,
-          duration: 0.28,
-          ease: "power2.inOut",
+          scaleY: 1,
+          duration: 0.42,
+          ease: "power4.inOut",
+          stagger: { each: 0.04, from: "start" },
         },
         0
       );
 
-      if (content) {
+      if (eyebrow) {
         tl.to(
-          content,
+          eyebrow,
           {
-            y: 0,
+            yPercent: 0,
             opacity: 1,
-            duration: 0.24,
-            ease: "power2.out",
+            duration: 0.28,
+            ease: "power3.out",
           },
-          0.08
+          0.2
+        );
+      }
+
+      if (label) {
+        tl.to(
+          label,
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.34,
+            ease: "power3.out",
+          },
+          0.22
+        );
+      }
+
+      if (accentLine) {
+        tl.to(
+          accentLine,
+          {
+            scaleX: 1,
+            duration: 0.32,
+            ease: "power3.out",
+          },
+          0.28
         );
       }
     },
@@ -302,29 +381,55 @@ export function PageTransitionProvider({
     >
       {children}
 
-      {/* Clean Seamless Dissolve Overlay */}
+      {/* Kinetic Shutter Blinds Overlay */}
       <div
         ref={overlayRef}
         aria-hidden="true"
-        style={{ display: "none", opacity: 0 }}
-        className="fixed inset-0 z-[95] bg-canvas text-ink flex-col items-center justify-center pointer-events-none select-none"
+        style={{ display: "none" }}
+        className="fixed inset-0 z-[95] pointer-events-none select-none overflow-hidden"
       >
+        {/* 6 Vertical Architectural Louvers */}
+        <div className="absolute inset-0 grid grid-cols-6">
+          {Array.from({ length: BLIND_COUNT }).map((_, idx) => (
+            <div
+              key={idx}
+              ref={(el) => {
+                blindsRef.current[idx] = el;
+              }}
+              className="relative h-full w-full bg-[#0d0d11] dark:bg-[#09090c] border-r border-white/[0.06] last:border-r-0 will-change-transform"
+            >
+              {/* Subtle vermilion leading hairline on each shutter blade */}
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-accent/70" />
+            </div>
+          ))}
+        </div>
+
+        {/* Centered Oversized Exhibition Typography */}
         <div
           ref={contentRef}
-          className="flex flex-col items-center justify-center gap-2.5 px-6 text-center"
+          className="relative z-10 h-full w-full flex flex-col items-center justify-center gap-3 px-6 text-center"
         >
-          <span className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted">
-            LOADING
-          </span>
+          <div className="overflow-hidden">
+            <span
+              ref={eyebrowRef}
+              className="block font-mono text-[10px] sm:text-xs uppercase tracking-[0.32em] text-white/55 will-change-transform"
+            >
+              FOLDER 01 / ARCHIVE
+            </span>
+          </div>
+
+          <div className="overflow-hidden py-1">
+            <span
+              ref={labelRef}
+              className="block font-display font-extrabold text-[clamp(2rem,8vw,5.25rem)] leading-[0.96] tracking-[-0.03em] uppercase text-[#f3f0e8] will-change-transform"
+            >
+              PROJECTS
+            </span>
+          </div>
+
           <span
-            ref={labelRef}
-            className="font-display font-bold text-2xl sm:text-4xl tracking-tight uppercase text-ink"
-          >
-            PROJECTS
-          </span>
-          <span
-            aria-hidden="true"
-            className="mt-1 h-[2px] w-12 rounded-full bg-orange/85"
+            ref={accentLineRef}
+            className="block h-[2.5px] w-20 sm:w-28 rounded-full bg-accent origin-center will-change-transform"
           />
         </div>
       </div>
