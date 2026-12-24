@@ -174,10 +174,17 @@ export function ProjectsFolderView({
                   onMouseEnter={() => prefetchRoute(detailHref)}
                   className="group flex flex-col border border-ink/15 hover:border-accent/60 bg-paper rounded-xl overflow-hidden transition-colors duration-300"
                 >
-                  {/* 16:9 Card Thumbnail -> opens dedicated project detail page */}
+                  {/* 16:9 Card Thumbnail -> morphs into dedicated project detail page */}
                   <button
                     type="button"
-                    onClick={() => navigateWithTransition(detailHref, project.title)}
+                    onClick={(e) => {
+                      const cardEl = e.currentTarget.closest("article");
+                      navigateWithTransition(
+                        detailHref,
+                        project.title,
+                        (cardEl || e.currentTarget).getBoundingClientRect()
+                      );
+                    }}
                     onFocus={() => prefetchRoute(detailHref)}
                     aria-label={`Open ${project.title}`}
                     className="relative aspect-video w-full bg-ink overflow-hidden border-b border-ink/15 text-left"
@@ -527,10 +534,17 @@ export function ShortFilmsFolderView({
                   onMouseEnter={() => prefetchRoute(detailHref)}
                   className="group flex flex-col border border-ink/15 hover:border-accent/60 bg-paper rounded-xl overflow-hidden transition-colors duration-300"
                 >
-                  {/* 16:9 Card Thumbnail -> opens dedicated film detail page */}
+                  {/* 16:9 Card Thumbnail -> morphs into dedicated film detail page */}
                   <button
                     type="button"
-                    onClick={() => navigateWithTransition(detailHref, film.title)}
+                    onClick={(e) => {
+                      const cardEl = e.currentTarget.closest("article");
+                      navigateWithTransition(
+                        detailHref,
+                        film.title,
+                        (cardEl || e.currentTarget).getBoundingClientRect()
+                      );
+                    }}
                     onFocus={() => prefetchRoute(detailHref)}
                     aria-label={`Open ${film.title}`}
                     className="relative aspect-video w-full bg-ink overflow-hidden border-b border-ink/15 text-left"

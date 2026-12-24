@@ -78,7 +78,7 @@ function InteractiveArchiveFolder({
   icon: React.ReactNode;
   accentColor: string;
   reducedMotion: boolean;
-  onOpen: (href: string, label: string) => void;
+  onOpen: (href: string, label: string, rect?: DOMRect) => void;
   onPrefetch: (href: string) => void;
 }) {
   const displaySheets = sheets.slice(0, 3);
@@ -86,7 +86,7 @@ function InteractiveArchiveFolder({
   return (
     <motion.button
       type="button"
-      onClick={() => onOpen(href, label)}
+      onClick={(e) => onOpen(href, label, e.currentTarget.getBoundingClientRect())}
       onMouseEnter={() => onPrefetch(href)}
       onFocus={() => onPrefetch(href)}
       whileHover={reducedMotion ? undefined : { y: -6 }}

@@ -11,8 +11,19 @@ import React, {
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 
+export interface MorphOriginRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 interface PageTransitionContextValue {
-  navigateWithTransition: (href: string, label?: string) => void;
+  navigateWithTransition: (
+    href: string,
+    label?: string,
+    originRect?: MorphOriginRect | null
+  ) => void;
   prefetchRoute: (href: string) => void;
   signalPageReady: () => void;
   isTransitioning: boolean;
@@ -36,14 +47,13 @@ const PREFETCH_ROUTES = [
   "/works/films",
 ];
 
-const BLIND_COUNT = 6;
-
 /**
- * Kinetic Shutter Blinds GSAP Page Transition Provider mounted in RootLayout.
+ * PowerPoint-style Morph Page Transition Provider mounted in RootLayout.
+ * - Captures the exact bounding rect of the clicked folder/card (`originRect`)
+ * - Spawns a matching surface at that exact box and morphs it smoothly into the full viewport (expo.inOut)
+ * - Simultaneously morphs & scales the title from card scale into editorial exhibition scale
+ * - Swaps the Next.js route & aligns scroll invisibly once fullscreen, then dissolves seamlessly into the new page
  * - Never wraps {children} in a transformed div (preserves fixed Navbar, Dock, cursor, Lenis & ScrollTrigger)
- * - 6 vertical architectural shutter blinds sweep shut in a staggered wave (GPU scaleY)
- * - Oversized exhibition title rises from a clip mask with a vermilion accent bar
- * - Route swap & scroll alignment happen invisibly while sealed, then blinds peel open in reverse wave
  */
 export function PageTransitionProvider({
   children,
@@ -54,7 +64,8 @@ export function PageTransitionProvider({
   const pathname = usePathname();
 
   const overlayRef = useRef<HTMLDivElement>(null);
-  const blindsRef = useRef<Array<HTMLDivElement | null>>([]);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const eyebrowRef = useRef<HTMLSpanElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
@@ -118,12 +129,11 @@ export function PageTransitionProvider({
     clearFailsafe();
 
     const overlay = overlayRef.current;
-    const blinds = blindsRef.current.filter(Boolean) as HTMLDivElement[];
-    const eyebrow = eyebrowRef.current;
-    const label = labelRef.current;
-    const accentLine = accentLineRef.current;
+    const backdrop = backdropRef.current;
+    const card = cardRef.current;
+    const content = contentRef.current;
 
-    if (!overlay || blinds.length === 0) {
+    if (!overlay || !card) {
       busyRef.current = false;
       coverDoneRef.current = false;
       pageReadyRef.current = false;
@@ -133,11 +143,10 @@ export function PageTransitionProvider({
       return;
     }
 
-    // Align scroll invisibly while blinds fully cover the viewport
+    // Align scroll invisibly while the morphed surface covers the screen
     alignScrollUnderVeil(pendingHrefRef.current);
 
-    gsap.killTweensOf([overlay, ...blinds, eyebrow, label, accentLine].filter(Boolean));
-    gsap.set(blinds, { transformOrigin: "top center" });
+    gsap.killTweensOf([overlay, backdrop, card, content].filter(Boolean));
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -151,55 +160,42 @@ export function PageTransitionProvider({
       },
     });
 
-    if (eyebrow) {
+    if (content) {
       tl.to(
-        eyebrow,
+        content,
         {
-          yPercent: -120,
-          opacity: 0,
-          duration: 0.2,
-          ease: "power2.in",
-        },
-        0
-      );
-    }
-
-    if (label) {
-      tl.to(
-        label,
-        {
-          yPercent: -115,
+          y: -22,
+          scale: 1.03,
           opacity: 0,
           duration: 0.24,
-          ease: "power3.in",
-        },
-        0.02
-      );
-    }
-
-    if (accentLine) {
-      tl.to(
-        accentLine,
-        {
-          scaleX: 0,
-          opacity: 0,
-          duration: 0.2,
           ease: "power2.in",
         },
         0
       );
     }
 
-    // Reverse wave peel-open revealing the new page
+    if (backdrop) {
+      tl.to(
+        backdrop,
+        {
+          opacity: 0,
+          duration: 0.25,
+          ease: "power2.out",
+        },
+        0.04
+      );
+    }
+
+    // Smooth PPT Morph fade-through into the newly mounted page
     tl.to(
-      blinds,
+      card,
       {
-        scaleY: 0,
-        duration: 0.46,
-        ease: "power4.inOut",
-        stagger: { each: 0.042, from: "end" },
+        opacity: 0,
+        scale: 1.02,
+        duration: 0.36,
+        ease: "power2.out",
       },
-      0.1
+      0.08
     );
   }, [alignScrollUnderVeil, clearFailsafe]);
 
@@ -237,7 +233,7 @@ export function PageTransitionProvider({
   }, [pathname, tryReveal]);
 
   const navigateWithTransition = useCallback(
-    (href: string, labelText?: string) => {
+    (href: string, labelText?: string, originRect?: MorphOriginRect | null) => {
       const reduced =
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -250,9 +246,14 @@ export function PageTransitionProvider({
       }
 
       const overlay = overlayRef.current;
-      const blinds = blindsRef.current.filter(Boolean) as HTMLDivElement[];
+      const backdrop = backdropRef.current;
+      const card = cardRef.current;
+      const content = contentRef.current;
+      const eyebrow = eyebrowRef.current;
+      const label = labelRef.current;
+      const accentLine = accentLineRef.current;
 
-      if (reduced || !overlay || blinds.length === 0) {
+      if (reduced || !overlay || !card) {
         router.push(href);
         return;
       }
@@ -266,11 +267,11 @@ export function PageTransitionProvider({
       pendingPathRef.current = targetClean;
       setIsTransitioning(true);
 
-      const eyebrow = eyebrowRef.current;
-      const label = labelRef.current;
-      const accentLine = accentLineRef.current;
-
-      gsap.killTweensOf([overlay, ...blinds, eyebrow, label, accentLine].filter(Boolean));
+      gsap.killTweensOf(
+        [overlay, backdrop, card, content, eyebrow, label, accentLine].filter(
+          Boolean
+        )
+      );
 
       if (label) {
         label.textContent = labelText || "OPENING";
@@ -278,19 +279,61 @@ export function PageTransitionProvider({
       if (eyebrow) {
         eyebrow.textContent =
           targetClean === "/works/projects"
-            ? "FOLDER 01 / ARCHIVE"
+            ? "FOLDER 01 / PROJECTS"
             : targetClean === "/works/photography"
-              ? "FOLDER 02 / GALLERY"
+              ? "FOLDER 02 / PHOTOGRAPHY"
               : targetClean.startsWith("/works/films")
-                ? "FOLDER 03 / CINEMA"
-                : "NAVIGATING";
+                ? "FOLDER 03 / SHORT FILMS"
+                : "MORPHING VIEW";
       }
 
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Start from the exact clicked card rect (or a centered floating card if no rect provided)
+      const hasOrigin =
+        originRect &&
+        originRect.width > 20 &&
+        originRect.height > 20;
+
+      const startRect = hasOrigin
+        ? {
+            left: originRect.left,
+            top: originRect.top,
+            width: originRect.width,
+            height: originRect.height,
+          }
+        : {
+            left: vw * 0.18,
+            top: vh * 0.28,
+            width: vw * 0.64,
+            height: vh * 0.44,
+          };
+
       gsap.set(overlay, { display: "block" });
-      gsap.set(blinds, { scaleY: 0, transformOrigin: "bottom center" });
-      if (eyebrow) gsap.set(eyebrow, { yPercent: 120, opacity: 0 });
-      if (label) gsap.set(label, { yPercent: 115, opacity: 0 });
-      if (accentLine) gsap.set(accentLine, { scaleX: 0, opacity: 1 });
+      if (backdrop) {
+        gsap.set(backdrop, { opacity: 0 });
+      }
+      gsap.set(card, {
+        left: startRect.left,
+        top: startRect.top,
+        width: startRect.width,
+        height: startRect.height,
+        borderRadius: hasOrigin ? 20 : 28,
+        opacity: hasOrigin ? 0.92 : 0,
+        scale: hasOrigin ? 1 : 0.92,
+      });
+
+      if (content) {
+        gsap.set(content, {
+          opacity: 0,
+          y: 20,
+          scale: 0.84,
+        });
+      }
+      if (accentLine) {
+        gsap.set(accentLine, { scaleX: 0 });
+      }
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -308,41 +351,46 @@ export function PageTransitionProvider({
         },
       });
 
-      // Staggered architectural shutter blinds wave shut
+      if (backdrop) {
+        tl.to(
+          backdrop,
+          {
+            opacity: 0.6,
+            duration: 0.36,
+            ease: "power2.out",
+          },
+          0
+        );
+      }
+
+      // PowerPoint Morph expansion from clicked card bounds -> full viewport
       tl.to(
-        blinds,
+        card,
         {
-          scaleY: 1,
-          duration: 0.42,
-          ease: "power4.inOut",
-          stagger: { each: 0.04, from: "start" },
+          left: 0,
+          top: 0,
+          width: vw,
+          height: vh,
+          borderRadius: 0,
+          opacity: 1,
+          scale: 1,
+          duration: 0.54,
+          ease: "expo.inOut",
         },
         0
       );
 
-      if (eyebrow) {
+      if (content) {
         tl.to(
-          eyebrow,
+          content,
           {
-            yPercent: 0,
             opacity: 1,
-            duration: 0.28,
+            y: 0,
+            scale: 1,
+            duration: 0.42,
             ease: "power3.out",
           },
-          0.2
-        );
-      }
-
-      if (label) {
-        tl.to(
-          label,
-          {
-            yPercent: 0,
-            opacity: 1,
-            duration: 0.34,
-            ease: "power3.out",
-          },
-          0.22
+          0.14
         );
       }
 
@@ -351,10 +399,10 @@ export function PageTransitionProvider({
           accentLine,
           {
             scaleX: 1,
-            duration: 0.32,
+            duration: 0.36,
             ease: "power3.out",
           },
-          0.28
+          0.22
         );
       }
     },
@@ -381,56 +429,51 @@ export function PageTransitionProvider({
     >
       {children}
 
-      {/* Kinetic Shutter Blinds Overlay */}
+      {/* PowerPoint-style Morph Transition Layer */}
       <div
         ref={overlayRef}
         aria-hidden="true"
         style={{ display: "none" }}
         className="fixed inset-0 z-[95] pointer-events-none select-none overflow-hidden"
       >
-        {/* 6 Vertical Architectural Louvers */}
-        <div className="absolute inset-0 grid grid-cols-6">
-          {Array.from({ length: BLIND_COUNT }).map((_, idx) => (
-            <div
-              key={idx}
-              ref={(el) => {
-                blindsRef.current[idx] = el;
-              }}
-              className="relative h-full w-full bg-[#0d0d11] dark:bg-[#09090c] border-r border-white/[0.06] last:border-r-0 will-change-transform"
-            >
-              {/* Subtle vermilion leading hairline on each shutter blade */}
-              <span className="absolute inset-x-0 top-0 h-[2px] bg-accent/70" />
-            </div>
-          ))}
-        </div>
-
-        {/* Centered Oversized Exhibition Typography */}
+        {/* Soft ambient backdrop dimming behind the morphing card */}
         <div
-          ref={contentRef}
-          className="relative z-10 h-full w-full flex flex-col items-center justify-center gap-3 px-6 text-center"
+          ref={backdropRef}
+          className="absolute inset-0 bg-black/75 backdrop-blur-sm will-change-opacity"
+        />
+
+        {/* The Morphing Card Surface */}
+        <div
+          ref={cardRef}
+          className="fixed overflow-hidden bg-canvas border border-ink/20 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.65)] flex items-center justify-center will-change-[left,top,width,height,transform,opacity,border-radius]"
         >
-          <div className="overflow-hidden">
+          {/* Subtle architectural top accent bar */}
+          <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-80" />
+
+          {/* Morphing Editorial Title */}
+          <div
+            ref={contentRef}
+            className="relative z-10 flex flex-col items-center justify-center gap-3 px-6 text-center will-change-transform"
+          >
             <span
               ref={eyebrowRef}
-              className="block font-mono text-[10px] sm:text-xs uppercase tracking-[0.32em] text-white/55 will-change-transform"
+              className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.28em] text-muted"
             >
-              FOLDER 01 / ARCHIVE
+              FOLDER 01 / PROJECTS
             </span>
-          </div>
 
-          <div className="overflow-hidden py-1">
             <span
               ref={labelRef}
-              className="block font-display font-extrabold text-[clamp(2rem,8vw,5.25rem)] leading-[0.96] tracking-[-0.03em] uppercase text-[#f3f0e8] will-change-transform"
+              className="font-display font-extrabold text-[clamp(1.85rem,7vw,4.75rem)] leading-[0.98] tracking-[-0.03em] uppercase text-ink"
             >
               PROJECTS
             </span>
-          </div>
 
-          <span
-            ref={accentLineRef}
-            className="block h-[2.5px] w-20 sm:w-28 rounded-full bg-accent origin-center will-change-transform"
-          />
+            <span
+              ref={accentLineRef}
+              className="block h-[2.5px] w-16 sm:w-24 rounded-full bg-accent origin-center will-change-transform"
+            />
+          </div>
         </div>
       </div>
     </PageTransitionContext.Provider>
