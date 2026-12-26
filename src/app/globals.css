@@ -282,16 +282,16 @@ body {
 }
 
 .section-pad {
-  padding-block: 3.5rem;
+  padding-block: 2.75rem;
 }
 @media (min-width: 640px) {
   .section-pad {
-    padding-block: 5rem;
+    padding-block: 3.75rem;
   }
 }
 @media (min-width: 1024px) {
   .section-pad {
-    padding-block: 7.5rem;
+    padding-block: 5rem;
   }
 }
 

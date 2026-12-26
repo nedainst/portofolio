@@ -10,6 +10,7 @@ import { useWelcomeIntroState } from "./layout/WelcomeIntro";
 import { usePageTransition } from "./layout/PageTransition";
 import { HeroSection } from "./sections/HeroSection";
 import { ScrollVelocity } from "./ScrollVelocity";
+import { SectionBridge } from "./ui/SectionBridge";
 import { AboutSection } from "./sections/AboutSection";
 import { ProjectsSection } from "./sections/ProjectsSection";
 import { GithubSection } from "./sections/GithubSection";
@@ -165,6 +166,10 @@ export function PortfolioShell({
             copy={sectionCopy.about}
             showReadMoreLink={false}
           />
+          <SectionBridge
+            variant="stack-ribbon"
+            items={programmingLanguages.map((l) => l.name)}
+          />
           <ProjectsSection
             projects={projects}
             languages={programmingLanguages}
@@ -175,6 +180,13 @@ export function PortfolioShell({
             photographyCopy={sectionCopy.photography}
             filmsCopy={sectionCopy.films}
           />
+          {sectionCopy.github.enabled && (
+            <SectionBridge
+              variant="telemetry"
+              metaLeft="SELECTED WORKS -> OPEN SOURCE"
+              metaRight={`${projects.length} WORKS · ${photographyImages.length} PHOTOS`}
+            />
+          )}
           <GithubSection
             enabled={sectionCopy.github.enabled}
             doodlesVisible={doodlesVisible}
@@ -184,12 +196,20 @@ export function PortfolioShell({
             enabled={sectionCopy.steam.enabled}
             copy={sectionCopy.steam}
           />
+          {hasExperience && (
+            <SectionBridge
+              variant="kinetic-split"
+              metaLeft="GAMING & AFTER HOURS"
+              metaRight="BACKGROUND & JOURNEY"
+            />
+          )}
           <ExperienceSection
             experiences={experiences}
             education={education}
             doodlesVisible={doodlesVisible}
             copy={sectionCopy.experience}
           />
+          {sectionCopy.music.enabled && <SectionBridge variant="waveform" />}
           <MusicSection
             enabled={sectionCopy.music.enabled}
             doodlesVisible={doodlesVisible}
@@ -220,6 +240,7 @@ export function PortfolioShell({
             copy={sectionCopy.archive}
             showArchiveLink={false}
           />
+          <SectionBridge variant="feedback-cue" />
           <ContactSection
             email={siteSettings.email}
             socialLinks={socialLinks}
