@@ -92,7 +92,12 @@ async function fetchSteamJson<T>(url: string, revalidate: number): Promise<T | n
 }
 
 function buildHeaderUrl(appid: number): string {
-  return `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`;
+  return `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+}
+
+function buildIconUrl(appid: number, hash?: string): string | null {
+  if (!hash) return null;
+  return `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${hash}.jpg`;
 }
 
 export async function GET(req: Request) {
@@ -224,6 +229,7 @@ export async function GET(req: Request) {
     appid: g.appid,
     name: g.name,
     headerUrl: buildHeaderUrl(g.appid),
+    iconUrl: buildIconUrl(g.appid, g.img_icon_url),
     storeUrl: `https://store.steampowered.com/app/${g.appid}`,
     hours2Weeks: Number(((g.playtime_2weeks || 0) / 60).toFixed(1)),
     hoursForever: Number(((g.playtime_forever || 0) / 60).toFixed(1)),
@@ -239,6 +245,7 @@ export async function GET(req: Request) {
       appid: g.appid,
       name: g.name,
       headerUrl: buildHeaderUrl(g.appid),
+      iconUrl: buildIconUrl(g.appid, g.img_icon_url),
       storeUrl: `https://store.steampowered.com/app/${g.appid}`,
       hoursForever: Number(((g.playtime_forever || 0) / 60).toFixed(1)),
     }));

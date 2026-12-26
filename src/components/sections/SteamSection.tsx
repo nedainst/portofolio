@@ -48,6 +48,7 @@ interface SteamPayload {
     appid: number;
     name: string;
     headerUrl: string;
+    iconUrl?: string | null;
     storeUrl: string;
     hours2Weeks: number;
     hoursForever: number;
@@ -56,9 +57,69 @@ interface SteamPayload {
     appid: number;
     name: string;
     headerUrl: string;
+    iconUrl?: string | null;
     storeUrl: string;
     hoursForever: number;
   }>;
+}
+
+function SteamGameThumb({
+  appid,
+  name,
+  headerUrl,
+  iconUrl,
+  className,
+}: {
+  appid: number;
+  name: string;
+  headerUrl?: string | null;
+  iconUrl?: string | null;
+  className?: string;
+}) {
+  const candidates = useMemo(() => {
+    const urls = [
+      headerUrl,
+      `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`,
+      `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/capsule_231x87.jpg`,
+      `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/capsule_231x87.jpg`,
+    ].filter((u): u is string => Boolean(u));
+    return Array.from(new Set(urls));
+  }, [appid, headerUrl]);
+
+  const [idx, setIdx] = useState(0);
+  const exhausted = idx >= candidates.length;
+
+  if (exhausted) {
+    return (
+      <div className="w-full h-full flex items-center justify-center gap-2.5 bg-gradient-to-br from-[#1b2838] via-[#171a21] to-[#2a475e] px-3 text-center">
+        {iconUrl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={iconUrl}
+            alt={name}
+            loading="lazy"
+            className="w-10 h-10 rounded-[4px] object-cover border border-white/15 shrink-0"
+          />
+        ) : (
+          <Gamepad2 className="w-6 h-6 text-[#66c0f4]/80 shrink-0" />
+        )}
+        <span className="font-mono text-[11px] text-[#c7d5e0] line-clamp-2 leading-snug">
+          {name}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={candidates[idx]}
+      alt={name}
+      loading="lazy"
+      onError={() => setIdx((prev) => prev + 1)}
+      className={className}
+    />
+  );
 }
 
 function SteamLogo({ className }: { className?: string }) {
@@ -545,11 +606,11 @@ export function SteamSection({
                         className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col"
                       >
                         <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={game.headerUrl}
-                            alt={game.name}
-                            loading="lazy"
+                          <SteamGameThumb
+                            appid={game.appid}
+                            name={game.name}
+                            headerUrl={game.headerUrl}
+                            iconUrl={game.iconUrl}
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                           />
                         </div>
@@ -654,11 +715,11 @@ export function SteamSection({
                           className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col"
                         >
                           <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={game.headerUrl}
-                              alt={game.name}
-                              loading="lazy"
+                            <SteamGameThumb
+                              appid={game.appid}
+                              name={game.name}
+                              headerUrl={game.headerUrl}
+                              iconUrl={game.iconUrl}
                               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                             />
                           </div>
