@@ -16,10 +16,6 @@ import { GithubSection } from "./sections/GithubSection";
 import { SteamSection } from "./sections/SteamSection";
 import { ExperienceSection } from "./sections/ExperienceSection";
 import { MusicSection } from "./sections/MusicSection";
-import {
-  HorizontalShowcaseTrack,
-  type HorizontalPanelItem,
-} from "./layout/HorizontalShowcaseTrack";
 import { LandscapeParallaxSection } from "./parallax/LandscapeParallaxSection";
 import { WaifuParallaxSection } from "./parallax/WaifuParallaxSection";
 import { PhotoCarouselSection } from "./sections/PhotoCarouselSection";
@@ -179,73 +175,25 @@ export function PortfolioShell({
             photographyCopy={sectionCopy.photography}
             filmsCopy={sectionCopy.films}
           />
-          <HorizontalShowcaseTrack
-            panels={[
-              ...(sectionCopy.github.enabled
-                ? [
-                    {
-                      id: "github",
-                      label: sectionCopy.nav.github || "GitHub",
-                      node: (
-                        <GithubSection
-                          enabled={sectionCopy.github.enabled}
-                          doodlesVisible={doodlesVisible}
-                          copy={sectionCopy.github}
-                          inHorizontalTrack
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-              ...(sectionCopy.steam.enabled
-                ? [
-                    {
-                      id: "steam",
-                      label: sectionCopy.nav.steam || "Steam",
-                      node: (
-                        <SteamSection
-                          enabled={sectionCopy.steam.enabled}
-                          copy={sectionCopy.steam}
-                          inHorizontalTrack
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-              ...(hasExperience
-                ? [
-                    {
-                      id: "experience",
-                      label: sectionCopy.nav.experience || "Experience",
-                      node: (
-                        <ExperienceSection
-                          experiences={experiences}
-                          education={education}
-                          doodlesVisible={doodlesVisible}
-                          copy={sectionCopy.experience}
-                          inHorizontalTrack
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-              ...(sectionCopy.music.enabled
-                ? [
-                    {
-                      id: "music",
-                      label: sectionCopy.nav.music || "Music",
-                      node: (
-                        <MusicSection
-                          enabled={sectionCopy.music.enabled}
-                          doodlesVisible={doodlesVisible}
-                          copy={sectionCopy.music}
-                          inHorizontalTrack
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-            ] satisfies HorizontalPanelItem[]}
+          <GithubSection
+            enabled={sectionCopy.github.enabled}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.github}
+          />
+          <SteamSection
+            enabled={sectionCopy.steam.enabled}
+            copy={sectionCopy.steam}
+          />
+          <ExperienceSection
+            experiences={experiences}
+            education={education}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.experience}
+          />
+          <MusicSection
+            enabled={sectionCopy.music.enabled}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.music}
           />
           <LandscapeParallaxSection
             enabled={sectionCopy.landscape.enabled}
