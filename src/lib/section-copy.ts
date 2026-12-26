@@ -43,6 +43,8 @@ export interface SectionCopyConfig {
     passAnnotation: string;
     lanyardHint: string;
     scrollLabel: string;
+    scrollVelocityRow1?: string;
+    scrollVelocityRow2?: string;
   };
   about: {
     number: string;
@@ -256,6 +258,8 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     passAnnotation: "grab the pass",
     lanyardHint: "drag, throw, tap to flip",
     scrollLabel: "Scroll down",
+    scrollVelocityRow1: "",
+    scrollVelocityRow2: "WEB EXPERIENCES · VISUAL STORYTELLING · CREATIVE CODE",
   },
   about: {
     number: "01",

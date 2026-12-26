@@ -9,6 +9,7 @@ import { Navbar } from "./layout/Navbar";
 import { useWelcomeIntroState } from "./layout/WelcomeIntro";
 import { usePageTransition } from "./layout/PageTransition";
 import { HeroSection } from "./sections/HeroSection";
+import { ScrollVelocity } from "./ScrollVelocity";
 import { AboutSection } from "./sections/AboutSection";
 import { ProjectsSection } from "./sections/ProjectsSection";
 import { GithubSection } from "./sections/GithubSection";
@@ -142,6 +143,15 @@ export function PortfolioShell({
             darkAccent={themeSettings.darkAccent}
             copy={sectionCopy.hero}
             aboutCopy={sectionCopy.about}
+          />
+          <ScrollVelocity
+            texts={[
+              sectionCopy.hero.scrollVelocityRow1?.trim() ||
+                `${siteSettings.ownerName} · ${siteSettings.mainRole} · PORTFOLIO`,
+              sectionCopy.hero.scrollVelocityRow2?.trim() ||
+                "WEB EXPERIENCES · VISUAL STORYTELLING · CREATIVE CODE",
+            ]}
+            velocity={68}
           />
           <AboutSection
             about={aboutContent}

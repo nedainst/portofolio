@@ -178,6 +178,8 @@ const SECTION_GROUPS: Array<{
       { field: "passAnnotation", label: "Doodle Arrow Annotation" },
       { field: "lanyardHint", label: "3D Lanyard Interaction Hint" },
       { field: "scrollLabel", label: "Bottom Scroll Action Label" },
+      { field: "scrollVelocityRow1", label: "Scroll Velocity Baris 1 (antara Hero & About)" },
+      { field: "scrollVelocityRow2", label: "Scroll Velocity Baris 2 (antara Hero & About)" },
     ],
   },
   {
