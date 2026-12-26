@@ -107,6 +107,18 @@ export interface SectionCopyConfig {
     annotation: string;
     tracks: MusicTrackItem[];
   };
+  github: {
+    enabled: boolean;
+    username: string;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    annotation: string;
+    showHeatmap: boolean;
+    showRepos: boolean;
+    showActivity: boolean;
+    maxRepos: number;
+  };
   archive: {
     enabled?: boolean;
     eyebrow: string;
@@ -287,6 +299,19 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     annotation: "put on headphones & press play",
     tracks: [],
   },
+  github: {
+    enabled: true,
+    username: "nedainst",
+    eyebrow: "OPEN SOURCE / GITHUB",
+    title: "Code in the Open.",
+    subtitle:
+      "Aktivitas coding, bahasa pemrograman utama, kontribusi tahunan, dan repository publik langsung dari GitHub.",
+    annotation: "commits, experiments & shipped repos",
+    showHeatmap: true,
+    showRepos: true,
+    showActivity: true,
+    maxRepos: 6,
+  },
   archive: {
     enabled: true,
     eyebrow: "ARCHIVE",
@@ -407,6 +432,10 @@ export function mergeSectionCopy(
       tracks: Array.isArray(parsed.music?.tracks)
         ? parsed.music.tracks
         : DEFAULT_SECTION_COPY.music.tracks,
+    },
+    github: {
+      ...DEFAULT_SECTION_COPY.github,
+      ...(parsed.github || {}),
     },
     archive: { ...DEFAULT_SECTION_COPY.archive, ...(parsed.archive || {}) },
     photography: {

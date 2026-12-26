@@ -11,6 +11,7 @@ import { usePageTransition } from "./layout/PageTransition";
 import { HeroSection } from "./sections/HeroSection";
 import { AboutSection } from "./sections/AboutSection";
 import { ProjectsSection } from "./sections/ProjectsSection";
+import { GithubSection } from "./sections/GithubSection";
 import { ExperienceSection } from "./sections/ExperienceSection";
 import { MusicSection } from "./sections/MusicSection";
 import { LandscapeParallaxSection } from "./parallax/LandscapeParallaxSection";
@@ -159,6 +160,11 @@ export function PortfolioShell({
             copy={sectionCopy.works}
             photographyCopy={sectionCopy.photography}
             filmsCopy={sectionCopy.films}
+          />
+          <GithubSection
+            enabled={sectionCopy.github.enabled}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.github}
           />
           <ExperienceSection
             experiences={experiences}

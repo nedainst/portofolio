@@ -227,6 +227,20 @@ const SECTION_GROUPS: Array<{
     ],
   },
   {
+    key: "github",
+    tabLabel: "GitHub Profile",
+    title: "GitHub Showcase (#github)",
+    description:
+      "Atur username GitHub, judul section, subtitle, dan catatan tulisan tangan untuk section pamer profil GitHub.",
+    fields: [
+      { field: "username", label: "GitHub Username" },
+      { field: "eyebrow", label: "Section Eyebrow" },
+      { field: "title", label: "Main Heading" },
+      { field: "subtitle", label: "Subtitle Description", multiline: true },
+      { field: "annotation", label: "Handwritten Note" },
+    ],
+  },
+  {
     key: "music",
     tabLabel: "Favorite Songs",
     title: "Favorite Songs & Vinyl Player (#music)",

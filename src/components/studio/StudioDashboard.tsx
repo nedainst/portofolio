@@ -81,6 +81,7 @@ type TabId =
   | "about"
   | "languages"
   | "projects"
+  | "github"
   | "photography"
   | "films"
   | "experience"
@@ -212,6 +213,15 @@ const SIDEBAR_GROUPS: Array<{
         saveMode: "instant",
         icon: FolderKanban,
         keywords: "proyek karya portfolio works web app",
+      },
+      {
+        id: "github",
+        label: "GitHub Profile",
+        description:
+          "Atur section GitHub Showcase (username, heatmap kontribusi 1 tahun, Language DNA, repositori unggulan, & aktivitas).",
+        saveMode: "draft",
+        icon: Globe,
+        keywords: "github profile repo commit heatmap open source code",
       },
       {
         id: "photography",
@@ -3590,6 +3600,115 @@ export function StudioDashboard({
               </div>
             </div>
           )}
+
+          {activeTab === "github" && (() => {
+            const gh = draft.siteSettings.sectionCopyConfig.github;
+            const patchGithub = (
+              patch: Partial<typeof gh>
+            ) => {
+              const nextCopy = {
+                ...draft.siteSettings.sectionCopyConfig,
+                github: { ...gh, ...patch },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+
+            return (
+              <div className="space-y-6">
+                <div className="sketch-box bg-paper p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display font-bold text-lg">
+                        GitHub Showcase Settings
+                      </h3>
+                      <p className="text-xs text-muted">
+                        Data profil, Language DNA, heatmap kontribusi, dan repositori diambil otomatis dari akun GitHub kamu. Klik <strong>Publish</strong> di kanan atas setelah mengubah.
+                      </p>
+                    </div>
+                    <Toggle
+                      label="Tampilkan Section GitHub"
+                      checked={gh.enabled}
+                      onChange={(v) => patchGithub({ enabled: v })}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field
+                      label="GitHub Username"
+                      value={gh.username}
+                      onChange={(v) => patchGithub({ username: v })}
+                    />
+                    <div>
+                      <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+                        Jumlah Featured Repos (1 - 9)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={9}
+                        value={gh.maxRepos}
+                        onChange={(e) =>
+                          patchGithub({
+                            maxRepos: Math.max(
+                              1,
+                              Math.min(9, Number(e.target.value) || 6)
+                            ),
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </div>
+                    <Field
+                      label="Section Eyebrow"
+                      value={gh.eyebrow}
+                      onChange={(v) => patchGithub({ eyebrow: v })}
+                    />
+                    <Field
+                      label="Main Heading"
+                      value={gh.title}
+                      onChange={(v) => patchGithub({ title: v })}
+                    />
+                    <Field
+                      label="Handwritten Annotation"
+                      value={gh.annotation}
+                      onChange={(v) => patchGithub({ annotation: v })}
+                    />
+                    <Field
+                      label="Subtitle Description"
+                      value={gh.subtitle}
+                      onChange={(v) => patchGithub({ subtitle: v })}
+                    />
+                  </div>
+
+                  <div className="pt-3 border-t border-ink/15 flex flex-wrap gap-6">
+                    <Toggle
+                      label="Tampilkan Contribution Heatmap"
+                      checked={gh.showHeatmap}
+                      onChange={(v) => patchGithub({ showHeatmap: v })}
+                    />
+                    <Toggle
+                      label="Tampilkan Featured Repositories"
+                      checked={gh.showRepos}
+                      onChange={(v) => patchGithub({ showRepos: v })}
+                    />
+                    <Toggle
+                      label="Tampilkan Recent Activity"
+                      checked={gh.showActivity}
+                      onChange={(v) => patchGithub({ showActivity: v })}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {activeTab === "music" && (
             <MusicStudioPanel
