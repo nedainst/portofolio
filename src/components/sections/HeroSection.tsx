@@ -11,7 +11,6 @@ import TechText from "../TechText";
 import TiltedCard from "../TiltedCard";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { type LanyardSettingsConfig } from "../3d/SceneLoader";
-import { SketchFrame } from "../ui/HandDrawnPrimitives";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { usePortfolioTheme } from "../layout/ThemeProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
@@ -71,7 +70,9 @@ export function HeroSection({
   aboutCopy,
 }: HeroSectionProps) {
   void lanyard;
-  const c = copy ?? DEFAULT_SECTION_COPY.hero;
+  void doodlesVisible;
+  void copy;
+
   const ac = aboutCopy ?? DEFAULT_SECTION_COPY.about;
   const containerRef = useRef<HTMLElement>(null);
   const {
@@ -116,24 +117,24 @@ export function HeroSection({
       if (staggers.length > 0) {
         gsap.fromTo(
           staggers,
-          { y: 26, opacity: 0 },
+          { y: 24, opacity: 0 },
           {
             y: 0,
             opacity: 1,
             duration: 0.78,
-            delay: 0.08,
-            stagger: 0.07,
+            delay: 0.06,
+            stagger: 0.065,
             ease: "power4.out",
             clearProps: "transform,opacity",
           }
         );
       }
 
-      const lanyardStage = root.querySelector(".hero-lanyard-stage");
-      if (lanyardStage) {
+      const portraitStage = root.querySelector(".hero-portrait-stage");
+      if (portraitStage) {
         gsap.fromTo(
-          lanyardStage,
-          { y: 30, opacity: 0 },
+          portraitStage,
+          { y: 28, opacity: 0 },
           {
             y: 0,
             opacity: 1,
@@ -144,52 +145,12 @@ export function HeroSection({
           }
         );
       }
-
-      ScrollTrigger.create({
-        trigger: root,
-        start: "top 60%",
-        end: "bottom 25%",
-        onEnterBack: () => {
-          if (!root.isConnected) return;
-          const liveStaggers = root.querySelectorAll(".hero-stagger");
-          if (liveStaggers.length > 0) {
-            gsap.fromTo(
-              liveStaggers,
-              { y: -14, opacity: 0.25 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.48,
-                stagger: 0.045,
-                ease: "power2.out",
-                overwrite: "auto",
-                clearProps: "transform,opacity",
-              }
-            );
-          }
-          const liveStage = root.querySelector(".hero-lanyard-stage");
-          if (liveStage) {
-            gsap.fromTo(
-              liveStage,
-              { scale: 0.97, opacity: 0.4 },
-              {
-                scale: 1,
-                opacity: 1,
-                duration: 0.55,
-                ease: "power2.out",
-                overwrite: "auto",
-                clearProps: "transform,opacity",
-              }
-            );
-          }
-        },
-      });
     }, root);
 
     return () => ctx.revert();
   }, [gsapEnabled, introRevealed]);
 
-  // Dedicated multi-layer Hero scroll parallax (isolated from entrance stagger & Lanyard drag physics)
+  // Subtle multi-layer Hero scroll parallax
   useEffect(() => {
     if (
       !containerRef.current ||
@@ -201,18 +162,13 @@ export function HeroSection({
     }
 
     const mult =
-      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.25 : 1;
+      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.2 : 1;
 
     const root = containerRef.current;
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
 
-    const bindHeroParallax = (
-      bgY: number,
-      copyY: number,
-      lanyardY: number,
-      railY: number
-    ) => {
+    const bindHeroParallax = (bgY: number, copyY: number, mediaY: number) => {
       if (!root.isConnected) return;
       const triggerConfig: ScrollTrigger.Vars = {
         trigger: root,
@@ -241,63 +197,42 @@ export function HeroSection({
         });
       }
 
-      const lanyardEl = root.querySelector(".hero-parallax-lanyard");
-      if (lanyardEl) {
-        gsap.to(lanyardEl, {
-          y: lanyardY * mult,
+      const mediaEl = root.querySelector(".hero-parallax-media");
+      if (mediaEl) {
+        gsap.to(mediaEl, {
+          y: mediaY * mult,
           ease: "none",
           scrollTrigger: triggerConfig,
         });
       }
-
-      const railEl = root.querySelector(".hero-parallax-rail");
-      if (railEl) {
-        gsap.to(railEl, {
-          y: railY * mult,
-          opacity: 0.2,
-          ease: "none",
-          scrollTrigger: {
-            trigger: root,
-            start: "top top",
-            end: "65% top",
-            scrub: 0.5,
-            invalidateOnRefresh: true,
-          },
-        });
-      }
     };
 
-    mm.add("(min-width: 1024px)", () => {
-      bindHeroParallax(88, -56, 48, -24);
-    });
-
-    mm.add("(min-width: 768px) and (max-width: 1023px)", () => {
-      bindHeroParallax(52, -32, 28, -16);
-    });
-
-    mm.add("(max-width: 767px)", () => {
-      bindHeroParallax(28, -18, 16, -12);
-    });
+    mm.add("(min-width: 1024px)", () => bindHeroParallax(72, -36, 32));
+    mm.add("(min-width: 768px) and (max-width: 1023px)", () =>
+      bindHeroParallax(44, -22, 20)
+    );
+    mm.add("(max-width: 767px)", () => bindHeroParallax(24, -12, 12));
 
     return () => mm.revert();
   }, [gsapEnabled, parallaxEnabled, intensity, reducedMotion]);
 
   const accentColor = theme === "dark" ? darkAccent : lightAccent;
   const heroBgPhoto = hero.profileImage || galleryImages[0]?.url || null;
+  const techSpecimenText = (strokeText.content?.trim() || ownerName).toUpperCase();
 
   return (
     <section
       id="home"
       ref={containerRef}
-      className="relative lg:min-h-[100dvh] pt-24 pb-8 sm:pt-28 lg:pt-32 flex flex-col overflow-x-clip"
+      className="relative lg:min-h-[100dvh] pt-24 pb-10 sm:pt-28 lg:pt-32 lg:pb-12 flex flex-col justify-between overflow-x-clip"
     >
-      {/* Background Editorial Depth Layer (Hero Parallax Photo + Ghost Watermark) */}
+      {/* Subtle Background Depth Layer */}
       <div
         aria-hidden="true"
         className="hero-parallax-bg pointer-events-none select-none absolute -inset-y-12 inset-x-0 overflow-hidden z-0 will-change-transform"
       >
         {heroBgPhoto && (
-          <div className="relative w-full h-full opacity-[0.14] dark:opacity-[0.2]">
+          <div className="relative w-full h-full opacity-[0.1] dark:opacity-[0.14]">
             <Image
               src={heroBgPhoto}
               alt=""
@@ -306,172 +241,205 @@ export function HeroSection({
               sizes="100vw"
               className="object-cover object-center"
             />
-            {/* Soft editorial vignette fading cleanly into canvas so text stays razor-sharp */}
-            <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/75 to-canvas/30" />
-            <div className="absolute inset-0 bg-gradient-to-b from-canvas/85 via-transparent to-canvas" />
+            <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/80 to-canvas/45" />
+            <div className="absolute inset-0 bg-gradient-to-b from-canvas/90 via-transparent to-canvas" />
           </div>
         )}
-        {/* Clean subtle watermark removed for editorial print clarity */}
       </div>
 
-      <div className="page-container w-full relative z-10 flex-1 flex flex-col min-w-0">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-8 lg:gap-12 items-center flex-1 min-w-0">
-          {/* Left 7 columns on tablet & desktop (midground upward parallax, z-20 so buttons/links stay above canvas bounds) */}
-          <div className="hero-parallax-copy md:col-span-7 relative z-20 min-w-0 space-y-5 sm:space-y-6 lg:space-y-7 will-change-transform">
-            <div className="space-y-4">
+      {/* Main Centered 2-Column Hero Grid */}
+      <div className="page-container w-full relative z-10 flex-1 flex flex-col justify-center min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-10 lg:gap-14 items-center min-w-0 my-auto py-4 lg:py-6">
+          {/* LEFT 7 COLUMNS: Clean Typographic Hierarchy */}
+          <div className="hero-parallax-copy md:col-span-7 relative z-20 min-w-0 space-y-6 will-change-transform">
+            {/* Compact Top Meta Row: Greeting + Role */}
+            <div className="hero-stagger flex flex-wrap items-center gap-x-3 gap-y-1.5">
               {hero.greeting && (
-                <p className="hero-stagger font-hand text-2xl sm:text-3xl text-accent">
-                  {hero.greeting}
-                </p>
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-accent">
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full bg-accent"
+                  />
+                  <span>{hero.greeting}</span>
+                </span>
               )}
-              <h1 className="font-display text-[clamp(2.65rem,9vw,4.75rem)] sm:text-[clamp(3.6rem,6.5vw,5.4rem)] lg:text-[clamp(3.8rem,5.4vw,5.75rem)] tracking-[-0.025em] leading-[0.94]">
-                <MaskedTextReveal
-                  text={hero.heading}
-                  trigger="mount"
-                  ready={introRevealed}
-                  delay={0.08}
-                  duration={0.9}
-                  stagger={0.07}
-                  highlightLastWord={false}
-                />
-              </h1>
-            </div>
-
-            <div className="hero-stagger max-w-xl space-y-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+              {hero.greeting && (
+                <span aria-hidden="true" className="text-ink/25 font-mono text-xs">
+                  /
+                </span>
+              )}
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
                 <DecryptedText
-                  text={`${ownerName} / ${mainRole}${hero.subheading ? ` · ${hero.subheading}` : ""}`}
+                  text={`${ownerName} · ${mainRole}`}
                   animateOn="hover"
                   speed={36}
                   maxIterations={8}
                 />
-              </p>
-              <p className="text-base lg:text-lg text-ink/85 leading-relaxed">
-                {hero.description}
-              </p>
+              </span>
             </div>
 
-            <div className="hero-stagger flex flex-wrap items-center gap-x-6 gap-y-3">
+            {/* Primary Display Heading */}
+            <h1 className="font-display text-[clamp(2.45rem,8.5vw,4.35rem)] sm:text-[clamp(3.1rem,5.8vw,4.6rem)] lg:text-[clamp(3.35rem,4.9vw,5rem)] tracking-[-0.035em] leading-[0.98] text-balance">
+              <MaskedTextReveal
+                text={hero.heading}
+                trigger="mount"
+                ready={introRevealed}
+                delay={0.08}
+                duration={0.85}
+                stagger={0.06}
+                highlightLastWord={false}
+              />
+            </h1>
+
+            {/* Concise Subheading & Description */}
+            <div className="hero-stagger max-w-lg space-y-2.5">
+              {hero.subheading && (
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+                  {hero.subheading}
+                </p>
+              )}
+              {hero.description && (
+                <p className="text-base sm:text-lg text-ink/80 leading-relaxed">
+                  {hero.description}
+                </p>
+              )}
+            </div>
+
+            {/* Clean Primary & Secondary Action Buttons */}
+            <div className="hero-stagger flex flex-wrap items-center gap-3 pt-1">
               <Magnet
                 disabled={reducedMotion}
-                padding={40}
+                padding={36}
                 magnetStrength={3.5}
-                maxOffset={10}
-                scale={1.03}
+                maxOffset={8}
+                scale={1.02}
               >
                 <button
                   type="button"
                   onClick={() => scrollTo(hero.primaryCtaUrl)}
-                  className="inline-flex items-center gap-2 min-h-[48px] px-6 bg-ink text-canvas rounded-sm text-sm font-semibold hover:bg-accent hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="inline-flex items-center gap-2 min-h-[46px] px-6 bg-ink text-canvas rounded-[6px] text-sm font-semibold hover:bg-accent hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
-                  {hero.primaryCtaLabel}
+                  <span>{hero.primaryCtaLabel}</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </button>
               </Magnet>
+
               <button
                 type="button"
                 onClick={() => scrollTo(hero.secondaryCtaUrl)}
-                className="min-h-[44px] text-sm font-semibold underline underline-offset-4 decoration-ink/30 hover:decoration-accent transition-colors"
+                className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-[6px] border border-ink/20 bg-paper/60 hover:border-ink/50 hover:bg-paper text-sm font-semibold text-ink transition-colors"
               >
                 {hero.secondaryCtaLabel}
               </button>
             </div>
-
-            {/* Interactive React Bits TechText Specimen (Desktop) */}
-            {!reducedMotion && strokeText.enabled && (strokeText.content?.trim() || ownerName) && (
-              <div className="hero-stagger hidden md:block w-full max-w-lg h-[108px] overflow-hidden">
-                {hydrated && !introActive && (
-                  <TechText
-                    key={(strokeText.content?.trim() || ownerName).toUpperCase()}
-                    text={(strokeText.content?.trim() || ownerName).toUpperCase()}
-                    fontFamily="Geist, system-ui, sans-serif"
-                    fontWeight={700}
-                    fontSize={64}
-                    color={theme === "dark" ? "#F2ECE1" : "#161513"}
-                    accentColor={accentColor}
-                    align="left"
-                    lineStyle="dashed"
-                    reveal="area"
-                    labels
-                    guides
-                    clickKick
-                    draggable
-                  />
-                )}
-              </div>
-            )}
-
-            {socialLinks.length > 0 && (
-              <div className="hero-stagger pt-4 border-t border-ink/15 flex flex-wrap items-center gap-x-6 gap-y-2">
-                {socialLinks.map((s) => {
-                  const preset = detectSocialPreset(s);
-                  return (
-                    <a
-                      key={s.id}
-                      href={s.url}
-                      target={s.url.startsWith("http") ? "_blank" : undefined}
-                      rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                      className="group inline-flex items-center gap-2 min-h-[40px] text-xs font-medium text-muted hover:text-ink transition-colors"
-                    >
-                      <SocialPlatformIcon
-                        presetKey={preset.key}
-                        className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-colors"
-                      />
-                      <span className="underline-offset-4 group-hover:underline decoration-accent">
-                        {s.label}
-                      </span>
-                    </a>
-                  );
-                })}
-              </div>
-            )}
           </div>
 
-          {/* Right 5 columns: Portrait photo from About Me in TiltedCard + SketchFrame */}
-          <div className="hero-parallax-lanyard hero-lanyard-stage md:col-span-5 relative z-10 flex flex-col items-center min-w-0 will-change-transform">
-            <div className="w-full max-w-[300px] sm:max-w-[340px] md:max-w-[360px] lg:max-w-[380px] mx-auto">
-              <SketchFrame showFrame={doodlesVisible}>
-                <div className="relative aspect-[4/5] w-full">
-                  <div className="absolute inset-0">
-                    <TiltedCard
-                      containerHeight="100%"
-                      containerWidth="100%"
-                      imageWidth="100%"
-                      imageHeight="100%"
-                      rotateAmplitude={reducedMotion ? 0 : 10}
-                      scaleOnHover={reducedMotion ? 1 : 1.03}
-                      glare={reducedMotion ? 0 : 0.16}
-                      shadow={0.22}
-                      radius="2px"
-                      showTooltip={!reducedMotion}
-                      captionText={ownerName}
-                      className="w-full h-full"
-                    >
-                      <div className="relative w-full h-full overflow-hidden bg-paper border border-ink/15 rounded-[2px]">
-                        {portraitImage || hero.profileImage ? (
-                          <Image
-                            src={portraitImage || hero.profileImage || ""}
-                            alt={ownerName}
-                            fill
-                            priority
-                            fetchPriority="high"
-                            sizes="(max-width: 768px) 300px, (max-width: 1024px) 360px, 380px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                              {ac.emptyPortraitLabel}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </TiltedCard>
-                  </div>
+          {/* RIGHT 5 COLUMNS: Clean Architectural Portrait Card */}
+          <div className="hero-parallax-media hero-portrait-stage md:col-span-5 relative z-10 flex flex-col items-center md:items-end min-w-0 will-change-transform">
+            <div className="w-full max-w-[320px] sm:max-w-[350px] lg:max-w-[370px] rounded-[8px] border border-ink/15 bg-paper/80 p-2.5 shadow-[0_24px_60px_-32px_rgba(0,0,0,0.55)]">
+              <div className="relative aspect-[4/5] w-full">
+                <div className="absolute inset-0">
+                  <TiltedCard
+                    containerHeight="100%"
+                    containerWidth="100%"
+                    imageWidth="100%"
+                    imageHeight="100%"
+                    rotateAmplitude={reducedMotion ? 0 : 8}
+                    scaleOnHover={reducedMotion ? 1 : 1.02}
+                    glare={reducedMotion ? 0 : 0.12}
+                    shadow={0.18}
+                    radius="5px"
+                    showTooltip={false}
+                    captionText={ownerName}
+                    className="w-full h-full"
+                  >
+                    <div className="relative w-full h-full overflow-hidden bg-canvas rounded-[5px]">
+                      {portraitImage || hero.profileImage ? (
+                        <Image
+                          src={portraitImage || hero.profileImage || ""}
+                          alt={ownerName}
+                          fill
+                          priority
+                          fetchPriority="high"
+                          sizes="(max-width: 768px) 320px, (max-width: 1024px) 350px, 370px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                            {ac.emptyPortraitLabel}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </TiltedCard>
                 </div>
-              </SketchFrame>
+              </div>
+
+              {/* Grounded Portrait Footer Strip */}
+              <div className="pt-2.5 px-1 flex items-center justify-between gap-2 font-mono text-[11px] text-muted">
+                <span className="truncate text-ink/90 font-medium">
+                  {ownerName}
+                </span>
+                <span className="truncate text-[10px] uppercase tracking-[0.14em]">
+                  {mainRole}
+                </span>
+              </div>
             </div>
           </div>
+        </div>
+
+        {/* FULL-WIDTH BOTTOM BAR: Social Links (Left) + Clean TechText Specimen (Right) */}
+        <div className="hero-stagger mt-10 lg:mt-12 pt-5 border-t border-ink/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {socialLinks.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {socialLinks.map((s) => {
+                const preset = detectSocialPreset(s);
+                return (
+                  <a
+                    key={s.id}
+                    href={s.url}
+                    target={s.url.startsWith("http") ? "_blank" : undefined}
+                    rel={s.url.startsWith("http") ? "noreferrer" : undefined}
+                    className="group inline-flex items-center gap-2 min-h-[38px] text-xs font-medium text-muted hover:text-ink transition-colors"
+                  >
+                    <SocialPlatformIcon
+                      presetKey={preset.key}
+                      className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-colors"
+                    />
+                    <span className="underline-offset-4 group-hover:underline decoration-accent">
+                      {s.label}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          ) : (
+            <div />
+          )}
+
+          {!reducedMotion && strokeText.enabled && techSpecimenText && (
+            <div className="hidden md:block w-[240px] h-[54px] overflow-hidden shrink-0">
+              {hydrated && !introActive && (
+                <TechText
+                  key={techSpecimenText}
+                  text={techSpecimenText}
+                  fontFamily="Geist, system-ui, sans-serif"
+                  fontWeight={700}
+                  fontSize={42}
+                  color={theme === "dark" ? "#F2ECE1" : "#161513"}
+                  accentColor={accentColor}
+                  align="right"
+                  lineStyle="dashed"
+                  reveal="area"
+                  labels={false}
+                  guides={false}
+                  clickKick
+                  draggable
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>
