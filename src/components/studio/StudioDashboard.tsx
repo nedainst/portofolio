@@ -143,14 +143,6 @@ const SIDEBAR_GROUPS: Array<{
         icon: Sparkles,
         keywords: "saran kritik feedback upvote balasan komentar",
       },
-      {
-        id: "messages",
-        label: "Messages",
-        description: "Inbox pesan dari pengunjung website.",
-        saveMode: "instant",
-        icon: Mail,
-        keywords: "pesan inbox kontak email",
-      },
     ],
   },
   {
@@ -1178,14 +1170,14 @@ export function StudioDashboard({
 
                 <button
                   type="button"
-                  onClick={() => selectTab("messages")}
+                  onClick={() => selectTab("gallery")}
                   className="rounded-[8px] border border-ink/12 hover:border-ink/35 bg-paper p-4 text-left transition-colors"
                 >
                   <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block">
-                    Unread Messages
+                    Gallery Photos
                   </span>
                   <p className="font-display text-2xl sm:text-3xl text-ink tabular-nums mt-1.5">
-                    {unreadCount}
+                    {draft.galleryImages.length}
                   </p>
                 </button>
               </div>
@@ -3683,11 +3675,6 @@ export function StudioDashboard({
                         className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
                       />
                     </div>
-                    <Field
-                      label="Section Eyebrow"
-                      value={gh.eyebrow}
-                      onChange={(v) => patchGithub({ eyebrow: v })}
-                    />
                     <Field
                       label="Main Heading"
                       value={gh.title}
