@@ -45,6 +45,64 @@ function isCurrentEducation(endDate: string | null): boolean {
   return /^(now|present|sekarang|ongoing|current)$/i.test(endDate.trim());
 }
 
+/** Vertical directional flow arrow connecting two diagram nodes */
+function FlowArrow({
+  active = false,
+  heightClass = "h-8 sm:h-10",
+}: {
+  active?: boolean;
+  heightClass?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "flex flex-col items-center justify-center select-none",
+        heightClass
+      )}
+    >
+      <span
+        className={cn(
+          "w-[1.5px] flex-1",
+          active ? "bg-accent/70" : "bg-ink/25"
+        )}
+      />
+      <svg
+        width="10"
+        height="7"
+        viewBox="0 0 10 7"
+        fill="none"
+        className={cn(
+          "-mt-[1px] shrink-0",
+          active ? "text-accent" : "text-ink/40"
+        )}
+      >
+        <path d="M5 7L0.5 0.5H9.5L5 7Z" fill="currentColor" />
+      </svg>
+    </div>
+  );
+}
+
+/** Top / Bottom connection port dot on a schematic node */
+function NodePort({
+  position,
+  active = false,
+}: {
+  position: "top" | "bottom";
+  active?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full border-2 bg-canvas z-10",
+        position === "top" ? "-top-[5px]" : "-bottom-[5px]",
+        active ? "border-accent" : "border-ink/35"
+      )}
+    />
+  );
+}
+
 export function ExperienceSection({
   experiences,
   education,
@@ -73,7 +131,7 @@ export function ExperienceSection({
   return (
     <section
       id="experience"
-      aria-label="Backgrounds"
+      aria-label="Backgrounds Flow Diagram"
       className="section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
     >
       <div className="page-container">
@@ -99,176 +157,261 @@ export function ExperienceSection({
           </div>
         </div>
 
-        {/* Main Editorial Spread: Side-by-Side when both exist, 2-col grid when only one exists */}
+        {/* Architectural Dot-Grid Flow Diagram Canvas */}
         <div
-          className={cn(
-            hasBoth
-              ? "grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
-              : "space-y-8"
-          )}
+          className="relative rounded-[4px] border border-ink/15 bg-paper/35 p-5 sm:p-8 lg:p-10"
+          style={{
+            backgroundImage:
+              "radial-gradient(color-mix(in srgb, var(--fg-primary) 13%, transparent) 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+          }}
         >
-          {/* COLUMN 1: EXPERIENCE */}
-          {hasExp && (
-            <div className={cn(hasBoth ? "lg:col-span-6" : "", "min-w-0")}>
-              <div className="flex items-center justify-between gap-4 pb-4 border-b border-ink/20 mb-5">
-                <div className="flex items-center gap-2.5">
+          {/* ROOT / ORIGIN NODE */}
+          <div className="flex flex-col items-center">
+            <div className="relative inline-flex items-center gap-2.5 px-4 py-2 rounded-[4px] border border-ink/30 bg-canvas font-mono text-[11px] uppercase tracking-[0.18em] text-ink font-semibold">
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-accent"
+              />
+              <span>{c.title || "Background Flow"}</span>
+              <NodePort position="bottom" active />
+            </div>
+
+            {/* Orthogonal Branch Splitter (Desktop when both tracks exist) */}
+            {hasBoth ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="hidden lg:flex flex-col items-center w-full"
+                >
+                  <span className="w-[1.5px] h-7 bg-ink/30" />
+                  <div className="relative w-1/2 h-7 border-t-[1.5px] border-x-[1.5px] border-ink/30 rounded-t-[2px]">
+                    {/* Left branch arrowhead */}
+                    <svg
+                      width="10"
+                      height="7"
+                      viewBox="0 0 10 7"
+                      fill="none"
+                      className="absolute -bottom-[6px] -left-[5.5px] text-ink/45"
+                    >
+                      <path d="M5 7L0.5 0.5H9.5L5 7Z" fill="currentColor" />
+                    </svg>
+                    {/* Right branch arrowhead */}
+                    <svg
+                      width="10"
+                      height="7"
+                      viewBox="0 0 10 7"
+                      fill="none"
+                      className="absolute -bottom-[6px] -right-[5.5px] text-ink/45"
+                    >
+                      <path d="M5 7L0.5 0.5H9.5L5 7Z" fill="currentColor" />
+                    </svg>
+                  </div>
+                </div>
+                {/* Mobile vertical stem into first branch */}
+                <div className="lg:hidden">
+                  <FlowArrow active heightClass="h-8" />
+                </div>
+              </>
+            ) : (
+              <FlowArrow active heightClass="h-8 sm:h-10" />
+            )}
+          </div>
+
+          {/* FLOW TRACKS */}
+          <div
+            className={cn(
+              hasBoth
+                ? "grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-10 items-start"
+                : "max-w-2xl mx-auto"
+            )}
+          >
+            {/* BRANCH A: EXPERIENCE FLOW */}
+            {hasExp && (
+              <div className="flex flex-col items-center min-w-0">
+                {/* Track Header Node */}
+                <div className="relative inline-flex items-center gap-2 px-4 py-2 rounded-[4px] border border-ink/25 bg-paper font-mono text-[11px] uppercase tracking-[0.18em] text-ink font-semibold">
+                  <NodePort position="top" />
                   <Briefcase
-                    className="w-4 h-4 text-accent shrink-0"
+                    className="w-3.5 h-3.5 text-accent"
                     aria-hidden="true"
                   />
-                  <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-ink font-semibold">
-                    {c.workHeading}
-                  </h3>
+                  <span>{c.workHeading}</span>
+                  <span className="text-muted">
+                    ({String(experiences.length).padStart(2, "0")})
+                  </span>
+                  <NodePort position="bottom" />
                 </div>
-                <span className="font-mono text-[11px] text-muted tabular-nums">
-                  {String(experiences.length).padStart(2, "0")}
-                </span>
-              </div>
 
-              <ScrollStaggerGroup
-                stagger={0.06}
-                className={cn(
-                  hasBoth
-                    ? "space-y-4"
-                    : "grid grid-cols-1 md:grid-cols-2 gap-5"
-                )}
-              >
-                {experiences.map((exp, idx) => {
-                  const period = `${exp.startDate} – ${
-                    exp.isCurrent ? c.presentLabel : exp.endDate || ""
-                  }`;
-                  const isHighlighted = exp.isCurrent || idx === 0;
+                <FlowArrow heightClass="h-7 sm:h-8" />
 
-                  return (
-                    <ScrollStaggerItem key={exp.id} variant="up">
-                      <article
-                        className={cn(
-                          "group h-full rounded-[4px] border p-5 sm:p-6 transition-colors flex flex-col justify-between gap-4",
-                          isHighlighted
-                            ? "border-ink/25 bg-paper"
-                            : "border-ink/12 bg-paper/45 hover:border-ink/25 hover:bg-paper/80"
-                        )}
+                <ScrollStaggerGroup stagger={0.06} className="w-full">
+                  {experiences.map((exp, idx) => {
+                    const period = `${exp.startDate} – ${
+                      exp.isCurrent ? c.presentLabel : exp.endDate || ""
+                    }`;
+                    const isHighlighted = exp.isCurrent || idx === 0;
+                    const isLast = idx === experiences.length - 1;
+
+                    return (
+                      <ScrollStaggerItem
+                        key={exp.id}
+                        variant="up"
+                        className="flex flex-col items-center"
                       >
-                        <div className="space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.12em]",
-                                exp.isCurrent
-                                  ? "text-accent font-semibold"
-                                  : "text-muted"
-                              )}
-                            >
-                              {exp.isCurrent && (
-                                <span
-                                  aria-hidden="true"
-                                  className="w-1.5 h-1.5 rounded-full bg-accent"
-                                />
-                              )}
-                              <span>{period}</span>
-                            </span>
+                        <article
+                          className={cn(
+                            "relative w-full rounded-[4px] border bg-paper transition-colors",
+                            isHighlighted
+                              ? "border-accent/55"
+                              : "border-ink/20 hover:border-ink/40"
+                          )}
+                        >
+                          <NodePort position="top" active={isHighlighted} />
+                          <NodePort position="bottom" active={isHighlighted} />
+
+                          {/* Node Top Schematic Bar */}
+                          <div className="px-4 py-2.5 border-b border-ink/10 bg-canvas/60 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px]">
+                              <span className="px-1.5 py-0.5 rounded-[2px] bg-ink text-canvas font-semibold tracking-wider">
+                                EXP-{String(idx + 1).padStart(2, "0")}
+                              </span>
+                              <span
+                                className={cn(
+                                  "tracking-[0.08em]",
+                                  exp.isCurrent
+                                    ? "text-accent font-semibold"
+                                    : "text-muted"
+                                )}
+                              >
+                                {period}
+                              </span>
+                            </div>
 
                             {exp.type && (
-                              <span className="px-2 py-0.5 rounded-[2px] border border-ink/15 bg-canvas font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                                 {exp.type}
                               </span>
                             )}
                           </div>
 
-                          <div>
-                            <h4 className="font-display text-2xl sm:text-[1.65rem] leading-[1.15] text-ink">
+                          {/* Node Body */}
+                          <div className="p-4 sm:p-5 space-y-2">
+                            <h4 className="font-display text-xl sm:text-2xl leading-snug text-ink">
                               {exp.position}
                             </h4>
-                            <p className="text-sm font-medium text-ink/75 mt-1">
+                            <p className="text-sm font-medium text-ink/75">
                               {exp.organization}
                             </p>
+                            {exp.description && (
+                              <p className="text-xs sm:text-sm text-muted leading-relaxed pt-1">
+                                {exp.description}
+                              </p>
+                            )}
                           </div>
-                        </div>
+                        </article>
 
-                        {exp.description && (
-                          <p className="text-sm text-muted leading-relaxed pt-3 border-t border-ink/10">
-                            {exp.description}
-                          </p>
+                        {!isLast && (
+                          <FlowArrow
+                            active={isHighlighted}
+                            heightClass="h-7 sm:h-8"
+                          />
                         )}
-                      </article>
-                    </ScrollStaggerItem>
-                  );
-                })}
-              </ScrollStaggerGroup>
-            </div>
-          )}
+                      </ScrollStaggerItem>
+                    );
+                  })}
+                </ScrollStaggerGroup>
 
-          {/* COLUMN 2: EDUCATION */}
-          {hasEdu && (
-            <div className={cn(hasBoth ? "lg:col-span-6" : "", "min-w-0")}>
-              <div className="flex items-center justify-between gap-4 pb-4 border-b border-ink/20 mb-5">
-                <div className="flex items-center gap-2.5">
+                {/* Terminal End Cap */}
+                <div className="flex flex-col items-center">
+                  <span className="w-[1.5px] h-5 bg-ink/25" aria-hidden="true" />
+                  <span className="px-2.5 py-1 rounded-[2px] border border-ink/20 bg-canvas font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    End · {c.workHeading}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* BRANCH B: EDUCATION FLOW */}
+            {hasEdu && (
+              <div className="flex flex-col items-center min-w-0">
+                {/* Track Header Node */}
+                <div className="relative inline-flex items-center gap-2 px-4 py-2 rounded-[4px] border border-ink/25 bg-paper font-mono text-[11px] uppercase tracking-[0.18em] text-ink font-semibold">
+                  <NodePort position="top" />
                   <GraduationCap
-                    className="w-4 h-4 text-accent shrink-0"
+                    className="w-3.5 h-3.5 text-accent"
                     aria-hidden="true"
                   />
-                  <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-ink font-semibold">
-                    {c.educationHeading}
-                  </h3>
+                  <span>{c.educationHeading}</span>
+                  <span className="text-muted">
+                    ({String(education.length).padStart(2, "0")})
+                  </span>
+                  <NodePort position="bottom" />
                 </div>
-                <span className="font-mono text-[11px] text-muted tabular-nums">
-                  {String(education.length).padStart(2, "0")}
-                </span>
-              </div>
 
-              <ScrollStaggerGroup
-                stagger={0.06}
-                className={cn(
-                  hasBoth
-                    ? "space-y-4"
-                    : "grid grid-cols-1 md:grid-cols-2 gap-5"
-                )}
-              >
-                {education.map((edu, idx) => {
-                  const isHighlighted = hasExplicitCurrentEdu
-                    ? isCurrentEducation(edu.endDate)
-                    : idx === 0;
-                  const period = `${edu.startDate} – ${
-                    edu.endDate || c.presentLabel
-                  }`;
+                <FlowArrow heightClass="h-7 sm:h-8" />
 
-                  return (
-                    <ScrollStaggerItem key={edu.id} variant="up">
-                      <article
-                        className={cn(
-                          "group h-full rounded-[4px] border p-5 sm:p-6 transition-colors flex flex-col justify-between gap-4",
-                          isHighlighted
-                            ? "border-ink/25 bg-paper"
-                            : "border-ink/12 bg-paper/45 hover:border-ink/25 hover:bg-paper/80"
-                        )}
+                <ScrollStaggerGroup stagger={0.06} className="w-full">
+                  {education.map((edu, idx) => {
+                    const isHighlighted = hasExplicitCurrentEdu
+                      ? isCurrentEducation(edu.endDate)
+                      : idx === 0;
+                    const period = `${edu.startDate} – ${
+                      edu.endDate || c.presentLabel
+                    }`;
+                    const isLast = idx === education.length - 1;
+
+                    return (
+                      <ScrollStaggerItem
+                        key={edu.id}
+                        variant="up"
+                        className="flex flex-col items-center"
                       >
-                        <div className="space-y-3.5">
-                          {/* Top Row: Period + Index */}
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.12em]",
-                                isHighlighted
-                                  ? "text-accent font-semibold"
-                                  : "text-muted"
-                              )}
-                            >
-                              {isHighlighted && (
-                                <span
-                                  aria-hidden="true"
-                                  className="w-1.5 h-1.5 rounded-full bg-accent"
-                                />
-                              )}
-                              <span>{period}</span>
-                            </span>
+                        <article
+                          className={cn(
+                            "relative w-full rounded-[4px] border bg-paper transition-colors",
+                            isHighlighted
+                              ? "border-accent/55"
+                              : "border-ink/20 hover:border-ink/40"
+                          )}
+                        >
+                          <NodePort position="top" active={isHighlighted} />
+                          <NodePort position="bottom" active={isHighlighted} />
 
-                            <span className="font-mono text-[10px] text-muted tabular-nums">
-                              {String(idx + 1).padStart(2, "0")}
-                            </span>
+                          {/* Node Top Schematic Bar */}
+                          <div className="px-4 py-2.5 border-b border-ink/10 bg-canvas/60 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px]">
+                              <span
+                                className={cn(
+                                  "px-1.5 py-0.5 rounded-[2px] font-semibold tracking-wider",
+                                  isHighlighted
+                                    ? "bg-accent text-white"
+                                    : "bg-ink text-canvas"
+                                )}
+                              >
+                                EDU-{String(idx + 1).padStart(2, "0")}
+                              </span>
+                              <span
+                                className={cn(
+                                  "tracking-[0.08em]",
+                                  isHighlighted
+                                    ? "text-accent font-semibold"
+                                    : "text-muted"
+                                )}
+                              >
+                                {period}
+                              </span>
+                            </div>
+
+                            {edu.field && (
+                              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                                {edu.field}
+                              </span>
+                            )}
                           </div>
 
-                          {/* Crest + Institution & Degree */}
-                          <div className="flex items-start gap-3.5 min-w-0">
+                          {/* Node Body */}
+                          <div className="p-4 sm:p-5 flex items-start gap-3.5 min-w-0">
                             <div
                               className={cn(
                                 "relative w-11 h-11 shrink-0 rounded-[4px] border border-ink/15 overflow-hidden flex items-center justify-center mt-0.5",
@@ -290,41 +433,45 @@ export function ExperienceSection({
                               )}
                             </div>
 
-                            <div className="min-w-0 flex-1">
-                              <h4 className="font-display text-2xl sm:text-[1.65rem] leading-[1.15] text-ink">
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <h4 className="font-display text-xl sm:text-2xl leading-snug text-ink">
                                 {edu.institution}
                               </h4>
                               {edu.degree && (
-                                <p className="text-sm font-medium text-ink/75 mt-1">
+                                <p className="text-sm font-medium text-ink/75">
                                   {edu.degree}
+                                </p>
+                              )}
+                              {edu.description && (
+                                <p className="text-xs sm:text-sm text-muted leading-relaxed pt-1">
+                                  {edu.description}
                                 </p>
                               )}
                             </div>
                           </div>
-                        </div>
+                        </article>
 
-                        {/* Footer: Description + Field Tag */}
-                        {(edu.description || edu.field) && (
-                          <div className="pt-3 border-t border-ink/10 flex flex-wrap items-center justify-between gap-2">
-                            {edu.description && (
-                              <p className="text-sm text-muted leading-relaxed">
-                                {edu.description}
-                              </p>
-                            )}
-                            {edu.field && (
-                              <span className="px-2 py-0.5 rounded-[2px] border border-ink/15 bg-canvas font-mono text-[10px] uppercase tracking-[0.14em] text-ink/80 shrink-0">
-                                {edu.field}
-                              </span>
-                            )}
-                          </div>
+                        {!isLast && (
+                          <FlowArrow
+                            active={isHighlighted}
+                            heightClass="h-7 sm:h-8"
+                          />
                         )}
-                      </article>
-                    </ScrollStaggerItem>
-                  );
-                })}
-              </ScrollStaggerGroup>
-            </div>
-          )}
+                      </ScrollStaggerItem>
+                    );
+                  })}
+                </ScrollStaggerGroup>
+
+                {/* Terminal End Cap */}
+                <div className="flex flex-col items-center">
+                  <span className="w-[1.5px] h-5 bg-ink/25" aria-hidden="true" />
+                  <span className="px-2.5 py-1 rounded-[2px] border border-ink/20 bg-canvas font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+                    End · {c.educationHeading}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>
