@@ -184,8 +184,22 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
   }, [settings.smoothScrollEnabled, reducedMotion]);
 
   const scrollTo = (target: string | number) => {
+    if (typeof target === "string" && target.startsWith("#")) {
+      const panelY = window.__getHorizontalPanelScrollY?.(target.slice(1));
+      if (typeof panelY === "number") {
+        if (lenisInstance) {
+          lenisInstance.scrollTo(panelY, { offset: 0 });
+        } else {
+          window.scrollTo({ top: panelY, behavior: "smooth" });
+        }
+        return;
+      }
+    }
     if (lenisInstance) {
-      lenisInstance.scrollTo(target, { offset: -72 });
+      lenisInstance.scrollTo(
+        target,
+        typeof target === "number" ? { offset: 0 } : { offset: -72 }
+      );
       return;
     }
     if (typeof target === "number") {

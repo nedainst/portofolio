@@ -169,6 +169,12 @@ export function Navbar({
       );
 
       if (pathname !== "/") return;
+      const activeHorizontal =
+        document.documentElement.dataset.activeHorizontalPanel;
+      if (activeHorizontal) {
+        setActiveSection(activeHorizontal);
+        return;
+      }
       if (y < 40) {
         setActiveSection("home");
         return;

@@ -124,10 +124,12 @@ export function GithubSection({
   enabled = true,
   doodlesVisible,
   copy,
+  inHorizontalTrack = false,
 }: {
   enabled?: boolean;
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["github"];
+  inHorizontalTrack?: boolean;
 }) {
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.github;
@@ -212,6 +214,15 @@ export function GithubSection({
   useEffect(() => {
     const root = sectionRef.current;
     if (!root || !data || reducedMotion || !gsapEnabled) return;
+
+    // Inside HorizontalShowcaseTrack on desktop, skip vertical ScrollTrigger traps so panels are never stuck invisible
+    if (
+      inHorizontalTrack &&
+      typeof window !== "undefined" &&
+      window.innerWidth >= 1024
+    ) {
+      return;
+    }
 
     gsap.registerPlugin(ScrollTrigger);
     const mult =
@@ -405,7 +416,7 @@ export function GithubSection({
       window.cancelAnimationFrame(raf);
       ctx.revert();
     };
-  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity]);
+  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity, inHorizontalTrack]);
 
   if (!enabled || !c.enabled) return null;
 

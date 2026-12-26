@@ -148,9 +148,11 @@ function SteamLogo({ className }: { className?: string }) {
 export function SteamSection({
   enabled = true,
   copy,
+  inHorizontalTrack = false,
 }: {
   enabled?: boolean;
   copy?: SectionCopyConfig["steam"];
+  inHorizontalTrack?: boolean;
 }) {
   const c = copy ?? DEFAULT_SECTION_COPY.steam;
   const steamId = (c.steamId || "").trim();
@@ -227,6 +229,15 @@ export function SteamSection({
   useEffect(() => {
     const root = sectionRef.current;
     if (!root || !data?.profile || reducedMotion || !gsapEnabled) return;
+
+    // Inside HorizontalShowcaseTrack on desktop, skip vertical ScrollTrigger traps so panels are never stuck invisible
+    if (
+      inHorizontalTrack &&
+      typeof window !== "undefined" &&
+      window.innerWidth >= 1024
+    ) {
+      return;
+    }
 
     gsap.registerPlugin(ScrollTrigger);
     const mult =
@@ -411,7 +422,7 @@ export function SteamSection({
       window.cancelAnimationFrame(raf);
       ctx.revert();
     };
-  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity]);
+  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity, inHorizontalTrack]);
 
   if (!enabled || !c.enabled) return null;
 
