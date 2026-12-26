@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowUpRight,
   BookMarked,
@@ -14,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
+import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { SocialPlatformIcon } from "../ui/SocialBrandBadge";
 import {
   DEFAULT_SECTION_COPY,
@@ -130,6 +133,9 @@ export function GithubSection({
   const c = copy ?? DEFAULT_SECTION_COPY.github;
   const username = (c.username || "nedainst").trim();
   const maxRepos = Math.max(1, Math.min(9, Number(c.maxRepos) || 6));
+  const { reducedMotion, gsapEnabled, parallaxEnabled, intensity } =
+    useAnimationConfig();
+  const sectionRef = useRef<HTMLElement>(null);
 
   const [data, setData] = useState<GithubPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -202,6 +208,205 @@ export function GithubSection({
     return { heatmapWeeks: weeks, monthMarkers: markers };
   }, [data?.contributions]);
 
+  // Fluid GSAP ScrollTrigger choreography once GitHub data mounts
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root || !data || reducedMotion || !gsapEnabled) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const mult =
+      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.2 : 1;
+
+    const ctx = gsap.context(() => {
+      // 1. Profile Sidebar smooth glide
+      const profileEl = root.querySelector<HTMLElement>("[data-gh-profile]");
+      if (profileEl) {
+        gsap.fromTo(
+          profileEl,
+          { y: 36 * mult, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.9,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: profileEl,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      // 2. Smooth numeric roll-up counters
+      const counterEls = root.querySelectorAll<HTMLElement>("[data-gh-counter]");
+      counterEls.forEach((el) => {
+        const target = Number(el.dataset.target || "0");
+        const useLocale = el.dataset.locale === "1";
+        if (!Number.isFinite(target) || target <= 0) return;
+        const obj = { val: 0 };
+        gsap.to(obj, {
+          val: target,
+          duration: 1.25,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 90%",
+            once: true,
+          },
+          onUpdate: () => {
+            const rounded = Math.round(obj.val);
+            el.textContent = useLocale
+              ? rounded.toLocaleString("id-ID")
+              : String(rounded);
+          },
+        });
+      });
+
+      // 3. Language DNA bar wipe
+      const langBar = root.querySelector<HTMLElement>("[data-gh-lang-bar]");
+      if (langBar) {
+        gsap.fromTo(
+          langBar,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.95,
+            ease: "expo.out",
+            transformOrigin: "left center",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: langBar,
+              start: "top 90%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      // 4. Heatmap container + 52-week left-to-right wave ripple
+      const heatmapEl = root.querySelector<HTMLElement>("[data-gh-heatmap]");
+      if (heatmapEl) {
+        gsap.fromTo(
+          heatmapEl,
+          { y: 30 * mult, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.85,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: heatmapEl,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+
+        const weekCols = heatmapEl.querySelectorAll<HTMLElement>("[data-gh-week]");
+        if (weekCols.length > 0) {
+          gsap.fromTo(
+            weekCols,
+            { opacity: 0, scaleY: 0.55 },
+            {
+              opacity: 1,
+              scaleY: 1,
+              duration: 0.45,
+              stagger: 0.011,
+              ease: "power2.out",
+              transformOrigin: "bottom center",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: heatmapEl,
+                start: "top 86%",
+                once: true,
+              },
+            }
+          );
+        }
+      }
+
+      // 5. Repository cards staggered glide
+      const repoGrid = root.querySelector<HTMLElement>("[data-gh-repo-grid]");
+      const repoCards = root.querySelectorAll<HTMLElement>("[data-gh-repo]");
+      if (repoGrid && repoCards.length > 0) {
+        gsap.fromTo(
+          repoCards,
+          { y: 28 * mult, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.72,
+            stagger: 0.075,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: repoGrid,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      // 6. Recent activity rows smooth horizontal cascade
+      const activityBox = root.querySelector<HTMLElement>("[data-gh-activity-box]");
+      const activityRows = root.querySelectorAll<HTMLElement>("[data-gh-activity]");
+      if (activityBox && activityRows.length > 0) {
+        gsap.fromTo(
+          activityRows,
+          { x: -16 * mult, opacity: 0 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.55,
+            stagger: 0.06,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: activityBox,
+              start: "top 90%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      // 7. Subtle fluid scroll-linked depth drift on desktop
+      if (parallaxEnabled) {
+        const mm = gsap.matchMedia();
+        mm.add("(min-width: 1024px)", () => {
+          const stage = root.querySelector<HTMLElement>("[data-gh-stage]");
+          if (stage) {
+            gsap.fromTo(
+              stage,
+              { y: 18 * mult },
+              {
+                y: -14 * mult,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: root,
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: 0.9,
+                  invalidateOnRefresh: true,
+                },
+              }
+            );
+          }
+        });
+      }
+    }, root);
+
+    const raf = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ctx.revert();
+    };
+  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity]);
+
   if (!enabled || !c.enabled) return null;
 
   const visibleRepos = data?.repos?.slice(0, maxRepos) ?? [];
@@ -227,6 +432,7 @@ export function GithubSection({
   return (
     <section
       id="github"
+      ref={sectionRef}
       aria-label="GitHub Profile Showcase"
       className="section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
     >
@@ -296,7 +502,7 @@ export function GithubSection({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* LEFT SIDEBAR (4 cols): Authentic GitHub Profile Rail */}
-            <aside className="lg:col-span-4 space-y-6">
+            <aside data-gh-profile className="lg:col-span-4 space-y-6 will-change-transform">
               <div className="rounded-[4px] border border-ink/15 bg-paper p-6 space-y-6">
                 {/* Identity */}
                 <div className="flex items-center gap-4">
@@ -384,7 +590,11 @@ export function GithubSection({
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
                       Repositories
                     </span>
-                    <p className="font-display text-3xl text-ink tabular-nums mt-0.5">
+                    <p
+                      data-gh-counter
+                      data-target={data.profile.publicRepos}
+                      className="font-display text-3xl text-ink tabular-nums mt-0.5"
+                    >
                       {data.profile.publicRepos}
                     </p>
                   </div>
@@ -392,7 +602,11 @@ export function GithubSection({
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
                       Total Stars
                     </span>
-                    <p className="font-display text-3xl text-ink tabular-nums mt-0.5">
+                    <p
+                      data-gh-counter
+                      data-target={data.stats.totalStars}
+                      className="font-display text-3xl text-ink tabular-nums mt-0.5"
+                    >
                       {data.stats.totalStars}
                     </p>
                   </div>
@@ -400,7 +614,12 @@ export function GithubSection({
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
                       Contributions
                     </span>
-                    <p className="font-display text-3xl text-accent tabular-nums mt-0.5">
+                    <p
+                      data-gh-counter
+                      data-target={data.stats.totalContributions}
+                      data-locale="1"
+                      className="font-display text-3xl text-accent tabular-nums mt-0.5"
+                    >
                       {data.stats.totalContributions.toLocaleString("id-ID")}
                     </p>
                   </div>
@@ -409,7 +628,12 @@ export function GithubSection({
                       Best Streak
                     </span>
                     <p className="font-display text-3xl text-ink tabular-nums mt-0.5">
-                      {data.stats.longestStreak}
+                      <span
+                        data-gh-counter
+                        data-target={data.stats.longestStreak}
+                      >
+                        {data.stats.longestStreak}
+                      </span>
                       <span className="text-sm font-mono text-muted ml-1">
                         d
                       </span>
@@ -424,7 +648,10 @@ export function GithubSection({
                       Top Languages
                     </span>
 
-                    <div className="h-[6px] w-full rounded-[2px] overflow-hidden flex bg-ink/10 gap-[2px]">
+                    <div
+                      data-gh-lang-bar
+                      className="h-[6px] w-full rounded-[2px] overflow-hidden flex bg-ink/10 gap-[2px] will-change-transform"
+                    >
                       {data.languages.map((lang) => (
                         <div
                           key={lang.name}
@@ -464,10 +691,13 @@ export function GithubSection({
             </aside>
 
             {/* RIGHT MAIN STAGE (8 cols): Heatmap + Pinned Repos + Activity */}
-            <div className="lg:col-span-8 space-y-8 min-w-0">
+            <div data-gh-stage className="lg:col-span-8 space-y-8 min-w-0 will-change-transform">
               {/* 1. Full-Width Contribution Heatmap */}
               {c.showHeatmap && heatmapWeeks.length > 0 && (
-                <div className="rounded-[4px] border border-ink/15 bg-paper p-5 sm:p-6 space-y-4">
+                <div
+                  data-gh-heatmap
+                  className="rounded-[4px] border border-ink/15 bg-paper p-5 sm:p-6 space-y-4 will-change-transform"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-ink">
                       {hoveredDay
@@ -512,7 +742,11 @@ export function GithubSection({
                         }}
                       >
                         {heatmapWeeks.map((week, wIdx) => (
-                          <div key={wIdx} className="flex flex-col gap-[3px]">
+                          <div
+                            key={wIdx}
+                            data-gh-week
+                            className="flex flex-col gap-[3px]"
+                          >
                             {week.map((day) => (
                               <button
                                 key={day.date}
@@ -586,11 +820,15 @@ export function GithubSection({
                     </a>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div
+                    data-gh-repo-grid
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                  >
                     {visibleRepos.map((repo) => (
                       <article
                         key={repo.id}
-                        className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper p-5 flex flex-col justify-between gap-4 transition-colors"
+                        data-gh-repo
+                        className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper p-5 flex flex-col justify-between gap-4 transition-colors will-change-transform"
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-3">
@@ -681,10 +919,14 @@ export function GithubSection({
                   <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted block">
                     Recent Activity
                   </span>
-                  <div className="rounded-[4px] border border-ink/15 bg-paper divide-y divide-ink/10">
+                  <div
+                    data-gh-activity-box
+                    className="rounded-[4px] border border-ink/15 bg-paper divide-y divide-ink/10"
+                  >
                     {data.activity.map((ev) => (
                       <div
                         key={ev.id}
+                        data-gh-activity
                         className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
