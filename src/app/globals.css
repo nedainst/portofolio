@@ -317,6 +317,21 @@ body {
   }
 }
 
+/* --- Modern Linear/Vercel Studio CMS Flat Surface Overrides --- */
+.studio-workspace .sketch-box,
+.studio-workspace .sketch-box-sm {
+  border: 1px solid color-mix(in srgb, var(--fg-primary) 13%, transparent);
+  border-radius: 8px;
+  box-shadow: none;
+  transform: none;
+}
+
+.studio-workspace .sketch-box:hover,
+.studio-workspace .sketch-box-sm:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 /* Instant tap response on touch screens (no 300ms delay) */
 :where(a, button, [role="button"], input, textarea, select) {
   touch-action: manipulation;

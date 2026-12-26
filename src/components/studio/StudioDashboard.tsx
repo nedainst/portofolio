@@ -39,6 +39,9 @@ import {
   Camera,
   Film,
   Music,
+  Gamepad2,
+  Menu,
+  ChevronRight,
 } from "lucide-react";
 import type { PortfolioData } from "@/lib/portfolio";
 import {
@@ -82,6 +85,7 @@ type TabId =
   | "languages"
   | "projects"
   | "github"
+  | "steam"
   | "photography"
   | "films"
   | "experience"
@@ -121,12 +125,12 @@ const SIDEBAR_GROUPS: Array<{
   items: SidebarItem[];
 }> = [
   {
-    group: "Workspace",
+    group: "Dashboard",
     items: [
       {
         id: "overview",
         label: "Overview",
-        description: "Ringkasan isi portfolio dan pintasan cepat ke setiap bagian website.",
+        description: "Ringkasan statistik website dan peta cepat untuk mengedit tiap section homepage.",
         saveMode: "none",
         icon: LayoutDashboard,
         keywords: "dashboard home ringkasan cepat",
@@ -134,7 +138,7 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "feedback",
         label: "Saran & Kritik",
-        description: "Kelola saran, kritik, dan upvote dari pengunjung: balas langsung, ubah status (Planned/Done), atau sembunyikan spam.",
+        description: "Kelola saran, kritik, dan upvote dari pengunjung website.",
         saveMode: "instant",
         icon: Sparkles,
         keywords: "saran kritik feedback upvote balasan komentar",
@@ -142,7 +146,7 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "messages",
         label: "Messages",
-        description: "Pesan yang dikirim pengunjung melalui form kontak di halaman utama.",
+        description: "Inbox pesan dari pengunjung website.",
         saveMode: "instant",
         icon: Mail,
         keywords: "pesan inbox kontak email",
@@ -150,84 +154,49 @@ const SIDEBAR_GROUPS: Array<{
     ],
   },
   {
-    group: "Page Content",
+    group: "Profile & Identity",
     items: [
-      {
-        id: "sections",
-        label: "All Page Texts",
-        description: "Ubah semua teks di seluruh section (Welcome Intro, Nav, Hero, About, Works, Contact, dll).",
-        saveMode: "draft",
-        icon: Type,
-        keywords: "teks text copywriting tulisan label welcome intro",
-      },
-      {
-        id: "intro",
-        label: "Welcome Intro",
-        description: "Atur layar pembuka (aktif/nonaktif, tema Dark/Light, durasi, tombol Skip, dan semua teks intro).",
-        saveMode: "draft",
-        icon: Zap,
-        keywords: "welcome intro loading curtain pembuka tema dark light durasi skip",
-      },
       {
         id: "hero",
         label: "Hero & Intro",
-        description: "Atur greeting, judul utama, subjudul, deskripsi, dan tombol CTA di bagian paling atas.",
+        description: "Atur greeting, judul utama, subjudul, deskripsi, dan tombol CTA di bagian atas homepage.",
         saveMode: "draft",
         icon: Sparkles,
         keywords: "hero banner atas greeting heading cta",
       },
       {
         id: "about",
-        label: "About Me",
-        description: "Edit bio, filosofi desain, fokus saat ini, minat, serta foto potret Anda.",
+        label: "About & Discord",
+        description: "Edit bio, foto profil, filosofi, minat, dan profil Discord live di section About Me.",
         saveMode: "draft",
         icon: User,
-        keywords: "tentang saya bio profil foto",
-      },
-      {
-        id: "lanyard",
-        label: "3D Lanyard",
-        description: "Atur kartu ID 3D interaktif di Hero (nama, role, handle, warna, dan foto avatar).",
-        saveMode: "draft",
-        icon: User,
-        keywords: "lanyard 3d kartu id card avatar",
+        keywords: "tentang saya bio profil foto discord",
       },
       {
         id: "socials",
         label: "Social Links",
-        description: "Kelola tautan media sosial dan profil eksternal di bagian Contact.",
+        description: "Kelola tautan media sosial dan profil eksternal di Hero & Contact.",
         saveMode: "instant",
         icon: Share2,
-        keywords: "sosial media github linkedin instagram link",
+        keywords: "sosial media github linkedin instagram discord link",
       },
     ],
   },
   {
-    group: "Portfolio Items",
+    group: "Showcase & Media",
     items: [
       {
         id: "projects",
         label: "Projects",
-        description:
-          "Tambah, ubah, atau urutkan proyek web, aplikasi, dan karya interaktif untuk folder Projects.",
+        description: "Tambah, edit, dan urutkan proyek web/aplikasi di folder Projects.",
         saveMode: "instant",
         icon: FolderKanban,
         keywords: "proyek karya portfolio works web app",
       },
       {
-        id: "github",
-        label: "GitHub Profile",
-        description:
-          "Atur section GitHub Showcase (username, heatmap kontribusi 1 tahun, Language DNA, repositori unggulan, & aktivitas).",
-        saveMode: "draft",
-        icon: Globe,
-        keywords: "github profile repo commit heatmap open source code",
-      },
-      {
         id: "photography",
         label: "Photography",
-        description:
-          "Atur folder & halaman Photography serta kelola foto fotografi secara terpisah dari Visual Archive.",
+        description: "Kelola folder & galeri foto halaman Photography.",
         saveMode: "instant",
         icon: Camera,
         keywords: "photography fotografi foto galeri folder",
@@ -235,49 +204,60 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "films",
         label: "Short Films",
-        description:
-          "Atur folder & halaman Short Films serta kelola poster/thumbnail dan link video film pendek.",
+        description: "Kelola poster, detail, dan video embed untuk halaman Short Films.",
         saveMode: "instant",
         icon: Film,
         keywords: "short film video cinema reel youtube vimeo",
       },
       {
-        id: "languages",
-        label: "Stack & Languages",
-        description: "Kelola ikon teknologi & bahasa pemrograman untuk filter di section Works.",
-        saveMode: "instant",
-        icon: Wrench,
-        keywords: "bahasa pemrograman stack icon skill filter",
+        id: "github",
+        label: "GitHub Profile",
+        description: "Atur username GitHub, heatmap kontribusi, Language DNA, dan repositori unggulan.",
+        saveMode: "draft",
+        icon: Globe,
+        keywords: "github profile repo commit heatmap open source code",
       },
       {
-        id: "experience",
-        label: "Experience",
-        description: "Kelola riwayat pengalaman kerja, peran, perusahaan, dan pencapaian.",
-        saveMode: "instant",
-        icon: Briefcase,
-        keywords: "pengalaman kerja karir",
-      },
-      {
-        id: "education",
-        label: "Education",
-        description: "Kelola riwayat pendidikan, institusi, tahun, dan sertifikasi.",
-        saveMode: "instant",
-        icon: GraduationCap,
-        keywords: "pendidikan kuliah sekolah",
+        id: "steam",
+        label: "Steam Profile",
+        description: "Atur SteamID64 / Custom URL, background profil Steam, Recently Played, dan My Games.",
+        saveMode: "draft",
+        icon: Gamepad2,
+        keywords: "steam game profile library achievement gaming",
       },
       {
         id: "music",
         label: "Favorite Songs",
-        description:
-          "Atur section Favorite Songs (vinyl berputar, ambient glow, upload cover & MP3 atau link Spotify/YouTube).",
+        description: "Kelola lagu favorit, cover album, file MP3, atau link Spotify/YouTube.",
         saveMode: "draft",
         icon: Music,
         keywords: "lagu musik favorite songs spotify youtube mp3 vinyl audio",
       },
+    ],
+  },
+  {
+    group: "Background & Galleries",
+    items: [
+      {
+        id: "experience",
+        label: "Experience",
+        description: "Kelola riwayat pengalaman kerja, peran, dan organisasi untuk Flow Diagram.",
+        saveMode: "instant",
+        icon: Briefcase,
+        keywords: "pengalaman kerja karir flow diagram background",
+      },
+      {
+        id: "education",
+        label: "Education",
+        description: "Kelola riwayat pendidikan, logo institusi, jurusan, dan tahun.",
+        saveMode: "instant",
+        icon: GraduationCap,
+        keywords: "pendidikan kuliah sekolah flow diagram background",
+      },
       {
         id: "landscape",
         label: "Landscape",
-        description: "Atur section Landscape Parallax (judul, toggle tampil) dan kelola foto landscape 16:9 / 21:9.",
+        description: "Kelola foto landscape widescreen (ScrollExpand) di atas Waifu Showcase.",
         saveMode: "instant",
         icon: Mountain,
         keywords: "landscape scenery panorama wide banner parallax",
@@ -285,28 +265,52 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "waifu",
         label: "Waifu Showcase",
-        description: "Atur section Waifu Anime Parallax (judul, spotlight, toggle) dan kelola foto portrait waifu.",
+        description: "Kelola foto karakter anime dan pengaturan posisi lane parallax.",
         saveMode: "instant",
         icon: Sparkles,
         keywords: "waifu anime character portrait showcase parallax",
       },
       {
         id: "gallery",
-        label: "Visual Archive",
-        description: "Atur section Visual Archive / Documentation di homepage dan kelola foto carousel dokumentasi.",
+        label: "My Documentation",
+        description: "Kelola foto Depth Carousel dokumentasi dan landscape backdrop-nya.",
         saveMode: "instant",
         icon: ImageIcon,
         keywords: "galeri foto gambar carousel archive documentation",
       },
+      {
+        id: "languages",
+        label: "Stack & Languages",
+        description: "Kelola daftar bahasa pemrograman & tech stack untuk pita marquee dan filter.",
+        saveMode: "instant",
+        icon: Wrench,
+        keywords: "bahasa pemrograman stack icon skill filter",
+      },
     ],
   },
   {
-    group: "Look & System",
+    group: "Appearance & Settings",
     items: [
+      {
+        id: "sections",
+        label: "All Page Texts",
+        description: "Edit seluruh teks halaman, Discord live ID, Scroll Velocity, dan label navigasi.",
+        saveMode: "draft",
+        icon: Type,
+        keywords: "teks text copywriting tulisan label welcome intro discord scroll velocity",
+      },
+      {
+        id: "intro",
+        label: "Welcome Intro",
+        description: "Atur layar pembuka (aktif/nonaktif, tema, durasi, tombol Skip, dan teks intro).",
+        saveMode: "draft",
+        icon: Zap,
+        keywords: "welcome intro loading curtain pembuka tema dark light durasi skip",
+      },
       {
         id: "general",
         label: "General & Branding",
-        description: "Atur nama brand, teks logo, email kontak, status ketersediaan, dan toggle arsip.",
+        description: "Atur nama brand, teks logo, email kontak, dan status ketersediaan.",
         saveMode: "draft",
         icon: Settings,
         keywords: "umum brand logo email available",
@@ -314,26 +318,26 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "theme",
         label: "Theme & Colors",
-        description: "Pilih preset palet warna atau sesuaikan warna Light & Dark mode secara manual.",
+        description: "Pilih preset palet warna atau sesuaikan warna Light & Dark mode.",
         saveMode: "draft",
         icon: Palette,
         keywords: "tema warna light dark palette",
       },
       {
         id: "animation",
-        label: "Motion & 3D",
-        description: "Atur efek animasi scroll, kecepatan teks berjalan, dan intensitas interaksi 3D.",
+        label: "Motion & Effects",
+        description: "Atur animasi scroll GSAP, smooth scroll, TechText, dan kursor kustom.",
         saveMode: "draft",
         icon: Sliders,
-        keywords: "animasi gsap scroll motion",
+        keywords: "animasi gsap scroll motion cursor",
       },
       {
         id: "seo",
-        label: "SEO & Meta",
-        description: "Atur judul tab browser, deskripsi pencarian Google, dan gambar preview link (OG).",
+        label: "SEO & Favicon",
+        description: "Atur judul tab browser, deskripsi Google, ikon favicon, dan preview OG.",
         saveMode: "draft",
         icon: Globe,
-        keywords: "seo meta title description google",
+        keywords: "seo meta title description google favicon icon",
       },
     ],
   },
@@ -360,6 +364,7 @@ export function StudioDashboard({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
   const [menuQuery, setMenuQuery] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Unsaved changes browser warning
   const [siteStats, setSiteStats] = useState<{ views: number; upvotes: number }>({
@@ -885,61 +890,85 @@ export function StudioDashboard({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-canvas text-ink">
-      {/* Sidebar */}
-      <aside className="w-full lg:w-72 border-b lg:border-b-0 lg:border-r-2 border-ink bg-paper p-4 flex flex-col justify-between shrink-0 lg:sticky lg:top-0 lg:h-screen">
-        <div className="flex flex-col min-h-0 flex-1">
-          <div className="flex items-center justify-between gap-2 mb-4 px-1">
-            <div className="min-w-0">
-              <span className="font-display font-extrabold text-lg block leading-tight">
-                STUDIO CMS
-              </span>
-              <span className="font-hand text-base text-muted truncate block">
-                {adminEmail}
-              </span>
-            </div>
+  const activeGroup =
+    SIDEBAR_GROUPS.find((g) => g.items.some((i) => i.id === activeTab))?.group ||
+    "Dashboard";
 
-            {/* Mobile quick links */}
-            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-              <a
-                href="/"
-                target="_blank"
-                rel="noreferrer"
-                className="px-2.5 py-1.5 rounded-lg border border-ink/25 text-[11px] font-mono uppercase flex items-center gap-1 hover:bg-lavender"
-              >
-                <ExternalLink className="w-3 h-3" />
-                <span>Site</span>
-              </a>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono uppercase text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-              >
-                Out
-              </button>
-            </div>
+  const selectTab = (id: TabId) => {
+    setActiveTab(id);
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <div className="studio-workspace relative z-10 min-h-screen flex bg-canvas text-ink">
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          aria-label="Tutup menu"
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden"
+        />
+      )}
+
+      {/* Clean Linear/Vercel Sidebar (Fixed Left on Desktop, Slide-Over Drawer on Mobile) */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-[264px] border-r border-ink/12 bg-paper flex flex-col justify-between transition-transform duration-200 ease-out lg:static lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0",
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        <div className="flex flex-col min-h-0 flex-1 p-3.5">
+          {/* Brand Header */}
+          <div className="flex items-center justify-between gap-2 px-2 pb-3 mb-3 border-b border-ink/10">
+            <button
+              type="button"
+              onClick={() => selectTab("overview")}
+              className="flex items-center gap-2.5 min-w-0 text-left"
+            >
+              <span className="w-7 h-7 rounded-[6px] bg-ink text-canvas font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                S
+              </span>
+              <div className="min-w-0">
+                <span className="font-display text-sm font-bold tracking-tight block leading-tight text-ink">
+                  Studio CMS
+                </span>
+                <span className="font-mono text-[10px] text-muted truncate block">
+                  {adminEmail}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close sidebar"
+              className="lg:hidden w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-muted hover:text-ink hover:bg-canvas"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Quick Menu Search */}
           <div className="relative mb-3">
-            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={menuQuery}
               onChange={(e) => setMenuQuery(e.target.value)}
-              placeholder="Cari menu (teks, warna, proyek)..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-ink/20 bg-canvas text-xs focus:border-accent focus:outline-none"
+              placeholder="Cari menu..."
+              className="w-full h-8 pl-8 pr-2.5 rounded-[6px] border border-ink/12 bg-canvas/80 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
           </div>
 
-          <nav className="flex lg:flex-col gap-1.5 lg:gap-4 overflow-x-auto lg:overflow-y-auto pb-2 lg:pb-2 lg:pr-1">
+          {/* Grouped Navigation */}
+          <nav
+            data-lenis-prevent
+            className="flex-1 overflow-y-auto overscroll-y-contain space-y-5 pr-0.5 pb-4"
+          >
             {filteredGroups.map((group) => (
-              <div
-                key={group.group}
-                className="flex lg:flex-col gap-1 shrink-0"
-              >
-                <span className="hidden lg:block px-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted/80 mb-0.5">
+              <div key={group.group} className="space-y-0.5">
+                <span className="block px-2.5 pb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted/75">
                   {group.group}
                 </span>
                 {group.items.map((item) => {
@@ -949,24 +978,19 @@ export function StudioDashboard({
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => selectTab(item.id)}
                       className={cn(
-                        "flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-colors text-left",
+                        "w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors text-left",
                         active
-                          ? "bg-ink text-canvas font-semibold"
-                          : "text-muted hover:text-ink hover:bg-canvas"
+                          ? "bg-ink text-canvas font-medium"
+                          : "text-muted hover:text-ink hover:bg-canvas/70"
                       )}
                     >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="truncate">{item.label}</span>
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate flex-1">{item.label}</span>
                       {item.id === "messages" && unreadCount > 0 && (
-                        <span className="ml-auto px-1.5 py-0.5 rounded-full bg-orange text-white text-[10px] leading-none">
+                        <span className="px-1.5 py-0.5 rounded-full bg-accent text-white font-mono text-[10px] leading-none">
                           {unreadCount}
-                        </span>
-                      )}
-                      {item.id === "sections" && !active && (
-                        <span className="hidden lg:inline-block ml-auto px-1.5 py-0.5 rounded bg-lavender text-ink text-[9px] font-mono uppercase">
-                          All
                         </span>
                       )}
                     </button>
@@ -977,84 +1001,106 @@ export function StudioDashboard({
           </nav>
         </div>
 
-        <div className="hidden lg:block pt-4 mt-2 border-t border-ink/15 space-y-2 shrink-0">
+        {/* Sidebar Footer */}
+        <div className="p-3 border-t border-ink/10 grid grid-cols-2 gap-2 shrink-0">
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="w-full px-3 py-2 rounded-xl border border-ink/25 text-xs font-mono uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-lavender"
+            className="h-8 px-2.5 rounded-[6px] border border-ink/15 bg-canvas/70 hover:border-ink/35 text-[11px] font-mono flex items-center justify-center gap-1.5 text-ink transition-colors"
           >
-            <Eye className="w-3.5 h-3.5" />
-            <span>View Live Site</span>
+            <ExternalLink className="w-3 h-3" />
+            <span>Live Site</span>
           </a>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full px-3 py-2 rounded-xl text-xs font-mono uppercase tracking-wider flex items-center justify-center gap-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+            className="h-8 px-2.5 rounded-[6px] border border-ink/15 hover:border-red-500/40 hover:bg-red-500/10 text-[11px] font-mono flex items-center justify-center gap-1.5 text-muted hover:text-red-500 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
+            <LogOut className="w-3 h-3" />
+            <span>Logout</span>
           </button>
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Action Bar */}
-        <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur-sm px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="font-display font-bold text-lg sm:text-xl">
-              {activeItem.label}
-            </h1>
+        {/* Minimal Sticky Top Bar */}
+        <header className="sticky top-0 z-30 h-14 border-b border-ink/12 bg-canvas/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden w-8 h-8 rounded-[6px] border border-ink/15 bg-paper inline-flex items-center justify-center text-ink shrink-0"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <span className="hidden sm:inline text-muted truncate">
+                {activeGroup}
+              </span>
+              <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-muted/60 shrink-0" />
+              <h1 className="font-semibold text-ink truncate">
+                {activeItem.label}
+              </h1>
+            </div>
+
             {dirty ? (
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-400 text-xs font-medium">
-                Ada perubahan belum dipublish
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 font-mono text-[10px] shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                <span>Unsaved</span>
               </span>
             ) : (
-              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-canvas border border-ink/15 text-[11px] font-mono text-muted">
-                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                <span>Tersinkron</span>
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-paper border border-ink/10 font-mono text-[10px] text-muted shrink-0">
+                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                <span>Synced</span>
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="px-3.5 py-2 rounded-xl border-2 border-ink bg-paper text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:bg-lavender"
+              className="h-8 px-3 rounded-[6px] border border-ink/15 bg-paper hover:border-ink/35 text-xs font-medium inline-flex items-center gap-1.5 text-ink transition-colors"
             >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Preview</span>
+              <Eye className="w-3.5 h-3.5 text-muted" />
+              <span className="hidden sm:inline">Preview</span>
             </button>
 
-            <button
-              type="button"
-              disabled={saving || !dirty}
-              onClick={() => handleSaveOrPublish("discard")}
-              className="px-3 py-2 rounded-xl border border-ink/30 text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:bg-canvas disabled:opacity-40"
-              title="Batalkan perubahan draft yang belum dipublish"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Discard</span>
-            </button>
+            {dirty && (
+              <>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSaveOrPublish("discard")}
+                  className="h-8 px-2.5 rounded-[6px] border border-ink/15 hover:border-ink/35 text-xs font-medium inline-flex items-center gap-1.5 text-muted hover:text-ink disabled:opacity-40 transition-colors"
+                  title="Batalkan perubahan draft"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">Discard</span>
+                </button>
 
-            <button
-              type="button"
-              disabled={saving || !dirty}
-              onClick={() => handleSaveOrPublish("save")}
-              className="px-3.5 py-2 rounded-xl border-2 border-ink bg-paper text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:bg-lavender disabled:opacity-40"
-              title="Simpan sebagai draft (Ctrl+S)"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Draft</span>
-            </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleSaveOrPublish("save")}
+                  className="h-8 px-3 rounded-[6px] border border-ink/20 bg-paper hover:border-ink/45 text-xs font-medium inline-flex items-center gap-1.5 text-ink disabled:opacity-40 transition-colors"
+                  title="Simpan sebagai draft (Ctrl+S)"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Save Draft</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
               disabled={saving}
               onClick={() => handleSaveOrPublish("publish")}
-              className="px-4 py-2 rounded-xl border-2 border-ink bg-accent text-white text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 hover:brightness-110 disabled:opacity-50"
+              className="h-8 px-3.5 rounded-[6px] bg-accent hover:brightness-110 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
             >
               <Rocket className="w-3.5 h-3.5" />
               <span>{saving ? "Publishing..." : "Publish Live"}</span>
@@ -1062,30 +1108,30 @@ export function StudioDashboard({
           </div>
         </header>
 
-        {/* Toast */}
+        {/* Clean Toast Notification */}
         {toast && (
-          <div className="fixed bottom-6 right-6 z-50 sketch-box-sm bg-ink text-canvas px-5 py-3 text-sm font-medium">
+          <div className="fixed bottom-5 right-5 z-50 rounded-[8px] border border-ink/20 bg-ink text-canvas px-4 py-2.5 text-xs font-medium shadow-xl">
             {toast}
           </div>
         )}
 
-        {/* Tab Body */}
-        <div className="p-4 sm:p-8 max-w-5xl w-full space-y-6">
-          {/* Contextual Tab Guide */}
+        {/* Tab Workspace Body */}
+        <div className="p-4 sm:p-6 lg:p-8 max-w-5xl w-full mx-auto space-y-6">
+          {/* Contextual Description Bar */}
           {activeTab !== "overview" && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-dashed border-ink/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-ink/10">
               <p className="text-sm text-muted leading-relaxed">
                 {activeItem.description}
               </p>
               {activeItem.saveMode === "draft" ? (
-                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300/70 text-[11px] font-mono text-amber-900 dark:text-amber-200">
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-[6px] bg-amber-500/10 border border-amber-500/25 font-mono text-[10px] text-amber-600 dark:text-amber-300">
                   <Save className="w-3 h-3" />
-                  <span>Klik Save Draft / Publish Live</span>
+                  <span>Perlu Publish Live</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300/70 text-[11px] font-mono text-emerald-900 dark:text-emerald-200">
+                <span className="inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 px-2.5 py-1 rounded-[6px] bg-emerald-500/10 border border-emerald-500/25 font-mono text-[10px] text-emerald-600 dark:text-emerald-300">
                   <Zap className="w-3 h-3" />
-                  <span>Auto-save ke Database</span>
+                  <span>Tersimpan otomatis</span>
                 </span>
               )}
             </div>
@@ -1093,190 +1139,185 @@ export function StudioDashboard({
 
           {activeTab === "overview" && (
             <div className="space-y-8">
-              {/* Live Visitor & Upvote Analytics */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sketch-box-sm bg-paper p-5 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="font-mono text-xs uppercase text-muted block">
-                      Total Website Views
-                    </span>
-                    <p className="font-display text-3xl font-extrabold mt-1">
-                      {siteStats.views.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                  <span className="w-11 h-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                    <Eye className="w-5 h-5" />
+              {/* Top 4 KPI Metrics */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-[8px] border border-ink/12 bg-paper p-4">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block">
+                    Total Views
                   </span>
+                  <p className="font-display text-2xl sm:text-3xl text-ink tabular-nums mt-1.5">
+                    {siteStats.views.toLocaleString("id-ID")}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("feedback")}
-                  className="sketch-box-sm bg-paper p-5 flex items-center justify-between gap-4 text-left hover:bg-lavender/40 transition-colors"
-                >
-                  <div>
-                    <span className="font-mono text-xs uppercase text-muted block">
-                      Website Upvotes
-                    </span>
-                    <p className="font-display text-3xl font-extrabold mt-1 text-accent">
-                      {siteStats.upvotes.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                  <span className="w-11 h-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                    <Sparkles className="w-5 h-5" />
-                  </span>
-                </button>
-              </div>
 
-              {/* Clickable Quick Stats */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <button
                   type="button"
-                  onClick={() => setActiveTab("projects")}
-                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
+                  onClick={() => selectTab("feedback")}
+                  className="rounded-[8px] border border-ink/12 hover:border-ink/35 bg-paper p-4 text-left transition-colors"
                 >
-                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
-                    <span>Projects</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block">
+                    Upvotes
                   </span>
-                  <p className="font-display text-3xl font-extrabold mt-1">
+                  <p className="font-display text-2xl sm:text-3xl text-accent tabular-nums mt-1.5">
+                    {siteStats.upvotes.toLocaleString("id-ID")}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => selectTab("projects")}
+                  className="rounded-[8px] border border-ink/12 hover:border-ink/35 bg-paper p-4 text-left transition-colors"
+                >
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block">
+                    Projects &amp; Films
+                  </span>
+                  <p className="font-display text-2xl sm:text-3xl text-ink tabular-nums mt-1.5">
                     {draft.projects.length}
                   </p>
                 </button>
+
                 <button
                   type="button"
-                  onClick={() => setActiveTab("languages")}
-                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
+                  onClick={() => selectTab("messages")}
+                  className="rounded-[8px] border border-ink/12 hover:border-ink/35 bg-paper p-4 text-left transition-colors"
                 >
-                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
-                    <span>Stack Icons</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted block">
+                    Unread Messages
                   </span>
-                  <p className="font-display text-3xl font-extrabold mt-1">
-                    {draft.programmingLanguages.length}
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("messages")}
-                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
-                >
-                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
-                    <span>Unread Messages</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </span>
-                  <p className="font-display text-3xl font-extrabold mt-1 text-orange">
+                  <p className="font-display text-2xl sm:text-3xl text-ink tabular-nums mt-1.5">
                     {unreadCount}
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("gallery")}
-                  className="sketch-box-sm bg-paper p-5 text-left hover:bg-lavender/40 transition-colors group"
-                >
-                  <span className="font-mono text-xs uppercase text-muted flex items-center justify-between">
-                    <span>Visual Archive</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </span>
-                  <p className="font-display text-3xl font-extrabold mt-1">
-                    {draft.galleryImages.length}
                   </p>
                 </button>
               </div>
 
-              {/* Section-by-Section Quick Map */}
+              {/* Exact Homepage Section Map */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-bold">
-                    Mau edit bagian yang mana?
-                  </h2>
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-lg text-ink">
+                      Peta Section Homepage
+                    </h2>
+                    <p className="text-xs text-muted mt-0.5">
+                      Urutan section dari atas ke bawah di website kamu — klik untuk langsung edit.
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setActiveTab("sections")}
-                    className="font-mono text-xs uppercase tracking-wider text-accent hover:underline"
+                    onClick={() => selectTab("sections")}
+                    className="font-mono text-[11px] text-accent hover:underline shrink-0"
                   >
-                    Buka Semua Teks →
+                    Semua Teks →
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {[
                     {
                       num: "01",
-                      title: "Welcome Intro & Hero",
-                      desc: "Animasi pembuka, judul besar, greeting, CTA, dan kartu 3D Lanyard.",
+                      title: "Hero & Scroll Velocity",
+                      desc: "Judul utama, greeting, CTA, dan teks berjalan.",
                       actions: [
                         { label: "Edit Hero", tab: "hero" as TabId },
-                        { label: "3D Lanyard", tab: "lanyard" as TabId },
-                        { label: "Teks Intro", tab: "sections" as TabId },
+                        { label: "Velocity", tab: "sections" as TabId },
                       ],
                     },
                     {
                       num: "02",
-                      title: "About Me",
-                      desc: "Profil diri, foto potret, filosofi desain, fokus kerja, dan minat.",
+                      title: "About Me & Discord",
+                      desc: "Bio, foto profil, dan Discord live status card.",
                       actions: [
-                        { label: "Edit About", tab: "about" as TabId },
+                        { label: "About", tab: "about" as TabId },
+                        { label: "Discord ID", tab: "sections" as TabId },
                       ],
                     },
                     {
                       num: "03",
-                      title: "What I Can Do & Stack",
-                      desc: "Daftar proyek, plate blueprint, dan stempel ikon teknologi filter.",
+                      title: "Works (3 Folders)",
+                      desc: "Projects, Photography, dan Short Films.",
                       actions: [
-                        { label: "Kelola Proyek", tab: "projects" as TabId },
-                        { label: "Stack Icons", tab: "languages" as TabId },
+                        { label: "Projects", tab: "projects" as TabId },
+                        { label: "Photos", tab: "photography" as TabId },
+                        { label: "Films", tab: "films" as TabId },
                       ],
                     },
                     {
                       num: "04",
-                      title: "Experience & Education",
-                      desc: "Riwayat pekerjaan, magang, organisasi, dan latar belakang pendidikan.",
+                      title: "GitHub & Steam",
+                      desc: "Heatmap GitHub, repo, Steam profile & My Games.",
+                      actions: [
+                        { label: "GitHub", tab: "github" as TabId },
+                        { label: "Steam", tab: "steam" as TabId },
+                      ],
+                    },
+                    {
+                      num: "05",
+                      title: "My Backgrounds",
+                      desc: "Flow diagram riwayat Experience & Education.",
                       actions: [
                         { label: "Experience", tab: "experience" as TabId },
                         { label: "Education", tab: "education" as TabId },
                       ],
                     },
                     {
-                      num: "05",
-                      title: "Visual Archive",
-                      desc: "Galeri foto, eksplorasi desain, dan toggle tampil/sembunyi.",
+                      num: "06",
+                      title: "Favorite Songs",
+                      desc: "Pemutar vinyl interaktif, MP3, Spotify & YouTube.",
                       actions: [
-                        { label: "Kelola Galeri", tab: "gallery" as TabId },
+                        { label: "Kelola Lagu", tab: "music" as TabId },
                       ],
                     },
                     {
-                      num: "06",
-                      title: "Tampilan, Warna & Kontak",
-                      desc: "Palet tema Light/Dark, kecepatan animasi, tautan sosial, dan SEO.",
+                      num: "07",
+                      title: "Landscape & Waifu",
+                      desc: "ScrollExpand widescreen & Waifu parallax showcase.",
                       actions: [
-                        { label: "Theme", tab: "theme" as TabId },
+                        { label: "Landscape", tab: "landscape" as TabId },
+                        { label: "Waifu", tab: "waifu" as TabId },
+                      ],
+                    },
+                    {
+                      num: "08",
+                      title: "My Documentation",
+                      desc: "Depth Carousel foto dokumentasi & backdrop-nya.",
+                      actions: [
+                        { label: "Dokumentasi", tab: "gallery" as TabId },
+                      ],
+                    },
+                    {
+                      num: "09",
+                      title: "Upvote, Socials & SEO",
+                      desc: "Saran & kritik, link sosmed, tema, dan favicon.",
+                      actions: [
+                        { label: "Feedback", tab: "feedback" as TabId },
                         { label: "Socials", tab: "socials" as TabId },
-                        { label: "General", tab: "general" as TabId },
+                        { label: "SEO", tab: "seo" as TabId },
                       ],
                     },
                   ].map((card) => (
                     <div
                       key={card.num}
-                      className="sketch-box-sm bg-paper p-5 flex flex-col justify-between gap-4"
+                      className="rounded-[8px] border border-ink/12 bg-paper p-4 flex flex-col justify-between gap-3.5"
                     >
                       <div>
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
-                          Section {card.num}
-                        </span>
-                        <h3 className="font-display font-bold text-base mt-0.5">
-                          {card.title}
-                        </h3>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-semibold text-sm text-ink">
+                            {card.title}
+                          </h3>
+                          <span className="font-mono text-[10px] text-muted">
+                            {card.num}
+                          </span>
+                        </div>
                         <p className="text-xs text-muted mt-1 leading-relaxed">
                           {card.desc}
                         </p>
                       </div>
-                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-ink/10">
+                      <div className="flex flex-wrap gap-1.5 pt-2.5 border-t border-ink/10">
                         {card.actions.map((act) => (
                           <button
                             key={act.label}
                             type="button"
-                            onClick={() => setActiveTab(act.tab)}
-                            className="px-2.5 py-1 rounded-lg border border-ink/25 bg-canvas text-[11px] font-mono hover:bg-ink hover:text-canvas transition-colors"
+                            onClick={() => selectTab(act.tab)}
+                            className="px-2.5 py-1 rounded-[5px] border border-ink/15 bg-canvas/80 text-[11px] font-medium text-ink hover:bg-ink hover:text-canvas transition-colors"
                           >
                             {act.label}
                           </button>
@@ -1285,30 +1326,6 @@ export function StudioDashboard({
                     </div>
                   ))}
                 </div>
-              </div>
-
-              {/* Quick Workflow Guide */}
-              <div className="sketch-box-sm bg-paper/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold">
-                    Tips Cepat
-                  </span>
-                  <p className="text-xs text-muted leading-relaxed">
-                    Menu di <strong>Page Content</strong> &amp; <strong>Look &amp; System</strong> memakai sistem Draft — tekan{" "}
-                    <kbd className="px-1.5 py-0.5 rounded bg-canvas border border-ink/20 font-mono text-[10px]">
-                      Ctrl+S
-                    </kbd>{" "}
-                    untuk simpan draft atau klik <strong>Publish Live</strong> agar tampil di web. Menu di{" "}
-                    <strong>Portfolio Items</strong> langsung tersimpan otomatis.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPreviewOpen(true)}
-                  className="shrink-0 px-4 py-2 rounded-xl border-2 border-ink bg-paper text-xs font-mono uppercase tracking-wider hover:bg-lavender"
-                >
-                  Buka Live Preview
-                </button>
               </div>
             </div>
           )}
@@ -3710,6 +3727,83 @@ export function StudioDashboard({
             );
           })()}
 
+          {activeTab === "steam" && (() => {
+            const st = draft.siteSettings.sectionCopyConfig.steam;
+            const patchSteam = (patch: Partial<typeof st>) => {
+              const nextCopy = {
+                ...draft.siteSettings.sectionCopyConfig,
+                steam: { ...st, ...patch },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+
+            return (
+              <div className="space-y-6">
+                <div className="rounded-[8px] border border-ink/12 bg-paper p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display font-bold text-lg">
+                        Steam Profile &amp; My Games Settings
+                      </h3>
+                      <p className="text-xs text-muted mt-0.5">
+                        Menampilkan profil Steam, background profil Steam asli, Recently Played, seluruh library My Games, dan halaman detail achievements <code>/steam/[appid]</code>.
+                      </p>
+                    </div>
+                    <Toggle
+                      label="Tampilkan Section Steam"
+                      checked={st.enabled}
+                      onChange={(v) => patchSteam({ enabled: v })}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field
+                      label="SteamID64 / Custom URL / Link Profil Steam"
+                      value={st.steamId}
+                      onChange={(v) => patchSteam({ steamId: v })}
+                    />
+                    <Field
+                      label="Main Heading"
+                      value={st.title}
+                      onChange={(v) => patchSteam({ title: v })}
+                    />
+                    <Field
+                      label="Annotation (Kanan Atas)"
+                      value={st.annotation}
+                      onChange={(v) => patchSteam({ annotation: v })}
+                    />
+                    <Field
+                      label="Subtitle Description"
+                      value={st.subtitle}
+                      onChange={(v) => patchSteam({ subtitle: v })}
+                    />
+                  </div>
+
+                  <div className="pt-3 border-t border-ink/10 flex flex-wrap gap-6">
+                    <Toggle
+                      label="Tampilkan Recently Played (2 Minggu Terakhir)"
+                      checked={st.showRecent}
+                      onChange={(v) => patchSteam({ showRecent: v })}
+                    />
+                    <Toggle
+                      label="Tampilkan My Games Library"
+                      checked={st.showTopGames}
+                      onChange={(v) => patchSteam({ showTopGames: v })}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {activeTab === "music" && (
             <MusicStudioPanel
               musicConfig={draft.siteSettings.sectionCopyConfig.music}
@@ -5509,14 +5603,14 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+      <label className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted mb-1.5">
         {label}
       </label>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3.5 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm focus:border-accent focus:outline-none"
+        className="w-full h-10 px-3 rounded-[6px] border border-ink/15 bg-canvas/80 text-sm text-ink focus:border-accent focus:outline-none transition-colors"
       />
     </div>
   );
@@ -5533,14 +5627,14 @@ function TextArea({
 }) {
   return (
     <div>
-      <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
+      <label className="block font-mono text-[11px] uppercase tracking-[0.12em] text-muted mb-1.5">
         {label}
       </label>
       <textarea
         rows={3}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3.5 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm focus:border-accent focus:outline-none"
+        className="w-full px-3 py-2.5 rounded-[6px] border border-ink/15 bg-canvas/80 text-sm text-ink focus:border-accent focus:outline-none transition-colors"
       />
     </div>
   );
