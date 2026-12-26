@@ -80,14 +80,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={cn(
         "dark",
-        "h-full",
         "antialiased",
         geistSans.variable,
         geistMono.variable,
         "font-sans"
       )}
     >
-      <body className="min-h-full flex flex-col paper-grain bg-canvas text-ink selection:bg-accent selection:text-white">
+      <body className="min-h-screen flex flex-col paper-grain bg-canvas text-ink selection:bg-accent selection:text-white">
         <script
           dangerouslySetInnerHTML={{
             __html:

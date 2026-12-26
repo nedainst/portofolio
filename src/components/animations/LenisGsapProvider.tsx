@@ -137,6 +137,7 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
       lenisInstance?.start();
+      lenisInstance?.resize();
     }
     return () => {
       document.documentElement.style.overflow = "";
@@ -163,6 +164,7 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.5,
+      autoResize: true,
     });
 
     setLenisInstance(lenis);
@@ -176,7 +178,29 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
     gsap.ticker.add(tickerCallback);
     gsap.ticker.lagSmoothing(0);
 
+    // Keep Lenis scroll limits & GSAP ScrollTrigger synced whenever async data (GitHub, Steam, Achievements) changes page height
+    let resizeRaf = 0;
+    const syncDimensions = () => {
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeRaf = window.requestAnimationFrame(() => {
+        lenis.resize();
+        ScrollTrigger.refresh();
+      });
+    };
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(syncDimensions)
+        : null;
+    if (resizeObserver && document.body) {
+      resizeObserver.observe(document.body);
+    }
+    window.addEventListener("load", syncDimensions);
+
     return () => {
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeObserver?.disconnect();
+      window.removeEventListener("load", syncDimensions);
       gsap.ticker.remove(tickerCallback);
       lenis.destroy();
       setLenisInstance(null);
