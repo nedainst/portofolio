@@ -105,10 +105,12 @@ export function MusicSection({
   enabled = true,
   doodlesVisible,
   copy,
+  inHorizontalTrack = false,
 }: {
   enabled?: boolean;
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["music"];
+  inHorizontalTrack?: boolean;
 }) {
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.music;
@@ -283,7 +285,10 @@ export function MusicSection({
       id="music"
       ref={sectionRef}
       aria-label="Favorite Songs"
-      className="section-pad bg-canvas relative overflow-x-clip"
+      className={cn(
+        "bg-canvas relative overflow-x-clip w-full",
+        inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
+      )}
     >
       {/* Hidden native audio engine */}
       {activeTrack && embedInfo.kind === "audio" && (
@@ -309,10 +314,21 @@ export function MusicSection({
 
       <div className="page-container">
         {/* Editorial Masthead */}
-        <div className="mb-10 sm:mb-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
+        <div
+          className={cn(
+            inHorizontalTrack ? "mb-5 lg:mb-6" : "mb-10 sm:mb-14"
+          )}
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 items-end">
             <div className="lg:col-span-8 min-w-0">
-              <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
+              <h2
+                className={cn(
+                  "font-display tracking-[-0.02em] leading-[0.95] text-balance break-words",
+                  inHorizontalTrack
+                    ? "text-[clamp(1.85rem,3.4vw,2.85rem)]"
+                    : "text-[clamp(2.1rem,5.5vw,4.5rem)]"
+                )}
+              >
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>
             </div>
@@ -320,11 +336,11 @@ export function MusicSection({
             {(c.annotation || c.subtitle) && (
               <div className="lg:col-span-4 lg:text-right">
                 {c.annotation && (
-                  <p className="font-hand text-xl sm:text-2xl text-accent leading-snug">
+                  <p className="font-hand text-sm sm:text-base text-accent leading-snug">
                     {c.annotation}
                   </p>
                 )}
-                {c.subtitle && (
+                {c.subtitle && !inHorizontalTrack && (
                   <p className="mt-2 text-sm text-muted leading-relaxed">
                     {c.subtitle}
                   </p>
@@ -348,7 +364,14 @@ export function MusicSection({
         ) : activeTrack ? (
           <div className="relative rounded-[4px] border border-ink/15 bg-paper overflow-hidden">
             {/* Main Grid: Left Turntable Deck + Right Tracklist */}
-            <div className="relative z-10 p-6 sm:p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div
+              className={cn(
+                "relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center",
+                inHorizontalTrack
+                  ? "p-5 sm:p-6 lg:p-8 gap-8 lg:gap-10"
+                  : "p-6 sm:p-8 lg:p-12 gap-10 lg:gap-12"
+              )}
+            >
               {/* LEFT: Spinning Vinyl + Cover Sleeve + Player Controls */}
               <div className="lg:col-span-7 flex flex-col items-center lg:items-start gap-7 min-w-0">
                 {/* Turntable Visual Stage */}

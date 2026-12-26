@@ -108,11 +108,13 @@ export function ExperienceSection({
   education,
   doodlesVisible,
   copy,
+  inHorizontalTrack = false,
 }: {
   experiences: ExperienceItem[];
   education: EducationItem[];
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["experience"];
+  inHorizontalTrack?: boolean;
 }) {
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.experience;
@@ -132,20 +134,34 @@ export function ExperienceSection({
     <section
       id="experience"
       aria-label="Backgrounds Flow Diagram"
-      className="section-pad bg-canvas overflow-x-clip"
+      className={cn(
+        "bg-canvas overflow-x-clip w-full",
+        inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
+      )}
     >
       <div className="page-container">
         {/* Editorial Masthead */}
-        <div className="mb-10 sm:mb-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div
+          className={cn(
+            inHorizontalTrack ? "mb-5 lg:mb-6" : "mb-10 sm:mb-12"
+          )}
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
+              <h2
+                className={cn(
+                  "font-display tracking-[-0.02em] leading-[0.95] text-balance break-words",
+                  inHorizontalTrack
+                    ? "text-[clamp(1.85rem,3.4vw,2.85rem)]"
+                    : "text-[clamp(2.1rem,5.5vw,4.5rem)]"
+                )}
+              >
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>
             </div>
 
             {c.annotation && (
-              <p className="font-hand text-xl sm:text-2xl text-accent leading-snug md:text-right max-w-sm">
+              <p className="font-hand text-sm sm:text-base text-accent leading-snug md:text-right max-w-sm">
                 {c.annotation}
               </p>
             )}
@@ -154,7 +170,13 @@ export function ExperienceSection({
 
         {/* Architectural Dot-Grid Flow Diagram Canvas */}
         <div
-          className="relative rounded-[4px] border border-ink/15 bg-paper/35 p-5 sm:p-8 lg:p-10"
+          data-lenis-prevent={inHorizontalTrack ? "" : undefined}
+          className={cn(
+            "relative rounded-[6px] border border-ink/15 bg-paper/35",
+            inHorizontalTrack
+              ? "p-4 sm:p-6 lg:max-h-[calc(100dvh-13.5rem)] lg:overflow-y-auto lg:overscroll-y-contain"
+              : "p-5 sm:p-8 lg:p-10"
+          )}
           style={{
             backgroundImage:
               "radial-gradient(color-mix(in srgb, var(--fg-primary) 13%, transparent) 1px, transparent 1px)",

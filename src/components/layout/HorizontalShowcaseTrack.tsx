@@ -150,7 +150,7 @@ export function HorizontalShowcaseTrack({
             className={cn(
               "w-full shrink-0",
               isPinnedMode &&
-                "lg:w-screen lg:h-[100dvh] lg:overflow-y-auto lg:pt-16 lg:pb-16"
+                "lg:w-screen lg:h-[100dvh] lg:flex lg:items-center lg:pt-14 lg:pb-14 lg:overflow-hidden"
             )}
           >
             {panel.node}

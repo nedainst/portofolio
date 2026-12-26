@@ -223,6 +223,7 @@ export function PortfolioShell({
                           education={education}
                           doodlesVisible={doodlesVisible}
                           copy={sectionCopy.experience}
+                          inHorizontalTrack
                         />
                       ),
                     },
@@ -238,6 +239,7 @@ export function PortfolioShell({
                           enabled={sectionCopy.music.enabled}
                           doodlesVisible={doodlesVisible}
                           copy={sectionCopy.music}
+                          inHorizontalTrack
                         />
                       ),
                     },

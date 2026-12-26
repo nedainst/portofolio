@@ -445,26 +445,40 @@ export function GithubSection({
       id="github"
       ref={sectionRef}
       aria-label="GitHub Profile Showcase"
-      className="section-pad bg-canvas overflow-x-clip"
+      className={cn(
+        "bg-canvas overflow-x-clip w-full",
+        inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
+      )}
     >
       <div className="page-container">
         {/* Section Header */}
-        <div className="mb-10 sm:mb-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div
+          className={cn(
+            inHorizontalTrack ? "mb-5 lg:mb-6" : "mb-10 sm:mb-12"
+          )}
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
+              <h2
+                className={cn(
+                  "font-display tracking-[-0.02em] leading-[0.95] text-balance break-words",
+                  inHorizontalTrack
+                    ? "text-[clamp(1.85rem,3.4vw,2.85rem)]"
+                    : "text-[clamp(2.1rem,5.5vw,4.5rem)]"
+                )}
+              >
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>
             </div>
 
             {(c.annotation || c.subtitle) && (
-              <div className="md:text-right max-w-sm space-y-1.5">
+              <div className="md:text-right max-w-sm space-y-1">
                 {c.annotation && (
-                  <p className="font-hand text-xl sm:text-2xl text-accent leading-snug">
+                  <p className="font-hand text-sm sm:text-base text-accent leading-snug">
                     {c.annotation}
                   </p>
                 )}
-                {c.subtitle && (
+                {c.subtitle && !inHorizontalTrack && (
                   <p className="text-sm text-muted leading-relaxed">
                     {c.subtitle}
                   </p>
@@ -506,10 +520,20 @@ export function GithubSection({
             </a>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          <div
+            className={cn(
+              "grid grid-cols-1 lg:grid-cols-12 items-start",
+              inHorizontalTrack ? "gap-5 lg:gap-6" : "gap-8 lg:gap-10"
+            )}
+          >
             {/* LEFT SIDEBAR (4 cols): Authentic GitHub Profile Rail */}
-            <aside data-gh-profile className="lg:col-span-4 space-y-6 will-change-transform">
-              <div className="rounded-[4px] border border-ink/15 bg-paper p-6 space-y-6">
+            <aside data-gh-profile className="lg:col-span-4 space-y-5 will-change-transform">
+              <div
+                className={cn(
+                  "rounded-[6px] border border-ink/15 bg-paper",
+                  inHorizontalTrack ? "p-4 sm:p-5 space-y-4" : "p-6 space-y-6"
+                )}
+              >
                 {/* Identity */}
                 <div className="flex items-center gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -697,12 +721,23 @@ export function GithubSection({
             </aside>
 
             {/* RIGHT MAIN STAGE (8 cols): Heatmap + Pinned Repos + Activity */}
-            <div data-gh-stage className="lg:col-span-8 space-y-8 min-w-0 will-change-transform">
+            <div
+              data-gh-stage
+              className={cn(
+                "lg:col-span-8 min-w-0 will-change-transform",
+                inHorizontalTrack ? "space-y-4" : "space-y-8"
+              )}
+            >
               {/* 1. Full-Width Contribution Heatmap */}
               {c.showHeatmap && heatmapWeeks.length > 0 && (
                 <div
                   data-gh-heatmap
-                  className="rounded-[4px] border border-ink/15 bg-paper p-5 sm:p-6 space-y-4 will-change-transform"
+                  className={cn(
+                    "rounded-[6px] border border-ink/15 bg-paper will-change-transform",
+                    inHorizontalTrack
+                      ? "p-4 space-y-2.5"
+                      : "p-5 sm:p-6 space-y-4"
+                  )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-ink">
@@ -828,13 +863,22 @@ export function GithubSection({
 
                   <div
                     data-gh-repo-grid
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                    className={cn(
+                      "grid grid-cols-1 sm:grid-cols-2",
+                      inHorizontalTrack ? "xl:grid-cols-3 gap-3" : "gap-4"
+                    )}
                   >
-                    {visibleRepos.map((repo) => (
+                    {(inHorizontalTrack
+                      ? visibleRepos.slice(0, 6)
+                      : visibleRepos
+                    ).map((repo) => (
                       <article
                         key={repo.id}
                         data-gh-repo
-                        className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper p-5 flex flex-col justify-between gap-4 transition-colors will-change-transform"
+                        className={cn(
+                          "group rounded-[6px] border border-ink/15 hover:border-ink/40 bg-paper flex flex-col justify-between transition-colors will-change-transform",
+                          inHorizontalTrack ? "p-3.5 gap-2.5" : "p-5 gap-4"
+                        )}
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-3">
@@ -919,9 +963,14 @@ export function GithubSection({
                 </div>
               )}
 
-              {/* 3. Recent Public Activity */}
+              {/* 3. Recent Public Activity (shown on vertical mobile or non-horizontal mode to keep desktop slide cleanly framed) */}
               {c.showActivity && data.activity.length > 0 && (
-                <div className="space-y-3 pt-2">
+                <div
+                  className={cn(
+                    "space-y-3 pt-1",
+                    inHorizontalTrack && "lg:hidden"
+                  )}
+                >
                   <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted block">
                     Recent Activity
                   </span>
