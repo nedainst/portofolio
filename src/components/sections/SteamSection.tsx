@@ -468,11 +468,6 @@ export function SteamSection({
         <div className="pb-8 sm:pb-10 border-b border-ink/15 mb-10 sm:mb-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="min-w-0">
-              {c.eyebrow && (
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted block mb-3">
-                  {c.eyebrow}
-                </span>
-              )}
               <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>

@@ -312,11 +312,6 @@ export function MusicSection({
         <div className="pb-8 sm:pb-12 border-b border-ink/15 mb-10 sm:mb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
             <div className="lg:col-span-8 min-w-0">
-              {c.eyebrow && (
-                <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
-                  {c.eyebrow}
-                </span>
-              )}
               <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>

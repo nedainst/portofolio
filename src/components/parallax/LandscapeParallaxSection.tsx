@@ -192,13 +192,6 @@ export function LandscapeParallaxSection({
           <div className="section-pad bg-canvas">
             <div className="page-container space-y-6">
               <div className="space-y-3 max-w-2xl">
-                <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                  {c.eyebrow && <span className="text-ink">{c.eyebrow}</span>}
-                  {c.eyebrow && (
-                    <span aria-hidden="true" className="w-6 h-px bg-ink/30" />
-                  )}
-                  <span>00 FRAMES // {ownerName}</span>
-                </div>
                 {c.title && (
                   <h2 className="font-display font-extrabold tracking-tight leading-[0.98] text-[clamp(1.75rem,7vw,4rem)] text-balance">
                     <MaskedTextReveal text={c.title} trigger="scroll" stagger={0.05} />
