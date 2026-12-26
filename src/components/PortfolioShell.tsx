@@ -130,7 +130,7 @@ export function PortfolioShell({
           doodlesVisible={doodlesVisible}
           copy={sectionCopy.nav}
         />
-        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 outline-none">
           <HeroSection
             hero={heroContent}
             lanyard={lanyardSettings}

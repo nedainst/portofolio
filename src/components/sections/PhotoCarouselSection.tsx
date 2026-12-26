@@ -162,10 +162,7 @@ export function PhotoCarouselSection({
       id="archive"
       ref={sectionRef}
       aria-label="Visual Archive"
-      className={cn(
-        "section-pad overflow-x-clip",
-        hasBackdrop ? "bg-transparent" : "bg-canvas"
-      )}
+      className="section-pad overflow-x-clip bg-transparent"
     >
       <div className="page-container">
         {/* Editorial Masthead with View Mode Switcher */}

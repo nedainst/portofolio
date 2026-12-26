@@ -135,7 +135,7 @@ export function ExperienceSection({
       id="experience"
       aria-label="Backgrounds Flow Diagram"
       className={cn(
-        "bg-canvas overflow-x-clip w-full",
+        "bg-transparent overflow-x-clip w-full",
         inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
       )}
     >

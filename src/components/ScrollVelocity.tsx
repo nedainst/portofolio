@@ -144,7 +144,7 @@ export function ScrollVelocity({
   return (
     <div
       aria-hidden="true"
-      className="relative bg-canvas py-5 sm:py-7 overflow-hidden select-none"
+      className="relative bg-transparent py-5 sm:py-7 overflow-hidden select-none"
       style={{
         maskImage:
           "linear-gradient(to right, transparent, black 7%, black 93%, transparent)",

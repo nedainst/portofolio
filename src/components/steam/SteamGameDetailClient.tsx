@@ -176,7 +176,7 @@ export function SteamGameDetailClient({
   };
 
   return (
-    <div className="min-h-screen bg-canvas pt-20 pb-24">
+    <div className="relative z-10 min-h-screen bg-transparent pt-20 pb-24">
       <div className="page-container space-y-10 sm:space-y-12">
         {/* Top Back Navigation */}
         <div className="flex items-center justify-between gap-4">

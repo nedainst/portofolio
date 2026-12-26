@@ -488,7 +488,7 @@ export function SteamSection({
       ref={sectionRef}
       aria-label="Steam Profile Showcase"
       className={cn(
-        "bg-canvas overflow-x-clip w-full",
+        "bg-transparent overflow-x-clip w-full",
         inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
       )}
     >

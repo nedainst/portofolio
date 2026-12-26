@@ -286,7 +286,7 @@ export function MusicSection({
       ref={sectionRef}
       aria-label="Favorite Songs"
       className={cn(
-        "bg-canvas relative overflow-x-clip w-full",
+        "bg-transparent relative overflow-x-clip w-full",
         inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
       )}
     >

@@ -446,7 +446,7 @@ export function GithubSection({
       ref={sectionRef}
       aria-label="GitHub Profile Showcase"
       className={cn(
-        "bg-canvas overflow-x-clip w-full",
+        "bg-transparent overflow-x-clip w-full",
         inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
       )}
     >

@@ -86,7 +86,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         "font-sans"
       )}
     >
-      <body className="min-h-screen flex flex-col paper-grain bg-canvas text-ink selection:bg-accent selection:text-white">
+      <body className="min-h-screen flex flex-col paper-grain bg-canvas text-ink selection:bg-accent selection:text-white relative">
+        <div aria-hidden="true" className="topo-bg-layer" />
         <script
           dangerouslySetInnerHTML={{
             __html:

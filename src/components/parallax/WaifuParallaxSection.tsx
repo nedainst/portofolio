@@ -253,11 +253,7 @@ export function WaifuParallaxSection({
       id="waifu"
       ref={rootRef}
       aria-label="Anime Waifu Showcase"
-      className={
-        hasLandscapeBackdrop
-          ? "section-pad overflow-x-clip bg-transparent"
-          : "section-pad bg-canvas overflow-x-clip"
-      }
+      className="section-pad overflow-x-clip bg-transparent"
     >
       <div className="page-container">
         {/* Editorial Masthead */}
