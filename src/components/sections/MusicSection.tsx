@@ -283,7 +283,7 @@ export function MusicSection({
       id="music"
       ref={sectionRef}
       aria-label="Favorite Songs"
-      className="section-pad border-t border-ink/15 bg-canvas relative overflow-x-clip"
+      className="section-pad bg-canvas relative overflow-x-clip"
     >
       {/* Hidden native audio engine */}
       {activeTrack && embedInfo.kind === "audio" && (
@@ -309,7 +309,7 @@ export function MusicSection({
 
       <div className="page-container">
         {/* Editorial Masthead */}
-        <div className="pb-8 sm:pb-12 border-b border-ink/15 mb-10 sm:mb-14">
+        <div className="mb-10 sm:mb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
             <div className="lg:col-span-8 min-w-0">
               <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">

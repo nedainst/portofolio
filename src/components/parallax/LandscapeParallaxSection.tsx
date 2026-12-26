@@ -184,7 +184,7 @@ export function LandscapeParallaxSection({
       id="landscape"
       ref={rootRef}
       aria-label="Landscape Gallery"
-      className="border-t border-ink/15 overflow-x-clip"
+      className="overflow-x-clip"
     >
       {/* 1. Full-Bleed Widescreen ScrollExpand Opening (or clean compact card if empty) */}
       {!heroPhoto ? (

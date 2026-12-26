@@ -390,7 +390,7 @@ export function HeroSection({
         </div>
 
         {/* FULL-WIDTH BOTTOM BAR: Social Links (Left) + Clean TechText Specimen (Right) */}
-        <div className="hero-stagger mt-10 lg:mt-12 pt-5 border-t border-ink/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="hero-stagger mt-10 lg:mt-12 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           {socialLinks.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               {socialLinks.map((s) => {

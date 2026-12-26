@@ -461,11 +461,11 @@ export function SteamSection({
       id="steam"
       ref={sectionRef}
       aria-label="Steam Profile Showcase"
-      className="section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
+      className="section-pad bg-canvas overflow-x-clip"
     >
       <div className="page-container">
         {/* Editorial Masthead */}
-        <div className="pb-8 sm:pb-10 border-b border-ink/15 mb-10 sm:mb-12">
+        <div className="mb-10 sm:mb-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="min-w-0">
               <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">

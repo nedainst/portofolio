@@ -80,7 +80,7 @@ export function AboutSection({
     .slice(0, 5);
 
   return (
-    <section id="about" className="section-pad border-t border-ink/15 overflow-x-clip">
+    <section id="about" className="section-pad overflow-x-clip">
       <div className="page-container">
         <SectionHeader
           number={c.number}

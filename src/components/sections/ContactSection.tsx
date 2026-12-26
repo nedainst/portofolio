@@ -170,7 +170,7 @@ export function ContactSection({
   return (
     <section
       id="contact"
-      className="section-pad border-t border-ink/15 overflow-x-clip"
+      className="section-pad overflow-x-clip"
     >
       <div className="page-container">
         <SectionHeader

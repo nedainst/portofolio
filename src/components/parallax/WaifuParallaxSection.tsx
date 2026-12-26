@@ -256,12 +256,12 @@ export function WaifuParallaxSection({
       className={
         hasLandscapeBackdrop
           ? "section-pad overflow-x-clip bg-transparent"
-          : "section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
+          : "section-pad bg-canvas overflow-x-clip"
       }
     >
       <div className="page-container">
         {/* Editorial Masthead */}
-        <div className="pb-8 sm:pb-12 border-b border-ink/15 mb-12 sm:mb-16">
+        <div className="mb-10 sm:mb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
             <div className="lg:col-span-8 min-w-0">
               <h2 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(1.85rem,5.5vw,4.25rem)] text-balance break-words">

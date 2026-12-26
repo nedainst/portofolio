@@ -253,13 +253,13 @@ export function ProjectsSection({
   return (
     <section
       id="works"
-      className="section-pad border-t border-ink/15 overflow-x-clip"
+      className="section-pad overflow-x-clip"
     >
       <div className="page-container">
         {/* Editorial Masthead */}
         <ScrollReveal
           variant="up"
-          className="pb-8 sm:pb-12 border-b border-ink/15 mb-12 sm:mb-16"
+          className="mb-10 sm:mb-14"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
             <div className="lg:col-span-8 min-w-0">

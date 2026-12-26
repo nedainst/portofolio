@@ -164,12 +164,12 @@ export function PhotoCarouselSection({
       aria-label="Visual Archive"
       className={cn(
         "section-pad overflow-x-clip",
-        hasBackdrop ? "bg-transparent" : "border-t border-ink/15 bg-canvas"
+        hasBackdrop ? "bg-transparent" : "bg-canvas"
       )}
     >
       <div className="page-container">
         {/* Editorial Masthead with View Mode Switcher */}
-        <div className="pb-8 sm:pb-10 border-b border-ink/15 mb-8 sm:mb-12">
+        <div className="mb-8 sm:mb-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="min-w-0 max-w-3xl">
               <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
@@ -391,7 +391,7 @@ export function PhotoCarouselSection({
   return (
     <div
       id="documentation-landscape"
-      className="border-t border-ink/15 overflow-x-clip"
+      className="overflow-x-clip"
     >
       <ScrollExpand
         initialRadius={24}

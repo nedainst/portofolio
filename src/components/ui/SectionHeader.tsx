@@ -46,8 +46,6 @@ export function SectionHeader({
       {underline && (
         <ScribbleUnderline className="mt-2.5 sm:mt-3 w-24 sm:w-32 text-ink/60" />
       )}
-
-      <div className="mt-6 sm:mt-8 h-px w-full bg-ink/15" />
     </ScrollReveal>
   );
 }
