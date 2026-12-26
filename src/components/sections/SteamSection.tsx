@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowUpRight,
   Clock,
@@ -11,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
+import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import {
   DEFAULT_SECTION_COPY,
   type SectionCopyConfig,
@@ -144,6 +147,9 @@ export function SteamSection({
 }) {
   const c = copy ?? DEFAULT_SECTION_COPY.steam;
   const steamId = (c.steamId || "").trim();
+  const { reducedMotion, gsapEnabled, parallaxEnabled, intensity } =
+    useAnimationConfig();
+  const sectionRef = useRef<HTMLElement>(null);
 
   const [data, setData] = useState<SteamPayload | null>(null);
   const [loading, setLoading] = useState(Boolean(steamId));
@@ -210,6 +216,196 @@ export function SteamSection({
     return list;
   }, [allLibraryGames, searchQuery, sortBy]);
 
+  // Fluid GSAP ScrollTrigger choreography once Steam data mounts
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root || !data?.profile || reducedMotion || !gsapEnabled) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const mult =
+      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.2 : 1;
+
+    const ctx = gsap.context(() => {
+      // 1. Cinematic Steam Hero Banner glide-in
+      const bannerEl = root.querySelector<HTMLElement>("[data-steam-banner]");
+      if (bannerEl) {
+        gsap.fromTo(
+          bannerEl,
+          { y: 34 * mult, scale: 0.985, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.9,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: bannerEl,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+
+        // Subtle scroll-linked artwork parallax inside the banner
+        if (parallaxEnabled) {
+          const backdropEl = bannerEl.querySelector<HTMLElement>(
+            "[data-steam-backdrop]"
+          );
+          if (backdropEl) {
+            gsap.fromTo(
+              backdropEl,
+              { y: -16 * mult },
+              {
+                y: 16 * mult,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: bannerEl,
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: 0.9,
+                  invalidateOnRefresh: true,
+                },
+              }
+            );
+          }
+        }
+      }
+
+      // 2. Smooth numeric roll-up counters (Games, Hours, Badges, Past 2W)
+      const counterEls = root.querySelectorAll<HTMLElement>(
+        "[data-steam-counter]"
+      );
+      counterEls.forEach((el) => {
+        const target = Number(el.dataset.target || "0");
+        const useLocale = el.dataset.locale === "1";
+        const decimals = Number(el.dataset.decimals || "0");
+        if (!Number.isFinite(target) || target <= 0) return;
+        const obj = { val: 0 };
+        gsap.to(obj, {
+          val: target,
+          duration: 1.25,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 90%",
+            once: true,
+          },
+          onUpdate: () => {
+            if (decimals > 0) {
+              el.textContent = obj.val.toFixed(decimals).replace(/\.0$/, "");
+            } else {
+              const rounded = Math.round(obj.val);
+              el.textContent = useLocale
+                ? rounded.toLocaleString("id-ID")
+                : String(rounded);
+            }
+          },
+        });
+      });
+
+      // 3. Spotlight Feature Card glide-in
+      const spotlightEl = root.querySelector<HTMLElement>(
+        "[data-steam-spotlight]"
+      );
+      if (spotlightEl) {
+        gsap.fromTo(
+          spotlightEl,
+          { y: 32 * mult, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.85,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: spotlightEl,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      // 4. Recently Played rows fluid cascade
+      const recentList = root.querySelector<HTMLElement>("[data-steam-recent]");
+      const recentRows = root.querySelectorAll<HTMLElement>(
+        "[data-steam-recent-row]"
+      );
+      if (recentList && recentRows.length > 0) {
+        gsap.fromTo(
+          recentRows,
+          { x: 20 * mult, opacity: 0 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: recentList,
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+      }
+
+      // 5. My Games Library shelf + crisp wave for initial visible cards
+      const libraryWrap = root.querySelector<HTMLElement>(
+        "[data-steam-library]"
+      );
+      if (libraryWrap) {
+        gsap.fromTo(
+          libraryWrap,
+          { y: 26 * mult, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.75,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: libraryWrap,
+              start: "top 90%",
+              once: true,
+            },
+          }
+        );
+
+        const initialCards = Array.from(
+          libraryWrap.querySelectorAll<HTMLElement>("[data-steam-game]")
+        ).slice(0, 12);
+        if (initialCards.length > 0) {
+          gsap.fromTo(
+            initialCards,
+            { y: 22 * mult, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.55,
+              stagger: 0.035,
+              ease: "power2.out",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: libraryWrap,
+                start: "top 88%",
+                once: true,
+              },
+            }
+          );
+        }
+      }
+    }, root);
+
+    const raf = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ctx.revert();
+    };
+  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity]);
+
   if (!enabled || !c.enabled) return null;
 
   const profile = data?.profile;
@@ -250,6 +446,7 @@ export function SteamSection({
   return (
     <section
       id="steam"
+      ref={sectionRef}
       aria-label="Steam Profile Showcase"
       className="section-pad border-t border-ink/15 bg-canvas overflow-x-clip"
     >
@@ -347,15 +544,19 @@ export function SteamSection({
           /* NEW LAYOUT: Full-Width Cinematic Steam Banner -> 5/7 Spotlight & Recent -> Full-Width 4-Col Library */
           <div className="space-y-10 sm:space-y-12">
             {/* BAND 1: Full-Width Cinematic Steam Profile Hero Banner */}
-            <div className="relative rounded-[6px] overflow-hidden border border-ink/15 bg-[#12151c] text-[#f2ece1]">
+            <div
+              data-steam-banner
+              className="relative rounded-[6px] overflow-hidden border border-ink/15 bg-[#12151c] text-[#f2ece1] will-change-transform"
+            >
               {/* Subtle Full-Bleed Artwork Backdrop */}
               {bannerBackdropUrl && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
+                  data-steam-backdrop
                   src={bannerBackdropUrl}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-25 scale-105"
+                  className="pointer-events-none absolute -inset-y-6 inset-x-0 w-full h-[calc(100%+3rem)] object-cover opacity-25 scale-105 will-change-transform"
                 />
               )}
               <div
@@ -453,7 +654,11 @@ export function SteamSection({
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
                       Games
                     </span>
-                    <p className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5">
+                    <p
+                      data-steam-counter
+                      data-target={stats.totalGames}
+                      className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5"
+                    >
                       {stats.totalGames}
                     </p>
                   </div>
@@ -461,7 +666,12 @@ export function SteamSection({
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
                       Hours
                     </span>
-                    <p className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5">
+                    <p
+                      data-steam-counter
+                      data-target={stats.totalHours}
+                      data-locale="1"
+                      className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5"
+                    >
                       {stats.totalHours.toLocaleString("id-ID")}
                     </p>
                   </div>
@@ -469,7 +679,17 @@ export function SteamSection({
                     <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
                       Badges
                     </span>
-                    <p className="font-display text-3xl sm:text-4xl text-[#66c0f4] tabular-nums mt-0.5">
+                    <p
+                      data-steam-counter={
+                        typeof stats.badgeCount === "number" ? "" : undefined
+                      }
+                      data-target={
+                        typeof stats.badgeCount === "number"
+                          ? stats.badgeCount
+                          : undefined
+                      }
+                      className="font-display text-3xl sm:text-4xl text-[#66c0f4] tabular-nums mt-0.5"
+                    >
                       {typeof stats.badgeCount === "number"
                         ? stats.badgeCount
                         : "–"}
@@ -480,7 +700,13 @@ export function SteamSection({
                       Past 2W
                     </span>
                     <p className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5">
-                      {stats.recentHours}
+                      <span
+                        data-steam-counter
+                        data-target={stats.recentHours}
+                        data-decimals="1"
+                      >
+                        {stats.recentHours}
+                      </span>
                       <span className="text-sm font-mono text-[#8f98a0] ml-0.5">
                         h
                       </span>
@@ -495,7 +721,10 @@ export function SteamSection({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 {/* Left 5 cols: Currently Playing OR #1 All-Time Most Played Feature */}
                 {(profile.currentGame || topGame) && (
-                  <div className="lg:col-span-5 space-y-3">
+                  <div
+                    data-steam-spotlight
+                    className="lg:col-span-5 space-y-3 will-change-transform"
+                  >
                     <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted inline-flex items-center gap-2">
                       {profile.currentGame ? (
                         <>
@@ -592,14 +821,18 @@ export function SteamSection({
                   </div>
 
                   {c.showRecent && recentGames.length > 0 ? (
-                    <div className="border-y border-ink/15 divide-y divide-ink/12">
+                    <div
+                      data-steam-recent
+                      className="border-y border-ink/15 divide-y divide-ink/12"
+                    >
                       {recentGames.map((game) => (
                         <a
                           key={game.appid}
+                          data-steam-recent-row
                           href={game.storeUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="group py-3.5 flex items-center gap-4 hover:bg-paper/60 px-2 -mx-2 rounded-[4px] transition-colors"
+                          className="group py-3.5 flex items-center gap-4 hover:bg-paper/60 px-2 -mx-2 rounded-[4px] transition-colors will-change-transform"
                         >
                           <div className="relative w-24 sm:w-28 aspect-[460/215] rounded-[3px] overflow-hidden border border-ink/15 bg-canvas shrink-0">
                             <SteamGameThumb
@@ -637,7 +870,7 @@ export function SteamSection({
 
             {/* BAND 3: Full-Width "My Games" Library Shelf (4 columns on desktop!) */}
             {allLibraryGames.length > 0 ? (
-              <div className="space-y-4">
+              <div data-steam-library className="space-y-4 will-change-transform">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ink/15">
                   <div className="flex items-center gap-2.5">
                     <Library className="w-4 h-4 text-accent shrink-0" />
@@ -712,10 +945,11 @@ export function SteamSection({
                     {filteredLibrary.map((game) => (
                       <a
                         key={game.appid}
+                        data-steam-game
                         href={game.storeUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col"
+                        className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col will-change-transform"
                       >
                         <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
                           <SteamGameThumb
