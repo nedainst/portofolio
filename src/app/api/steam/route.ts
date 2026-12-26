@@ -150,8 +150,8 @@ export async function GET(req: Request) {
     );
   }
 
-  // Fetch Summary, Level, Recently Played, and Owned Games in parallel
-  const [summaryRes, levelRes, recentRes, ownedRes] = await Promise.all([
+  // Fetch Summary, Level, Badges, Recently Played, and Owned Games in parallel
+  const [summaryRes, levelRes, badgesRes, recentRes, ownedRes] = await Promise.all([
     fetchSteamJson<{ response?: { players?: SteamPlayer[] } }>(
       `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${encodeURIComponent(
         apiKey
@@ -160,6 +160,18 @@ export async function GET(req: Request) {
     ),
     fetchSteamJson<{ response?: { player_level?: number } }>(
       `https://api.steampowered.com/IPlayerService/GetSteamLevel/v1/?key=${encodeURIComponent(
+        apiKey
+      )}&steamid=${steamId64}`,
+      1800
+    ),
+    fetchSteamJson<{
+      response?: {
+        player_xp?: number;
+        player_level?: number;
+        badges?: Array<{ badgeid: number }>;
+      };
+    }>(
+      `https://api.steampowered.com/IPlayerService/GetBadges/v1/?key=${encodeURIComponent(
         apiKey
       )}&steamid=${steamId64}`,
       1800
@@ -189,7 +201,12 @@ export async function GET(req: Request) {
     );
   }
 
-  const level = levelRes?.response?.player_level ?? null;
+  const level =
+    levelRes?.response?.player_level ?? badgesRes?.response?.player_level ?? null;
+  const xp = badgesRes?.response?.player_xp ?? null;
+  const badgeCount = Array.isArray(badgesRes?.response?.badges)
+    ? badgesRes.response.badges.length
+    : null;
   const recentRaw = recentRes?.response?.games ?? [];
   const ownedRaw = ownedRes?.response?.games ?? [];
   const totalGames = ownedRes?.response?.game_count ?? ownedRaw.length;
@@ -254,6 +271,8 @@ export async function GET(req: Request) {
       },
       stats: {
         level,
+        xp,
+        badgeCount,
         totalGames,
         totalHours: Math.round(totalMinutesAllTime / 60),
         recentHours: Number((totalMinutesTwoWeeks / 60).toFixed(1)),
