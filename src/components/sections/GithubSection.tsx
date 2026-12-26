@@ -296,7 +296,7 @@ export function GithubSection({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* LEFT SIDEBAR (4 cols): Authentic GitHub Profile Rail */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-28 space-y-6">
+            <aside className="lg:col-span-4 space-y-6">
               <div className="rounded-[4px] border border-ink/15 bg-paper p-6 space-y-6">
                 {/* Identity */}
                 <div className="flex items-center gap-4">

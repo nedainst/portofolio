@@ -345,7 +345,7 @@ export function SteamSection({
           /* 2-Column Steam Dossier */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* LEFT SIDEBAR (4 cols): Authentic Steam Profile Card */}
-            <aside className="lg:col-span-4 lg:sticky lg:top-28">
+            <aside className="lg:col-span-4">
               <div className="rounded-[10px] overflow-hidden border border-white/10 bg-[#171a21] text-[#e5e9f0] shadow-[0_20px_48px_-24px_rgba(0,0,0,0.75)]">
                 {/* Atmospheric Game Banner Header */}
                 <div className="relative h-[112px] w-full bg-[#1b2838] overflow-hidden">
