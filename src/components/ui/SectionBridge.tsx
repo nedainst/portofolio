@@ -1,19 +1,18 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { motion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
 import { ArrowDown } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 
 /**
- * Curated non-repetitive kinetic transition bridges between homepage sections:
- * 1. "stack-ribbon"   — Sleek slightly-angled stack/discipline ticker (About -> Works)
- * 2. "telemetry"      — Scroll-scrubbed progress beam + live archive counts (Works -> GitHub)
- * 3. "kinetic-split"  — Opposing scroll-scrubbed typography drift (Steam -> Experience)
- * 4. "waveform"       — Scroll-velocity reactive audio bars (Experience -> Music)
- * 5. "feedback-cue"   — Kinetic scroll prompt leading into Upvote & Feedback (Archive -> Contact)
+ * 5 Bespoke Non-Generic Interactive Section Bridges:
+ * 1. "stack-ribbon"  — Interactive Topographic Elevation Ruler (cursor-tracked needle cycling stack items)
+ * 2. "telemetry"     — Scroll-Scrubbed 35mm Aperture & Code Brackets
+ * 3. "kinetic-split" — Interactive Pluckable Elastic String (SVG Bezier + GSAP elastic.out spring)
+ * 4. "waveform"      — Scroll-Scrubbed Analog Sine Groove + Diamond Stylus (leads into Vinyl Music)
+ * 5. "feedback-cue"  — Mechanical Split-Flap Scramble Cue (leads into Upvote & Feedback)
  */
 export function SectionBridge({
   variant,
@@ -32,266 +31,554 @@ export function SectionBridge({
   metaRight?: string;
 }) {
   const { reducedMotion, gsapEnabled, scrollTo } = useAnimationConfig();
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || reducedMotion || !gsapEnabled) return;
-    if (variant !== "telemetry" && variant !== "kinetic-split" && variant !== "feedback-cue") {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      if (variant === "telemetry") {
-        const beam = root.querySelector<HTMLElement>("[data-bridge-beam]");
-        if (beam) {
-          gsap.fromTo(
-            beam,
-            { scaleX: 0.08 },
-            {
-              scaleX: 1,
-              ease: "none",
-              transformOrigin: "left center",
-              scrollTrigger: {
-                trigger: root,
-                start: "top 92%",
-                end: "bottom 25%",
-                scrub: 0.7,
-              },
-            }
-          );
-        }
-      }
-
-      if (variant === "kinetic-split") {
-        const left = root.querySelector<HTMLElement>("[data-drift-left]");
-        const right = root.querySelector<HTMLElement>("[data-drift-right]");
-        if (left) {
-          gsap.fromTo(
-            left,
-            { x: -36 },
-            {
-              x: 36,
-              ease: "none",
-              scrollTrigger: {
-                trigger: root,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.8,
-              },
-            }
-          );
-        }
-        if (right) {
-          gsap.fromTo(
-            right,
-            { x: 36 },
-            {
-              x: -36,
-              ease: "none",
-              scrollTrigger: {
-                trigger: root,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: 0.8,
-              },
-            }
-          );
-        }
-      }
-
-      if (variant === "feedback-cue") {
-        const cue = root.querySelector<HTMLElement>("[data-cue-text]");
-        if (cue) {
-          gsap.fromTo(
-            cue,
-            { x: 28, opacity: 0.45 },
-            {
-              x: 0,
-              opacity: 1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: root,
-                start: "top 92%",
-                end: "top 45%",
-                scrub: 0.7,
-              },
-            }
-          );
-        }
-      }
-    }, root);
-
-    return () => ctx.revert();
-  }, [variant, reducedMotion, gsapEnabled]);
 
   if (variant === "stack-ribbon") {
-    const tags =
-      items.length > 0
-        ? items
-        : [
-            "Next.js",
-            "TypeScript",
-            "React",
-            "Tailwind CSS",
-            "GSAP",
-            "Photography",
-            "Short Films",
-            "UI Engineering",
-          ];
-    const loop = [...tags, ...tags, ...tags];
-
     return (
-      <div
-        aria-hidden="true"
-        className="relative py-3 sm:py-4 overflow-hidden select-none"
-      >
-        <div className="bg-paper/80 border-y border-ink/10 py-3 sm:py-3.5 lg:-rotate-[0.55deg] scale-[1.01]">
-          <div
-            className="flex items-center gap-6 sm:gap-8 w-max animate-marquee"
-            style={
-              {
-                "--duration": reducedMotion ? "0s" : "30s",
-                "--gap": "2rem",
-              } as React.CSSProperties
-            }
-          >
-            {loop.map((tag, idx) => (
-              <span
-                key={`${tag}-${idx}`}
-                className="inline-flex items-center gap-6 sm:gap-8 font-mono text-xs sm:text-[13px] uppercase tracking-[0.18em] text-ink/75 whitespace-nowrap"
-              >
-                <span>{tag}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-accent/80 shrink-0" />
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
+      <TopographicElevationRuler items={items} reducedMotion={reducedMotion} />
     );
   }
 
   if (variant === "telemetry") {
     return (
-      <div ref={rootRef} className="py-4 sm:py-6 overflow-x-clip">
-        <div className="page-container">
-          <div className="rounded-[6px] bg-paper/65 border border-ink/10 px-4 sm:px-6 py-3.5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted">
-              <span className="text-ink/85 font-medium">
-                {metaLeft || "WORKS -> OPEN SOURCE"}
-              </span>
-              <span className="tabular-nums">
-                {metaRight || "LIVE TELEMETRY"}
-              </span>
-            </div>
-            <div className="h-[3px] w-full rounded-full bg-ink/10 overflow-hidden">
-              <div
-                data-bridge-beam
-                className="h-full w-full bg-accent rounded-full will-change-transform"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      <ApertureShutterBridge
+        metaLeft={metaLeft}
+        metaRight={metaRight}
+        reducedMotion={reducedMotion}
+        gsapEnabled={gsapEnabled}
+      />
     );
   }
 
   if (variant === "kinetic-split") {
     return (
-      <div
-        ref={rootRef}
-        aria-hidden="true"
-        className="py-5 sm:py-7 overflow-hidden select-none"
-      >
-        <div className="page-container flex items-center justify-between gap-4 sm:gap-8">
-          <span
-            data-drift-left
-            className="font-display text-lg sm:text-2xl lg:text-3xl tracking-[-0.03em] text-ink/25 whitespace-nowrap will-change-transform"
-          >
-            {metaLeft || "AFTER HOURS & PLAY"}
-          </span>
-
-          <span className="flex items-center gap-2 shrink-0">
-            <span className="w-8 sm:w-14 h-px bg-ink/15" />
-            <span className="w-2 h-2 rotate-45 bg-accent" />
-            <span className="w-8 sm:w-14 h-px bg-ink/15" />
-          </span>
-
-          <span
-            data-drift-right
-            className="font-display text-lg sm:text-2xl lg:text-3xl tracking-[-0.03em] text-ink/25 whitespace-nowrap will-change-transform"
-          >
-            {metaRight || "JOURNEY & GROWTH"}
-          </span>
-        </div>
-      </div>
+      <ElasticPluckString
+        metaLeft={metaLeft}
+        metaRight={metaRight}
+        reducedMotion={reducedMotion}
+      />
     );
   }
 
   if (variant === "waveform") {
-    return <ScrollWaveformBridge reducedMotion={reducedMotion} />;
+    return (
+      <AnalogGrooveBridge
+        reducedMotion={reducedMotion}
+        gsapEnabled={gsapEnabled}
+      />
+    );
   }
 
-  // variant === "feedback-cue"
   return (
-    <div ref={rootRef} className="py-4 sm:py-6 overflow-x-clip">
+    <ScrambleFeedbackCue
+      metaLeft={metaLeft}
+      reducedMotion={reducedMotion}
+      onJump={() => scrollTo("#contact")}
+    />
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1. INTERACTIVE TOPOGRAPHIC ELEVATION RULER (About -> Works)                */
+/* -------------------------------------------------------------------------- */
+function TopographicElevationRuler({
+  items,
+  reducedMotion,
+}: {
+  items: string[];
+  reducedMotion: boolean;
+}) {
+  const tags =
+    items.length > 0
+      ? items
+      : ["Next.js", "TypeScript", "React", "GSAP", "Photography", "Short Films"];
+
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [ratio, setRatio] = useState(0.28);
+  const [hovering, setHovering] = useState(false);
+
+  const activeIdx = Math.min(
+    tags.length - 1,
+    Math.max(0, Math.floor(ratio * tags.length))
+  );
+  const elevation = Math.round(120 + ratio * 2480);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || !trackRef.current) return;
+    const rect = trackRef.current.getBoundingClientRect();
+    const next = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    setRatio(next);
+  };
+
+  return (
+    <div className="py-5 sm:py-7 overflow-x-clip select-none">
       <div className="page-container">
-        <button
-          type="button"
-          onClick={() => scrollTo("#contact")}
-          className="group w-full rounded-[6px] border border-ink/12 bg-paper/55 hover:bg-paper hover:border-ink/30 px-5 sm:px-7 py-4 flex items-center justify-between gap-4 text-left transition-colors"
+        <div
+          ref={trackRef}
+          onPointerEnter={() => setHovering(true)}
+          onPointerLeave={() => setHovering(false)}
+          onPointerMove={handlePointerMove}
+          className="relative py-5 cursor-crosshair"
         >
-          <span
-            data-cue-text
-            className="font-display text-base sm:text-xl text-ink/85 group-hover:text-ink transition-colors will-change-transform"
+          {/* Floating Live Readout Attached to Needle */}
+          <div
+            style={{ left: `${Math.max(6, Math.min(94, ratio * 100))}%` }}
+            className="pointer-events-none absolute -top-1 -translate-x-1/2 flex items-center gap-2 px-2.5 py-0.5 rounded-[3px] bg-ink text-canvas font-mono text-[10px] tracking-[0.14em] uppercase whitespace-nowrap transition-[left] duration-75 ease-out"
           >
-            {metaLeft || "Punya saran, kritik, atau ide kolaborasi? Kirim di bawah."}
-          </span>
-          <span className="w-9 h-9 rounded-full border border-ink/15 bg-canvas group-hover:bg-accent group-hover:border-accent group-hover:text-white inline-flex items-center justify-center text-ink transition-colors shrink-0">
-            <ArrowDown className="w-4 h-4" />
-          </span>
-        </button>
+            <span className="text-accent">●</span>
+            <span>{tags[activeIdx]}</span>
+            <span className="opacity-55 tabular-nums">{elevation}M</span>
+          </div>
+
+          {/* Graduated Topographic Ruler Ticks */}
+          <div className="relative flex items-end justify-between h-7 border-b border-ink/20">
+            {Array.from({ length: 49 }).map((_, i) => {
+              const isMajor = i % 8 === 0;
+              const isMid = i % 4 === 0 && !isMajor;
+              const tickPos = i / 48;
+              const dist = Math.abs(tickPos - ratio);
+              const near = hovering && dist < 0.09;
+
+              return (
+                <span
+                  key={i}
+                  style={{
+                    height: near
+                      ? `${Math.round(12 + (1 - dist / 0.09) * 14)}px`
+                      : isMajor
+                        ? "16px"
+                        : isMid
+                          ? "10px"
+                          : "5px",
+                  }}
+                  className={
+                    near
+                      ? "w-[1.5px] bg-accent transition-[height,background-color] duration-75"
+                      : isMajor
+                        ? "w-px bg-ink/45 transition-[height] duration-150"
+                        : "w-px bg-ink/18 transition-[height] duration-150"
+                  }
+                />
+              );
+            })}
+
+            {/* Moving Vermilion Survey Needle */}
+            <span
+              aria-hidden="true"
+              style={{ left: `${ratio * 100}%` }}
+              className="pointer-events-none absolute bottom-0 top-0 w-[1.5px] bg-accent -translate-x-1/2 transition-[left] duration-75 ease-out"
+            />
+          </div>
+
+          {/* Subtle Scale Labels */}
+          <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-muted/75">
+            <span>00°N · STACK INDEX</span>
+            <span className="hidden sm:inline">
+              {hovering ? "SCANNING COORDINATES" : "GESER KURSOR DI ATAS SKALA"}
+            </span>
+            <span className="tabular-nums">
+              {String(activeIdx + 1).padStart(2, "0")}/
+              {String(tags.length).padStart(2, "0")}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-const WAVE_WEIGHTS = [
-  0.35, 0.6, 0.85, 0.5, 0.95, 0.7, 0.4, 0.8, 1, 0.65, 0.45, 0.9, 0.55, 0.75,
-  0.35, 0.85, 0.95, 0.5, 0.7, 0.4, 0.9, 0.6, 0.8, 0.45, 0.75, 0.55, 0.35, 0.65,
-];
+/* -------------------------------------------------------------------------- */
+/* 2. SCROLL-SCRUBBED 35MM APERTURE & CODE BRACKETS (Works -> GitHub)         */
+/* -------------------------------------------------------------------------- */
+function ApertureShutterBridge({
+  metaLeft,
+  metaRight,
+  reducedMotion,
+  gsapEnabled,
+}: {
+  metaLeft?: string;
+  metaRight?: string;
+  reducedMotion: boolean;
+  gsapEnabled: boolean;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
 
-function ScrollWaveformBridge({ reducedMotion }: { reducedMotion: boolean }) {
-  const { scrollY } = useScroll();
-  const velocity = useVelocity(scrollY);
-  const smoothVel = useSpring(velocity, { stiffness: 220, damping: 28 });
-  const boost = useTransform(smoothVel, [-1800, 0, 1800], [1.65, 0.55, 1.65]);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || reducedMotion || !gsapEnabled) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      const rings = root.querySelectorAll<HTMLElement>("[data-shutter-ring]");
+      rings.forEach((ring, i) => {
+        gsap.fromTo(
+          ring,
+          { rotate: i % 2 === 0 ? -45 : 45 },
+          {
+            rotate: i % 2 === 0 ? 135 : -135,
+            ease: "none",
+            scrollTrigger: {
+              trigger: root,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.7,
+            },
+          }
+        );
+      });
+
+      const leftB = root.querySelector<HTMLElement>("[data-bracket-l]");
+      const rightB = root.querySelector<HTMLElement>("[data-bracket-r]");
+      if (leftB && rightB) {
+        gsap.fromTo(
+          leftB,
+          { x: 18 },
+          {
+            x: -8,
+            ease: "none",
+            scrollTrigger: {
+              trigger: root,
+              start: "top 90%",
+              end: "bottom 20%",
+              scrub: 0.7,
+            },
+          }
+        );
+        gsap.fromTo(
+          rightB,
+          { x: -18 },
+          {
+            x: 8,
+            ease: "none",
+            scrollTrigger: {
+              trigger: root,
+              start: "top 90%",
+              end: "bottom 20%",
+              scrub: 0.7,
+            },
+          }
+        );
+      }
+    }, root);
+
+    return () => ctx.revert();
+  }, [reducedMotion, gsapEnabled]);
 
   return (
     <div
+      ref={rootRef}
       aria-hidden="true"
-      className="py-5 sm:py-6 overflow-hidden select-none"
+      className="py-6 sm:py-8 overflow-x-clip select-none"
     >
-      <div className="page-container flex items-center justify-center gap-4 sm:gap-6">
-        <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          NOW ENTERING
-        </span>
-        <div className="flex items-center justify-center gap-[4px] sm:gap-[5px] h-9">
-          {WAVE_WEIGHTS.map((weight, idx) => (
-            <motion.span
-              key={idx}
-              style={{
-                scaleY: reducedMotion ? weight * 0.6 : boost,
-                height: `${Math.round(weight * 28)}px`,
-              }}
-              className="w-[3px] rounded-full bg-accent/65 origin-center"
-            />
-          ))}
+      <div className="page-container flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-muted">
+          <span data-bracket-l className="text-ink/50 text-sm">
+            [
+          </span>
+          <span>{metaLeft || "CREATIVE WORKS"}</span>
         </div>
-        <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-          SOUNDTRACK
-        </span>
+
+        {/* Mechanical Optical Aperture Blades */}
+        <div className="relative flex items-center justify-center w-11 h-11 shrink-0">
+          <svg
+            data-shutter-ring
+            viewBox="0 0 44 44"
+            className="w-11 h-11 text-ink/30 will-change-transform"
+            fill="none"
+          >
+            <circle
+              cx="22"
+              cy="22"
+              r="19"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeDasharray="4 4"
+            />
+            <path
+              d="M22 3V9M22 35V41M3 22H9M35 22H41"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+          </svg>
+          <svg
+            data-shutter-ring
+            viewBox="0 0 28 28"
+            className="absolute w-6 h-6 text-accent will-change-transform"
+            fill="none"
+          >
+            <polygon
+              points="14,2 24,8 24,20 14,26 4,20 4,8"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <circle cx="14" cy="14" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+
+        <div className="flex items-center gap-3 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-muted">
+          <span className="tabular-nums">{metaRight || "OPEN SOURCE"}</span>
+          <span data-bracket-r className="text-ink/50 text-sm">
+            ]
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. INTERACTIVE PLUCKABLE ELASTIC STRING (Steam -> Experience)              */
+/* -------------------------------------------------------------------------- */
+function ElasticPluckString({
+  metaLeft,
+  metaRight,
+  reducedMotion,
+}: {
+  metaLeft?: string;
+  metaRight?: string;
+  reducedMotion: boolean;
+}) {
+  const pathRef = useRef<SVGPathElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [plucked, setPlucked] = useState(false);
+
+  const BASE_PATH = "M 16 40 Q 500 40 984 40";
+
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (reducedMotion || !svgRef.current || !pathRef.current) return;
+    const rect = svgRef.current.getBoundingClientRect();
+    const x = Math.max(
+      60,
+      Math.min(940, ((e.clientX - rect.left) / rect.width) * 1000)
+    );
+    const rawY = ((e.clientY - rect.top) / rect.height) * 80;
+    const y = Math.max(6, Math.min(74, rawY));
+
+    setPlucked(true);
+    gsap.to(pathRef.current, {
+      attr: { d: `M 16 40 Q ${x.toFixed(1)} ${y.toFixed(1)} 984 40` },
+      duration: 0.22,
+      ease: "power2.out",
+      overwrite: true,
+    });
+  };
+
+  const handlePointerLeave = () => {
+    if (reducedMotion || !pathRef.current) return;
+    setPlucked(false);
+    gsap.to(pathRef.current, {
+      attr: { d: BASE_PATH },
+      duration: 1.35,
+      ease: "elastic.out(1.25, 0.22)",
+      overwrite: true,
+    });
+  };
+
+  return (
+    <div className="py-2 sm:py-3 overflow-x-clip select-none">
+      <div className="page-container">
+        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-muted/70 px-1">
+          <span>{metaLeft || "STEAM"}</span>
+          <span className="hidden sm:inline text-accent/80">
+            {plucked ? "RELEASE TO SNAP" : "PETIK GARIS INI"}
+          </span>
+          <span>{metaRight || "BACKGROUNDS"}</span>
+        </div>
+
+        <svg
+          ref={svgRef}
+          viewBox="0 0 1000 80"
+          preserveAspectRatio="none"
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
+          className="w-full h-16 sm:h-20 cursor-grab active:cursor-grabbing overflow-visible"
+        >
+          {/* Left & Right Tension Anchor Pins */}
+          <circle cx="16" cy="40" r="3.5" className="fill-ink/40" />
+          <circle cx="984" cy="40" r="3.5" className="fill-ink/40" />
+
+          {/* Elastic Pluckable String */}
+          <path
+            ref={pathRef}
+            d={BASE_PATH}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={plucked ? "2" : "1.25"}
+            className={
+              plucked
+                ? "text-accent transition-colors duration-150"
+                : "text-ink/35 transition-colors duration-300"
+            }
+          />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. SCROLL-SCRUBBED ANALOG SINE GROOVE + STYLUS (Experience -> Music)       */
+/* -------------------------------------------------------------------------- */
+function AnalogGrooveBridge({
+  reducedMotion,
+  gsapEnabled,
+}: {
+  reducedMotion: boolean;
+  gsapEnabled: boolean;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || reducedMotion || !gsapEnabled) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      const stylus = root.querySelector<HTMLElement>("[data-vinyl-stylus]");
+      if (stylus) {
+        gsap.fromTo(
+          stylus,
+          { left: "6%" },
+          {
+            left: "94%",
+            ease: "none",
+            scrollTrigger: {
+              trigger: root,
+              start: "top 92%",
+              end: "bottom 15%",
+              scrub: 0.75,
+            },
+          }
+        );
+      }
+    }, root);
+
+    return () => ctx.revert();
+  }, [reducedMotion, gsapEnabled]);
+
+  return (
+    <div
+      ref={rootRef}
+      aria-hidden="true"
+      className="py-5 sm:py-7 overflow-x-clip select-none"
+    >
+      <div className="page-container">
+        <div className="relative flex items-center h-12">
+          {/* Continuous Analog Sine Wave Groove */}
+          <svg
+            viewBox="0 0 1000 48"
+            preserveAspectRatio="none"
+            className="w-full h-10 text-ink/25"
+            fill="none"
+          >
+            <path
+              d="M0 24 Q 25 6, 50 24 T 100 24 T 150 24 T 200 24 T 250 24 T 300 24 T 350 24 T 400 24 T 450 24 T 500 24 T 550 24 T 600 24 T 650 24 T 700 24 T 750 24 T 800 24 T 850 24 T 900 24 T 950 24 T 1000 24"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+            <line
+              x1="0"
+              y1="24"
+              x2="1000"
+              y2="24"
+              stroke="currentColor"
+              strokeWidth="0.6"
+              strokeDasharray="3 5"
+              opacity="0.5"
+            />
+          </svg>
+
+          {/* Scroll-Scrubbed Diamond Tonearm Stylus */}
+          <div
+            data-vinyl-stylus
+            style={{ left: "50%" }}
+            className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1"
+          >
+            <span className="w-2.5 h-2.5 rotate-45 bg-accent shadow-[0_0_12px_var(--accent-primary)]" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-muted/70">
+          <span>SIDE A · 33⅓ RPM</span>
+          <span>STEREO GROOVE</span>
+          <span>FAVORITE SONGS</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. MECHANICAL SPLIT-FLAP SCRAMBLE CUE (Archive -> Contact)                 */
+/* -------------------------------------------------------------------------- */
+const SCRAMBLE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-#";
+
+function ScrambleFeedbackCue({
+  metaLeft,
+  reducedMotion,
+  onJump,
+}: {
+  metaLeft?: string;
+  reducedMotion: boolean;
+  onJump: () => void;
+}) {
+  const baseText = (
+    metaLeft || "DROP FEEDBACK OR UPVOTE BELOW"
+  ).toUpperCase();
+  const [display, setDisplay] = useState(baseText);
+  const frameRef = useRef<number | null>(null);
+
+  const triggerScramble = () => {
+    if (reducedMotion) return;
+    if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
+
+    let iteration = 0;
+    const step = () => {
+      setDisplay(
+        baseText
+          .split("")
+          .map((ch, idx) => {
+            if (ch === " ") return " ";
+            if (idx < iteration) return baseText[idx];
+            return SCRAMBLE_CHARS[
+              Math.floor(Math.random() * SCRAMBLE_CHARS.length)
+            ];
+          })
+          .join("")
+      );
+      iteration += 0.9;
+      if (iteration <= baseText.length) {
+        frameRef.current = window.requestAnimationFrame(step);
+      } else {
+        setDisplay(baseText);
+      }
+    };
+    frameRef.current = window.requestAnimationFrame(step);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
+    };
+  }, []);
+
+  return (
+    <div className="py-5 sm:py-7 overflow-x-clip">
+      <div className="page-container">
+        <button
+          type="button"
+          onClick={onJump}
+          onMouseEnter={triggerScramble}
+          onFocus={triggerScramble}
+          className="group w-full py-4 flex items-center justify-between gap-4 border-y border-ink/15 hover:border-accent/60 transition-colors text-left"
+        >
+          <span className="font-mono text-xs sm:text-sm tracking-[0.18em] text-ink/80 group-hover:text-ink transition-colors truncate">
+            {display}
+          </span>
+          <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-accent shrink-0">
+            <span className="hidden sm:inline">Scroll</span>
+            <ArrowDown className="w-4 h-4 transition-transform group-hover:translate-y-1" />
+          </span>
+        </button>
       </div>
     </div>
   );
