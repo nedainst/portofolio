@@ -212,10 +212,12 @@ export async function GET(req: Request) {
     hoursForever: Number(((g.playtime_forever || 0) / 60).toFixed(1)),
   }));
 
-  const topGames = [...ownedRaw]
-    .filter((g) => (g.playtime_forever || 0) > 0)
-    .sort((a, b) => (b.playtime_forever || 0) - (a.playtime_forever || 0))
-    .slice(0, 9)
+  const libraryGames = [...ownedRaw]
+    .sort((a, b) => {
+      const diff = (b.playtime_forever || 0) - (a.playtime_forever || 0);
+      if (diff !== 0) return diff;
+      return a.name.localeCompare(b.name);
+    })
     .map((g) => ({
       appid: g.appid,
       name: g.name,
@@ -257,7 +259,7 @@ export async function GET(req: Request) {
         recentHours: Number((totalMinutesTwoWeeks / 60).toFixed(1)),
       },
       recentGames,
-      topGames,
+      libraryGames,
     },
     {
       headers: {

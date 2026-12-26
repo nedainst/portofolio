@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   Calendar,
   Clock,
   Gamepad2,
   KeyRound,
-  Trophy,
+  Library,
+  Search,
 } from "lucide-react";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import {
@@ -49,7 +50,7 @@ interface SteamPayload {
     hours2Weeks: number;
     hoursForever: number;
   }>;
-  topGames?: Array<{
+  libraryGames?: Array<{
     appid: number;
     name: string;
     headerUrl: string;
@@ -80,12 +81,13 @@ export function SteamSection({
 }) {
   const c = copy ?? DEFAULT_SECTION_COPY.steam;
   const steamId = (c.steamId || "").trim();
-  const maxTopGames = Math.max(2, Math.min(9, Number(c.maxTopGames) || 6));
 
   const [data, setData] = useState<SteamPayload | null>(null);
   const [loading, setLoading] = useState(Boolean(steamId));
   const [error, setError] = useState("");
   const [needsApiKey, setNeedsApiKey] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"hours" | "name">("hours");
 
   useEffect(() => {
     if (!enabled || !c.enabled) return;
@@ -132,12 +134,24 @@ export function SteamSection({
     };
   }, [enabled, c.enabled, steamId]);
 
+  const allLibraryGames = data?.libraryGames ?? [];
+
+  const filteredLibrary = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = q
+      ? allLibraryGames.filter((g) => g.name.toLowerCase().includes(q))
+      : allLibraryGames;
+    if (sortBy === "name") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [allLibraryGames, searchQuery, sortBy]);
+
   if (!enabled || !c.enabled) return null;
 
   const profile = data?.profile;
   const stats = data?.stats;
   const recentGames = data?.recentGames ?? [];
-  const topGames = (data?.topGames ?? []).slice(0, maxTopGames);
 
   const statusRingClass =
     profile?.status === "ingame"
@@ -239,7 +253,7 @@ export function SteamSection({
                   <>
                     Isi <strong className="text-ink">Steam ID / Custom URL</strong> di{" "}
                     <strong className="text-ink">/studio → All Page Texts → Steam Profile</strong>{" "}
-                    untuk menampilkan profil, level, dan game favoritmu secara live.
+                    untuk menampilkan profil, level, dan seluruh game di library kamu secara live.
                   </>
                 ) : needsApiKey ? (
                   <>
@@ -265,7 +279,7 @@ export function SteamSection({
             </div>
           </div>
         ) : (
-          /* 2-Column Steam Dossier (Left Sticky Profile Rail + Right Games Stage) */
+          /* 2-Column Steam Dossier */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* LEFT SIDEBAR (4 cols): Steam Profile Card */}
             <aside className="lg:col-span-4 lg:sticky lg:top-28">
@@ -390,8 +404,8 @@ export function SteamSection({
               </div>
             </aside>
 
-            {/* RIGHT MAIN STAGE (8 cols): Currently Playing + Recent + Most Played */}
-            <div className="lg:col-span-8 space-y-8 min-w-0">
+            {/* RIGHT MAIN STAGE (8 cols): Currently Playing + Recent + My Games */}
+            <div className="lg:col-span-8 space-y-10 min-w-0">
               {/* Live Currently Playing Banner */}
               {profile.currentGame && (
                 <div className="rounded-[4px] border border-[#90ba3c]/50 bg-paper overflow-hidden">
@@ -479,63 +493,115 @@ export function SteamSection({
                 </div>
               )}
 
-              {/* Most Played Games (All-Time Library Favorites) */}
-              {c.showTopGames && topGames.length > 0 && (
+              {/* MY GAMES (Full Steam Library) */}
+              {allLibraryGames.length > 0 && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted inline-flex items-center gap-2">
-                      <Trophy className="w-3.5 h-3.5 text-accent" />
-                      <span>Most Played Games</span>
-                    </span>
-                    <a
-                      href={`${profile.profileUrl.replace(/\/+$/, "")}/games/?tab=all`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted hover:text-accent transition-colors"
-                    >
-                      <span>Full Library ({stats.totalGames})</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ink/15">
+                    <div className="flex items-center gap-2.5">
+                      <Library className="w-4 h-4 text-accent shrink-0" />
+                      <h3 className="font-display text-2xl sm:text-3xl text-ink leading-none">
+                        My Games
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-[2px] border border-ink/15 bg-paper font-mono text-[11px] text-muted tabular-nums">
+                        {allLibraryGames.length}
+                      </span>
+                    </div>
+
+                    {/* Search & Sort Controls */}
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1 sm:w-52">
+                        <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="search"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Cari game..."
+                          aria-label="Cari game di library"
+                          className="w-full h-9 pl-8 pr-2.5 rounded-[4px] border border-ink/15 bg-paper text-xs text-ink placeholder:text-muted focus:outline-none focus:border-accent"
+                        />
+                      </div>
+
+                      <div
+                        role="group"
+                        aria-label="Urutkan game"
+                        className="inline-flex rounded-[4px] border border-ink/15 bg-paper p-0.5 shrink-0"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSortBy("hours")}
+                          className={cn(
+                            "px-2.5 py-1 rounded-[2px] font-mono text-[10px] uppercase tracking-wider transition-colors",
+                            sortBy === "hours"
+                              ? "bg-ink text-canvas font-semibold"
+                              : "text-muted hover:text-ink"
+                          )}
+                        >
+                          Hours
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSortBy("name")}
+                          className={cn(
+                            "px-2.5 py-1 rounded-[2px] font-mono text-[10px] uppercase tracking-wider transition-colors",
+                            sortBy === "name"
+                              ? "bg-ink text-canvas font-semibold"
+                              : "text-muted hover:text-ink"
+                          )}
+                        >
+                          A–Z
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {topGames.map((game, idx) => (
-                      <a
-                        key={game.appid}
-                        href={game.storeUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col"
-                      >
-                        <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={game.headerUrl}
-                            alt={game.name}
-                            loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                          />
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-[2px] bg-black/75 text-white font-mono text-[10px] tabular-nums">
-                            #{String(idx + 1).padStart(2, "0")}
-                          </span>
-                        </div>
-                        <div className="p-3.5 flex-1 flex flex-col justify-between gap-1.5">
-                          <p className="font-semibold text-[13px] text-ink group-hover:text-accent transition-colors line-clamp-1">
-                            {game.name}
-                          </p>
-                          <p className="font-mono text-[11px] text-muted tabular-nums">
-                            {game.hoursForever.toLocaleString("id-ID")} hrs on
-                            record
-                          </p>
-                        </div>
-                      </a>
-                    ))}
-                  </div>
+                  {filteredLibrary.length === 0 ? (
+                    <div className="rounded-[4px] border border-ink/15 bg-paper p-6 text-center text-sm text-muted">
+                      Tidak ada game yang cocok dengan &ldquo;{searchQuery}&rdquo;.
+                    </div>
+                  ) : (
+                    <div
+                      className={cn(
+                        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4",
+                        filteredLibrary.length > 9 &&
+                          "max-h-[720px] overflow-y-auto pr-1.5"
+                      )}
+                    >
+                      {filteredLibrary.map((game) => (
+                        <a
+                          key={game.appid}
+                          href={game.storeUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col"
+                        >
+                          <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={game.headerUrl}
+                              alt={game.name}
+                              loading="lazy"
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                            />
+                          </div>
+                          <div className="p-3.5 flex-1 flex flex-col justify-between gap-1.5">
+                            <p className="font-semibold text-[13px] text-ink group-hover:text-accent transition-colors line-clamp-1">
+                              {game.name}
+                            </p>
+                            <p className="font-mono text-[11px] text-muted tabular-nums">
+                              {game.hoursForever > 0
+                                ? `${game.hoursForever.toLocaleString("id-ID")} hrs on record`
+                                : "Unplayed"}
+                            </p>
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Fallback if profile is connected but Game Details privacy is set to Private */}
-              {recentGames.length === 0 && topGames.length === 0 && (
+              {recentGames.length === 0 && allLibraryGames.length === 0 && (
                 <div className="rounded-[4px] border border-ink/15 bg-paper p-6 text-sm text-muted">
                   Profil Steam terhubung, namun daftar game belum tampil. Pastikan
                   pengaturan privasi Steam bagian{" "}
