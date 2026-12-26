@@ -11,6 +11,9 @@ interface LanyardActivity {
     start?: number;
     end?: number;
   };
+  party?: {
+    size?: [number, number];
+  };
   emoji?: {
     name?: string;
     id?: string;
@@ -39,9 +42,19 @@ interface LanyardResponse {
       public_flags?: number;
       clan?: {
         tag?: string;
+        badge?: string;
+        identity_guild_id?: string;
+      } | null;
+      primary_guild?: {
+        tag?: string;
+        badge?: string;
+        identity_guild_id?: string;
       } | null;
     };
     discord_status: "online" | "idle" | "dnd" | "offline";
+    active_on_discord_desktop?: boolean;
+    active_on_discord_mobile?: boolean;
+    active_on_discord_web?: boolean;
     activities?: LanyardActivity[];
     listening_to_spotify?: boolean;
     spotify?: {
@@ -73,6 +86,13 @@ interface DcdnProfileResponse {
     bio?: string | null;
     clan?: {
       tag?: string;
+      badge?: string;
+      identity_guild_id?: string;
+    } | null;
+    primary_guild?: {
+      tag?: string;
+      badge?: string;
+      identity_guild_id?: string;
     } | null;
   };
   user_profile?: {
@@ -88,6 +108,7 @@ interface DcdnProfileResponse {
     icon: string;
   }>;
   connected_accounts?: Array<{
+    id?: string;
     type: string;
     name: string;
     verified?: boolean;
@@ -101,8 +122,8 @@ function getMemberSinceFromSnowflake(userId: string): string | null {
     const ms = Number((BigInt(userId) >> BigInt(22)) + DISCORD_EPOCH);
     if (!Number.isFinite(ms) || ms <= 0) return null;
     return new Date(ms).toLocaleDateString("en-US", {
-      day: "numeric",
       month: "short",
+      day: "numeric",
       year: "numeric",
     });
   } catch {
@@ -137,6 +158,21 @@ function resolveActivityImage(
   if (applicationId) {
     return `https://cdn.discordapp.com/app-assets/${applicationId}/${image}.png`;
   }
+  return null;
+}
+
+function resolveConnectionUrl(type: string, name: string, id?: string): string | null {
+  const t = type.toLowerCase();
+  if (t === "github") return `https://github.com/${encodeURIComponent(name)}`;
+  if (t === "instagram") return `https://instagram.com/${encodeURIComponent(name)}`;
+  if (t === "tiktok") return `https://tiktok.com/@${encodeURIComponent(name)}`;
+  if (t === "twitter" || t === "x") return `https://x.com/${encodeURIComponent(name)}`;
+  if (t === "twitch") return `https://twitch.tv/${encodeURIComponent(name)}`;
+  if (t === "reddit") return `https://reddit.com/u/${encodeURIComponent(name)}`;
+  if (t === "spotify" && id) return `https://open.spotify.com/user/${encodeURIComponent(id)}`;
+  if (t === "youtube" && id) return `https://youtube.com/channel/${encodeURIComponent(id)}`;
+  if (t === "steam" && id) return `https://steamcommunity.com/profiles/${encodeURIComponent(id)}`;
+  if (t === "domain") return name.startsWith("http") ? name : `https://${name}`;
   return null;
 }
 
@@ -270,11 +306,19 @@ export async function GET(req: Request) {
         ].filter(Boolean) as string[])
       : null;
 
-  // Bio, Pronouns, Clan Tag, Exact Member Since from Snowflake
+  // Clan / Server Tag
+  const rawClan =
+    u?.primary_guild || u?.clan || dcdnUser?.primary_guild || dcdnUser?.clan || null;
+  const clanTag = rawClan?.tag || null;
+  const clanBadgeUrl =
+    rawClan?.identity_guild_id && rawClan?.badge
+      ? `https://cdn.discordapp.com/clan-badges/${rawClan.identity_guild_id}/${rawClan.badge}.png?size=32`
+      : null;
+
+  // Bio, Pronouns, Exact Member Since from Snowflake
   const bio =
     dcdnJson?.user_profile?.bio?.trim() || dcdnUser?.bio?.trim() || null;
   const pronouns = dcdnJson?.user_profile?.pronouns?.trim() || null;
-  const clanTag = u?.clan?.tag || dcdnUser?.clan?.tag || null;
   const memberSince = getMemberSinceFromSnowflake(id);
 
   // Official Discord Badges
@@ -287,46 +331,74 @@ export async function GET(req: Request) {
         }))
       : decodeFlagBadges(u?.public_flags || 0);
 
-  // Connected accounts (GitHub, Spotify, Instagram, etc.)
+  // Connected accounts with resolved links
   const connectedAccounts = Array.isArray(dcdnJson?.connected_accounts)
-    ? dcdnJson.connected_accounts.slice(0, 6).map((acc) => ({
+    ? dcdnJson.connected_accounts.slice(0, 8).map((acc) => ({
         type: acc.type,
         name: acc.name,
         verified: Boolean(acc.verified),
+        url: resolveConnectionUrl(acc.type, acc.name, acc.id),
       }))
     : [];
 
-  // Live Lanyard Presence (Status, Custom Status, Spotify, Rich Presence)
-  const activities = lanyardData?.activities || [];
-  const customAct = activities.find((a) => a.type === 4);
-  const customStatus = customAct
-    ? [
-        customAct.emoji?.id ? "" : customAct.emoji?.name || "",
-        customAct.state || "",
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .trim()
+  // Live Lanyard Presence
+  const rawActivities = lanyardData?.activities || [];
+  const customAct = rawActivities.find((a) => a.type === 4);
+  const customStatusObj = customAct
+    ? {
+        text: customAct.state || "",
+        emojiText: customAct.emoji?.id ? null : customAct.emoji?.name || null,
+        emojiUrl: customAct.emoji?.id
+          ? `https://cdn.discordapp.com/emojis/${customAct.emoji.id}.${
+              customAct.emoji.animated ? "gif" : "webp"
+            }?size=48`
+          : null,
+      }
     : null;
-
-  const richAct = activities.find(
-    (a) => a.type !== 4 && a.id !== "spotify:1" && a.name !== "Spotify"
-  );
 
   const activityTypeLabel = (type: number): string => {
     switch (type) {
       case 1:
-        return "STREAMING";
+        return "Streaming";
       case 2:
-        return "LISTENING TO";
+        return "Listening to";
       case 3:
-        return "WATCHING";
+        return "Watching";
       case 5:
-        return "COMPETING IN";
+        return "Competing in";
       default:
-        return "PLAYING";
+        return "Playing";
     }
   };
+
+  const richActivities = rawActivities
+    .filter(
+      (a) => a.type !== 4 && a.id !== "spotify:1" && a.name !== "Spotify"
+    )
+    .slice(0, 3)
+    .map((act) => ({
+      id: act.id,
+      label: activityTypeLabel(act.type),
+      name: act.name,
+      details: act.details || null,
+      state: act.state || null,
+      partySize:
+        Array.isArray(act.party?.size) && act.party.size.length === 2
+          ? `(${act.party.size[0]} of ${act.party.size[1]})`
+          : null,
+      startMs: act.timestamps?.start || null,
+      endMs: act.timestamps?.end || null,
+      largeImageUrl: resolveActivityImage(
+        act.assets?.large_image,
+        act.application_id
+      ),
+      largeText: act.assets?.large_text || null,
+      smallImageUrl: resolveActivityImage(
+        act.assets?.small_image,
+        act.application_id
+      ),
+      smallText: act.assets?.small_text || null,
+    }));
 
   const spotify =
     lanyardData?.listening_to_spotify && lanyardData.spotify
@@ -345,6 +417,11 @@ export async function GET(req: Request) {
     {
       connected: true,
       hasLivePresence: Boolean(lanyardData),
+      activeDevices: {
+        desktop: Boolean(lanyardData?.active_on_discord_desktop),
+        mobile: Boolean(lanyardData?.active_on_discord_mobile),
+        web: Boolean(lanyardData?.active_on_discord_web),
+      },
       user: {
         id,
         username,
@@ -353,30 +430,20 @@ export async function GET(req: Request) {
         avatarDecorationUrl,
         bannerUrl,
         bannerColor,
-        themeColors: themeColors && themeColors.length === 2 ? themeColors : null,
+        themeColors:
+          themeColors && themeColors.length === 2 ? themeColors : null,
         bio,
         pronouns,
         clanTag,
+        clanBadgeUrl,
         memberSince,
         badges: badgeList,
         connectedAccounts,
       },
       status: lanyardData?.discord_status || "offline",
-      customStatus,
+      customStatus: customStatusObj,
       spotify,
-      activity: richAct
-        ? {
-            label: activityTypeLabel(richAct.type),
-            name: richAct.name,
-            details: richAct.details || null,
-            state: richAct.state || null,
-            startMs: richAct.timestamps?.start || null,
-            imageUrl: resolveActivityImage(
-              richAct.assets?.large_image,
-              richAct.application_id
-            ),
-          }
-        : null,
+      activities: richActivities,
     },
     {
       headers: {
