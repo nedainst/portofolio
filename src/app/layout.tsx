@@ -1,6 +1,10 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { Montserrat, Caveat, Geist, JetBrains_Mono } from "next/font/google";
+import {
+  Instrument_Serif,
+  Plus_Jakarta_Sans,
+  IBM_Plex_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { GlobalSmoothCursor } from "@/components/ui/GlobalSmoothCursor";
 import { PageTransitionProvider } from "@/components/layout/PageTransition";
@@ -8,24 +12,23 @@ import { Analytics } from "@vercel/analytics/next";
 import { getPortfolioData } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
 
-const montserrat = Montserrat({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   variable: "--font-display",
-  weight: ["500", "600", "700", "800"],
+  weight: ["400"],
+  style: ["normal", "italic"],
 });
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
+});
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   weight: ["400", "500", "600"],
-});
-
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-hand",
-  weight: ["500", "600", "700"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -90,10 +93,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         "dark",
         "h-full",
         "antialiased",
-        montserrat.variable,
-        caveat.variable,
-        geist.variable,
-        jetbrainsMono.variable,
+        instrumentSerif.variable,
+        plusJakarta.variable,
+        ibmPlexMono.variable,
         "font-sans"
       )}
     >

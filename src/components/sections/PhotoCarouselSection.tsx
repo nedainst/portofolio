@@ -13,7 +13,6 @@ import {
 import { DepthCarousel } from "../DepthCarousel";
 import { ScrollExpand } from "../ScrollExpand";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { ScribbleUnderline } from "../ui/HandDrawnPrimitives";
 import { PhotoLightbox } from "../ui/PhotoLightbox";
 import { ScrollReveal } from "../animations/AnimationWrappers";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
@@ -43,6 +42,7 @@ export function PhotoCarouselSection({
   showArchiveLink?: boolean;
   enableFiltersAndLightbox?: boolean;
 }) {
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.archive;
   const { reducedMotion, gsapEnabled, parallaxEnabled, intensity } =
     useAnimationConfig();
@@ -172,12 +172,9 @@ export function PhotoCarouselSection({
         <div className="pb-8 sm:pb-10 border-b border-ink/15 mb-8 sm:mb-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="min-w-0 max-w-3xl">
-              <h2 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(1.85rem,5.5vw,4.25rem)] text-balance break-words">
+              <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>
-              {doodlesVisible && (
-                <ScribbleUnderline className="mt-3 w-28 sm:w-36 text-orange/80" />
-              )}
               {c.annotation && (
                 <p className="font-hand text-xl sm:text-2xl text-muted mt-3">
                   {c.annotation}
@@ -187,7 +184,7 @@ export function PhotoCarouselSection({
 
             {count > 0 && (
               <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <span className="px-3 py-2 rounded-lg border border-ink/15 bg-paper/80 backdrop-blur-sm font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                <span className="px-3 py-2 rounded-[4px] border border-ink/15 bg-paper font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
                   {String(count).padStart(2, "0")} FRAMES
                 </span>
 
@@ -195,13 +192,13 @@ export function PhotoCarouselSection({
                   <div
                     role="group"
                     aria-label="Tampilan galeri"
-                    className="inline-flex items-center p-1 rounded-xl border border-ink/15 bg-paper/85 backdrop-blur-sm"
+                    className="inline-flex items-center p-1 rounded-[4px] border border-ink/15 bg-paper"
                   >
                     <button
                       type="button"
                       onClick={() => setViewMode("deck")}
                       className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg font-mono text-[11px] uppercase tracking-[0.14em] transition-colors",
+                        "inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] font-mono text-[11px] uppercase tracking-[0.14em] transition-colors",
                         viewMode === "deck"
                           ? "bg-ink text-canvas font-semibold"
                           : "text-muted hover:text-ink"
@@ -214,7 +211,7 @@ export function PhotoCarouselSection({
                       type="button"
                       onClick={() => setViewMode("grid")}
                       className={cn(
-                        "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg font-mono text-[11px] uppercase tracking-[0.14em] transition-colors",
+                        "inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] font-mono text-[11px] uppercase tracking-[0.14em] transition-colors",
                         viewMode === "grid"
                           ? "bg-ink text-canvas font-semibold"
                           : "text-muted hover:text-ink"
@@ -267,9 +264,9 @@ export function PhotoCarouselSection({
 
           {count === 0 ? (
             <ScrollReveal variant="up">
-              <div className="border border-ink/15 bg-paper/85 backdrop-blur-md rounded-2xl p-10 sm:p-14 text-center max-w-2xl mx-auto">
+              <div className="border border-ink/15 bg-paper rounded-[4px] p-10 sm:p-14 text-center max-w-2xl mx-auto">
                 <Camera className="w-7 h-7 mx-auto text-muted mb-3" />
-                <p className="font-display font-bold text-lg mb-1">
+                <p className="font-display text-2xl mb-1">
                   {c.emptyTitle}
                 </p>
                 <p className="text-sm text-muted">{c.emptyBody}</p>
@@ -287,27 +284,27 @@ export function PhotoCarouselSection({
                     key={photo.id}
                     type="button"
                     onClick={() => setLightboxIdx(idx)}
-                    className="group relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-ink/15 bg-paper shadow-sm cursor-zoom-in text-left"
+                    className="group relative aspect-[4/5] w-full overflow-hidden rounded-[4px] border border-ink/15 bg-paper cursor-zoom-in text-left"
                   >
                     <Image
                       src={photo.url}
                       alt={label}
                       fill
                       sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 23vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-80 group-hover:opacity-100 transition-opacity"
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm text-white font-mono text-[10px] tracking-[0.16em]">
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[2px] bg-black/70 text-white font-mono text-[10px] tracking-[0.16em]">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
-                    <span className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 backdrop-blur-sm text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="absolute top-2.5 right-2.5 w-8 h-8 rounded-[2px] bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <Maximize2 className="w-3.5 h-3.5" />
                     </span>
                     <div className="absolute inset-x-3 bottom-3 text-white">
-                      <p className="font-display font-bold text-xs sm:text-sm truncate">
+                      <p className="font-display text-sm sm:text-base truncate">
                         {label}
                       </p>
                       {photo.description && (
@@ -321,14 +318,7 @@ export function PhotoCarouselSection({
               })}
             </div>
           ) : (
-            <div
-              className={cn(
-                "rounded-2xl border border-ink/15 p-4 sm:p-7 lg:p-9 transition-colors",
-                hasBackdrop
-                  ? "bg-paper/75 backdrop-blur-md shadow-[0_28px_80px_-32px_rgba(0,0,0,0.55)]"
-                  : "bg-paper/55 shadow-[0_20px_60px_-32px_rgba(0,0,0,0.22)]"
-              )}
-            >
+            <div className="py-2 sm:py-4">
               <DepthCarousel
                 items={depthItems}
                 activeIndex={activeIdx}
@@ -339,7 +329,7 @@ export function PhotoCarouselSection({
 
               {/* Synced Interactive Thumbnail Filmstrip & Fullscreen Trigger */}
               {count > 1 && (
-                <div className="mt-6 pt-5 border-t border-ink/15 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="mt-8 pt-6 border-t border-ink/15 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-2.5 overflow-x-auto overscroll-x-contain max-w-full pb-1">
                     {visibleImages.map((photo, idx) => {
                       const isCurrent = idx === activeIdx;
@@ -350,9 +340,9 @@ export function PhotoCarouselSection({
                           onClick={() => setActiveIdx(idx)}
                           aria-label={`Select photo ${idx + 1}`}
                           className={cn(
-                            "relative w-12 h-14 sm:w-14 sm:h-16 rounded-lg overflow-hidden shrink-0 border transition-all duration-300",
+                            "relative w-12 h-14 sm:w-14 sm:h-16 rounded-[2px] overflow-hidden shrink-0 border transition-all duration-300",
                             isCurrent
-                              ? "border-accent ring-2 ring-accent/50 scale-105 opacity-100"
+                              ? "border-accent ring-1 ring-accent opacity-100"
                               : "border-ink/20 opacity-50 hover:opacity-90"
                           )}
                         >
@@ -372,7 +362,7 @@ export function PhotoCarouselSection({
                     <button
                       type="button"
                       onClick={() => setLightboxIdx(activeIdx)}
-                      className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-lg border border-ink/25 bg-canvas/85 text-ink font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:bg-ink hover:text-canvas transition-colors shrink-0"
+                      className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[4px] border border-ink/25 bg-paper text-ink font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:bg-ink hover:text-canvas transition-colors shrink-0"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
                       <span>Fullscreen</span>

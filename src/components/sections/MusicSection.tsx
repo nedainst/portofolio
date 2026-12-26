@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { ScribbleUnderline } from "../ui/HandDrawnPrimitives";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import {
   DEFAULT_SECTION_COPY,
@@ -111,6 +110,7 @@ export function MusicSection({
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["music"];
 }) {
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.music;
   const tracks: MusicTrackItem[] = useMemo(
     () => (Array.isArray(c.tracks) ? c.tracks : []),
@@ -317,12 +317,9 @@ export function MusicSection({
                   {c.eyebrow}
                 </span>
               )}
-              <h2 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(1.85rem,5.5vw,4.25rem)] text-balance break-words">
+              <h2 className="font-display tracking-[-0.02em] leading-[0.95] text-[clamp(2.1rem,5.5vw,4.5rem)] text-balance break-words">
                 <MaskedTextReveal text={c.title} trigger="scroll" />
               </h2>
-              {doodlesVisible && (
-                <ScribbleUnderline className="mt-3 w-28 sm:w-36 text-orange/80" />
-              )}
             </div>
 
             {(c.annotation || c.subtitle) && (
@@ -344,9 +341,9 @@ export function MusicSection({
 
         {/* Empty State */}
         {tracks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-ink/25 bg-paper/60 p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3">
-            <Disc3 className="w-9 h-9 mx-auto text-muted" />
-            <h3 className="font-display text-xl font-bold text-ink">
+          <div className="rounded-[4px] border border-dashed border-ink/25 bg-paper/50 p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3">
+            <Disc3 className="w-8 h-8 mx-auto text-muted" />
+            <h3 className="font-display text-2xl text-ink">
               Belum ada Lagu Favorit yang ditambahkan
             </h3>
             <p className="text-sm text-muted leading-relaxed">
@@ -354,31 +351,7 @@ export function MusicSection({
             </p>
           </div>
         ) : activeTrack ? (
-          <div className="relative rounded-3xl border border-ink/15 bg-paper/80 backdrop-blur-xl overflow-hidden shadow-[0_30px_90px_-36px_rgba(0,0,0,0.55)]">
-            {/* Ambient Blurred Album-Art Color Aura */}
-            <AnimatePresence mode="wait">
-              {activeTrack.coverUrl && (
-                <motion.div
-                  key={`aura-${activeTrack.id}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.7 }}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 overflow-hidden"
-                >
-                  <Image
-                    src={activeTrack.coverUrl}
-                    alt=""
-                    fill
-                    sizes="100vw"
-                    className="object-cover scale-125 blur-[72px] opacity-25 dark:opacity-35 saturate-150"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-br from-paper/85 via-paper/70 to-paper/92 dark:from-[#121216]/80 dark:via-[#121216]/65 dark:to-[#121216]/90" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
+          <div className="relative rounded-[4px] border border-ink/15 bg-paper overflow-hidden">
             {/* Main Grid: Left Turntable Deck + Right Tracklist */}
             <div className="relative z-10 p-6 sm:p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               {/* LEFT: Spinning Vinyl + Cover Sleeve + Player Controls */}
@@ -440,7 +413,7 @@ export function MusicSection({
                     whileHover={reducedMotion ? undefined : { scale: 1.02 }}
                     whileTap={reducedMotion ? undefined : { scale: 0.98 }}
                     aria-label={isVisualPlaying ? `Pause ${activeTrack.title}` : `Play ${activeTrack.title}`}
-                    className="group relative z-10 w-[210px] h-[210px] sm:w-[250px] sm:h-[250px] rounded-2xl overflow-hidden border border-ink/20 bg-canvas shadow-[0_24px_60px_-18px_rgba(0,0,0,0.65)] shrink-0"
+                    className="group relative z-10 w-[210px] h-[210px] sm:w-[250px] sm:h-[250px] rounded-[4px] overflow-hidden border border-ink/20 bg-canvas shadow-[0_14px_34px_-16px_rgba(0,0,0,0.45)] shrink-0"
                   >
                     <AnimatePresence mode="wait">
                       <motion.div
@@ -649,7 +622,7 @@ export function MusicSection({
                   </span>
                 </div>
 
-                <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                <div className="divide-y divide-ink/10 max-h-[360px] overflow-y-auto pr-1">
                   {tracks.map((track, idx) => {
                     const isCurrent = idx === safeIdx;
                     return (
@@ -658,10 +631,10 @@ export function MusicSection({
                         type="button"
                         onClick={() => selectTrack(idx, true)}
                         className={cn(
-                          "w-full flex items-center gap-3.5 p-2.5 rounded-xl border text-left transition-all active:scale-[0.99]",
+                          "w-full flex items-center gap-3.5 py-3 px-2 text-left transition-colors",
                           isCurrent
-                            ? "bg-ink/10 dark:bg-white/10 border-accent/60 shadow-sm"
-                            : "bg-canvas/55 border-ink/10 hover:border-ink/30 hover:bg-canvas/90"
+                            ? "bg-ink/[0.06] dark:bg-white/[0.06]"
+                            : "hover:bg-ink/[0.03] dark:hover:bg-white/[0.03]"
                         )}
                       >
                         <span className="font-mono text-[10px] text-muted w-5 text-center shrink-0">
@@ -672,13 +645,13 @@ export function MusicSection({
                           )}
                         </span>
 
-                        <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-ink/15 bg-ink shrink-0">
+                        <div className="relative w-11 h-11 rounded-[2px] overflow-hidden border border-ink/15 bg-ink shrink-0">
                           {track.coverUrl ? (
                             <Image
                               src={track.coverUrl}
                               alt={track.title}
                               fill
-                              sizes="48px"
+                              sizes="44px"
                               className="object-cover"
                             />
                           ) : (
@@ -691,7 +664,7 @@ export function MusicSection({
                         <div className="min-w-0 flex-1">
                           <p
                             className={cn(
-                              "font-display font-bold text-sm truncate",
+                              "font-display text-base truncate",
                               isCurrent ? "text-accent" : "text-ink"
                             )}
                           >
@@ -703,7 +676,7 @@ export function MusicSection({
                           </p>
                         </div>
 
-                        <span className="w-8 h-8 rounded-full border border-ink/15 inline-flex items-center justify-center text-muted shrink-0">
+                        <span className="w-8 h-8 rounded-[4px] border border-ink/15 inline-flex items-center justify-center text-muted shrink-0">
                           {isCurrent && isVisualPlaying ? (
                             <Pause className="w-3.5 h-3.5 fill-current text-accent" />
                           ) : (

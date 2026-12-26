@@ -5,17 +5,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f6f3eb;
-  --bg-paper: #fdfbf5;
-  --fg-primary: #1a1a20;
-  --fg-muted: #5b5b67;
-  --accent-primary: #b84416;
-  --accent-secondary: #b84416;
-  --accent-lavender: #f2ddd3;
-  --border-ink: #1a1a20;
-  --hairline: color-mix(in srgb, var(--fg-primary) 16%, transparent);
-  --texture-opacity: 0.035;
-  --card-radius: 14px;
+  --bg-canvas: #f6f2ea;
+  --bg-paper: #fbf8f2;
+  --fg-primary: #161513;
+  --fg-muted: #5f5a52;
+  --accent-primary: #c94a22;
+  --accent-secondary: #c94a22;
+  --accent-lavender: #f0dfd6;
+  --border-ink: #161513;
+  --hairline: color-mix(in srgb, var(--fg-primary) 14%, transparent);
+  --texture-opacity: 0.024;
+  --card-radius: 4px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -51,16 +51,16 @@
 }
 
 .dark {
-  --bg-canvas: #101014;
-  --bg-paper: #17171d;
-  --fg-primary: #f3f0e8;
-  --fg-muted: #9c9caa;
-  --accent-primary: #f06438;
-  --accent-secondary: #f06438;
-  --accent-lavender: #2e1c16;
-  --border-ink: #e8e5dd;
-  --hairline: color-mix(in srgb, var(--fg-primary) 16%, transparent);
-  --texture-opacity: 0.04;
+  --bg-canvas: #0e0d0c;
+  --bg-paper: #161513;
+  --fg-primary: #f2ece1;
+  --fg-muted: #9a948a;
+  --accent-primary: #e85d32;
+  --accent-secondary: #e85d32;
+  --accent-lavender: #2b1a14;
+  --border-ink: #e5dfd3;
+  --hairline: color-mix(in srgb, var(--fg-primary) 14%, transparent);
+  --texture-opacity: 0.028;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -103,11 +103,11 @@
   --color-orange: var(--accent-secondary);
   --color-lavender: var(--accent-lavender);
   --color-hairline: var(--hairline);
-  --font-display: var(--font-display), "Montserrat", sans-serif;
-  --font-sans: var(--font-sans), sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-hand: var(--font-hand), "Caveat", cursive;
-  --font-heading: var(--font-sans);
+  --font-hand: var(--font-display), Georgia, serif;
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -178,6 +178,19 @@ body {
   overflow-x: clip;
   overscroll-behavior-x: none;
   transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* Keep Instrument Serif razor-sharp without faux browser bolding */
+.font-display {
+  font-weight: 400 !important;
+  font-synthesis-weight: none;
+}
+
+.font-hand {
+  font-style: italic;
+  font-weight: 400 !important;
+  font-synthesis-weight: none;
+  letter-spacing: -0.01em;
 }
 
 /* Subtle paper grain overlay */

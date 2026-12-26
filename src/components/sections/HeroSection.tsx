@@ -11,10 +11,7 @@ import TechText from "../TechText";
 import TiltedCard from "../TiltedCard";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { type LanyardSettingsConfig } from "../3d/SceneLoader";
-import {
-  ScribbleUnderline,
-  SketchFrame,
-} from "../ui/HandDrawnPrimitives";
+import { SketchFrame } from "../ui/HandDrawnPrimitives";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { usePortfolioTheme } from "../layout/ThemeProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
@@ -23,7 +20,6 @@ import {
   SocialPlatformIcon,
   detectSocialPreset,
 } from "../ui/SocialBrandBadge";
-import { cn } from "@/lib/utils";
 
 interface HeroSectionProps {
   hero: {
@@ -315,9 +311,7 @@ export function HeroSection({
             <div className="absolute inset-0 bg-gradient-to-b from-canvas/85 via-transparent to-canvas" />
           </div>
         )}
-        <span className="hidden md:block absolute -right-8 top-24 font-display font-extrabold text-[clamp(10rem,22vw,22rem)] leading-none tracking-[-0.06em] text-ink/[0.035]">
-          00
-        </span>
+        {/* Clean subtle watermark removed for editorial print clarity */}
       </div>
 
       <div className="page-container w-full relative z-10 flex-1 flex flex-col min-w-0">
@@ -325,10 +319,12 @@ export function HeroSection({
           {/* Left 7 columns on tablet & desktop (midground upward parallax, z-20 so buttons/links stay above canvas bounds) */}
           <div className="hero-parallax-copy md:col-span-7 relative z-20 min-w-0 space-y-5 sm:space-y-6 lg:space-y-7 will-change-transform">
             <div className="space-y-4">
-              <p className="hero-stagger inline-flex items-center gap-2 font-hand text-2xl text-accent">
-                <span>{hero.greeting}</span>
-              </p>
-              <h1 className="font-display text-[clamp(1.75rem,7.4vw,2.75rem)] sm:text-[clamp(2.75rem,5vw,3.5rem)] lg:text-[clamp(2.25rem,4vw,3.5rem)] font-extrabold tracking-[-0.035em] leading-[1.02]">
+              {hero.greeting && (
+                <p className="hero-stagger font-hand text-2xl sm:text-3xl text-accent">
+                  {hero.greeting}
+                </p>
+              )}
+              <h1 className="font-display text-[clamp(2.65rem,9vw,4.75rem)] sm:text-[clamp(3.6rem,6.5vw,5.4rem)] lg:text-[clamp(3.8rem,5.4vw,5.75rem)] tracking-[-0.025em] leading-[0.94]">
                 <MaskedTextReveal
                   text={hero.heading}
                   trigger="mount"
@@ -336,12 +332,9 @@ export function HeroSection({
                   delay={0.08}
                   duration={0.9}
                   stagger={0.07}
-                  highlightLastWord={doodlesVisible}
+                  highlightLastWord={false}
                 />
               </h1>
-              {doodlesVisible && (
-                <ScribbleUnderline className="hero-stagger w-28 sm:w-36 text-orange/75" />
-              )}
             </div>
 
             <div className="hero-stagger max-w-xl space-y-3">
@@ -391,10 +384,10 @@ export function HeroSection({
                   <TechText
                     key={(strokeText.content?.trim() || ownerName).toUpperCase()}
                     text={(strokeText.content?.trim() || ownerName).toUpperCase()}
-                    fontFamily="Montserrat, sans-serif"
-                    fontWeight={800}
+                    fontFamily="Plus Jakarta Sans, sans-serif"
+                    fontWeight={700}
                     fontSize={64}
-                    color={theme === "dark" ? "#F3F0E8" : "#1A1A20"}
+                    color={theme === "dark" ? "#F2ECE1" : "#161513"}
                     accentColor={accentColor}
                     align="left"
                     lineStyle="dashed"
@@ -409,7 +402,7 @@ export function HeroSection({
             )}
 
             {socialLinks.length > 0 && (
-              <div className="hero-stagger flex flex-wrap items-center gap-2">
+              <div className="hero-stagger pt-4 border-t border-ink/15 flex flex-wrap items-center gap-x-6 gap-y-2">
                 {socialLinks.map((s) => {
                   const preset = detectSocialPreset(s);
                   return (
@@ -418,20 +411,13 @@ export function HeroSection({
                       href={s.url}
                       target={s.url.startsWith("http") ? "_blank" : undefined}
                       rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                      className={cn(
-                        "group inline-flex items-center gap-2 min-h-[38px] px-3 py-1.5 rounded-full border border-ink/15 bg-paper/75 backdrop-blur-sm font-mono text-[11px] tracking-[0.08em] text-ink/85 transition-all hover:-translate-y-0.5",
-                        preset.hoverBorder
-                      )}
+                      className="group inline-flex items-center gap-2 min-h-[40px] text-xs font-medium text-muted hover:text-ink transition-colors"
                     >
-                      <span
-                        className={cn(
-                          "w-5 h-5 rounded-full flex items-center justify-center shrink-0",
-                          preset.badgeBg
-                        )}
-                      >
-                        <SocialPlatformIcon presetKey={preset.key} className="w-3 h-3" />
-                      </span>
-                      <span className={cn("font-semibold transition-colors", preset.hoverText)}>
+                      <SocialPlatformIcon
+                        presetKey={preset.key}
+                        className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-colors"
+                      />
+                      <span className="underline-offset-4 group-hover:underline decoration-accent">
                         {s.label}
                       </span>
                     </a>

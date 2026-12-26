@@ -271,7 +271,7 @@ export function ContactSection({
               </a>
 
               {socialLinks.length > 0 && (
-                <div className="pt-3 border-t border-ink/10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="pt-3 border-t border-ink/10 divide-y divide-ink/10">
                   {socialLinks.map((s) => {
                     const preset = detectSocialPreset(s);
                     return (
@@ -280,41 +280,26 @@ export function ContactSection({
                         href={s.url}
                         target={s.url.startsWith("http") ? "_blank" : undefined}
                         rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                        className={cn(
-                          "group flex items-center justify-between gap-2.5 min-h-[48px] px-3 py-2 rounded-lg border border-ink/15 bg-canvas transition-all duration-200 hover:-translate-y-0.5",
-                          preset.hoverBorder
-                        )}
+                        className="group flex items-center justify-between gap-3 py-2.5 min-h-[44px] text-ink hover:text-accent transition-colors"
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            className={cn(
-                              "w-8 h-8 rounded-md flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105",
-                              preset.badgeBg
-                            )}
-                          >
-                            <SocialPlatformIcon presetKey={preset.key} className="w-4 h-4" />
+                        <div className="flex items-center gap-3 min-w-0">
+                          <SocialPlatformIcon
+                            presetKey={preset.key}
+                            className="w-4 h-4 text-muted group-hover:text-accent transition-colors shrink-0"
+                          />
+                          <span className="font-sans font-medium text-sm truncate">
+                            {s.label}
                           </span>
-                          <div className="min-w-0">
-                            <span
-                              className={cn(
-                                "block font-display font-bold text-xs text-ink truncate transition-colors",
-                                preset.hoverText
-                              )}
-                            >
-                              {s.label}
-                            </span>
-                            <span className="block font-mono text-[10px] text-muted truncate">
-                              {preset.tagline}
-                            </span>
-                          </div>
                         </div>
-                        <ArrowUpRight
-                          className={cn(
-                            "w-3.5 h-3.5 text-muted shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
-                            preset.hoverText
-                          )}
-                          aria-hidden="true"
-                        />
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="hidden sm:inline font-mono text-[10px] text-muted">
+                            {preset.tagline}
+                          </span>
+                          <ArrowUpRight
+                            className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
+                        </div>
                       </a>
                     );
                   })}

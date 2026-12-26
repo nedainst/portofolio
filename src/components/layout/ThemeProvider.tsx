@@ -66,13 +66,13 @@ export function ThemeProvider({
       if (targetTheme === "dark") {
         root.classList.add("dark");
         root.style.setProperty("--bg-canvas", settings.darkBackground);
-        root.style.setProperty("--bg-paper", settings.darkPaper || "#17171D");
+        root.style.setProperty("--bg-paper", settings.darkPaper || "#161513");
         root.style.setProperty("--fg-primary", settings.darkPrimary);
-        root.style.setProperty("--fg-muted", settings.darkMuted || "#9C9CAA");
+        root.style.setProperty("--fg-muted", settings.darkMuted || "#9E988E");
         root.style.setProperty("--accent-primary", settings.darkAccent);
         root.style.setProperty(
           "--accent-secondary",
-          settings.darkSecondary || "#EB7C4E"
+          settings.darkSecondary || "#C94A22"
         );
         root.style.setProperty(
           "--accent-lavender",
@@ -82,13 +82,13 @@ export function ThemeProvider({
       } else {
         root.classList.remove("dark");
         root.style.setProperty("--bg-canvas", settings.lightBackground);
-        root.style.setProperty("--bg-paper", settings.lightPaper || "#FDFBF5");
+        root.style.setProperty("--bg-paper", settings.lightPaper || "#FBF8F2");
         root.style.setProperty("--fg-primary", settings.lightPrimary);
-        root.style.setProperty("--fg-muted", settings.lightMuted || "#5B5B67");
+        root.style.setProperty("--fg-muted", settings.lightMuted || "#625D56");
         root.style.setProperty("--accent-primary", settings.lightAccent);
         root.style.setProperty(
           "--accent-secondary",
-          settings.lightSecondary || "#D95D2B"
+          settings.lightSecondary || "#9E3616"
         );
         root.style.setProperty(
           "--accent-lavender",
