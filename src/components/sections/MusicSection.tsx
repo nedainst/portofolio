@@ -622,7 +622,10 @@ export function MusicSection({
                   </span>
                 </div>
 
-                <div className="divide-y divide-ink/10 max-h-[360px] overflow-y-auto pr-1">
+                <div
+                  data-lenis-prevent
+                  className="divide-y divide-ink/10 max-h-[360px] overflow-y-auto overscroll-y-contain pr-1"
+                >
                   {tracks.map((track, idx) => {
                     const isCurrent = idx === safeIdx;
                     return (

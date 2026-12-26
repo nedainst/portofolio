@@ -560,10 +560,11 @@ export function SteamSection({
                     </div>
                   ) : (
                     <div
+                      data-lenis-prevent
                       className={cn(
                         "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4",
                         filteredLibrary.length > 9 &&
-                          "max-h-[720px] overflow-y-auto pr-1.5"
+                          "max-h-[620px] overflow-y-auto overscroll-y-contain rounded-[4px] border border-ink/15 bg-paper/30 p-3 sm:p-4 pr-2"
                       )}
                     >
                       {filteredLibrary.map((game) => (
