@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { Check, Code2, Copy, ExternalLink, Sparkles } from "lucide-react";
+import { Check, Code2, Copy, ExternalLink, Music2, Sparkles } from "lucide-react";
 import { SocialPlatformIcon } from "./SocialBrandBadge";
 import { cn } from "@/lib/utils";
 
 export interface DiscordProfileProps {
+  discordUserId?: string;
   displayName: string;
   username: string;
   pronouns?: string;
@@ -24,6 +25,38 @@ export interface DiscordProfileProps {
   discordUrl?: string;
 }
 
+interface LiveDiscordPayload {
+  connected: boolean;
+  user?: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string | null;
+    avatarDecorationUrl: string | null;
+    clanTag: string | null;
+    badges: string[];
+  };
+  status?: "online" | "idle" | "dnd" | "offline";
+  customStatus?: string | null;
+  spotify?: {
+    trackId: string;
+    song: string;
+    artist: string;
+    album: string;
+    albumArtUrl: string;
+    startMs: number | null;
+    endMs: number | null;
+  } | null;
+  activity?: {
+    label: string;
+    name: string;
+    details: string | null;
+    state: string | null;
+    startMs: number | null;
+    imageUrl: string | null;
+  } | null;
+}
+
 const ROLE_DOT_COLORS = [
   "#e85d32",
   "#5865f2",
@@ -34,14 +67,16 @@ const ROLE_DOT_COLORS = [
 ];
 
 function formatElapsed(totalSeconds: number): string {
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(safe / 3600);
+  const m = Math.floor((safe % 3600) / 60);
+  const s = safe % 60;
   const pad = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
 }
 
 export function DiscordProfileCard({
+  discordUserId,
   displayName,
   username,
   pronouns = "FILKOM UB",
@@ -51,28 +86,91 @@ export function DiscordProfileCard({
   bannerUrl,
   bio,
   memberSince = "2022",
-  activityLabel = "PLAYING A GAME",
+  activityLabel = "PLAYING",
   activityName = "Visual Studio Code",
   activityDetail = "Editing webportofolio",
   activityState = "Next.js · TypeScript",
   roles = [],
   discordUrl,
 }: DiscordProfileProps) {
+  const cleanUserId = (discordUserId || "").trim();
+  const isValidId = /^\d{17,20}$/.test(cleanUserId);
+
+  const [live, setLive] = useState<LiveDiscordPayload | null>(null);
   const [copied, setCopied] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState(2542); // 42:22 initial realistic session
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [fallbackElapsed, setFallbackElapsed] = useState(2542);
+
+  // Poll live Discord presence via /api/discord (Lanyard) when discordUserId is configured
+  useEffect(() => {
+    if (!isValidId) {
+      setLive(null);
+      return;
+    }
+
+    let active = true;
+    const fetchLive = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      fetch(`/api/discord?userId=${encodeURIComponent(cleanUserId)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: LiveDiscordPayload | null) => {
+          if (active && payload?.connected) {
+            setLive(payload);
+          }
+        })
+        .catch(() => {
+          // Keep fallback values silently
+        });
+    };
+
+    fetchLive();
+    const interval = window.setInterval(fetchLive, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [cleanUserId, isValidId]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
+      setNowMs(Date.now());
+      setFallbackElapsed((prev) => prev + 1);
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
 
-  const cleanHandle = username.replace(/^@+/, "");
+  const isLiveConnected = Boolean(live?.connected && live.user);
+
+  const resolvedDisplayName = isLiveConnected
+    ? live!.user!.displayName
+    : displayName;
+  const resolvedHandle = (
+    isLiveConnected ? live!.user!.username : username
+  ).replace(/^@+/, "");
+  const resolvedStatus = isLiveConnected
+    ? live!.status || "offline"
+    : status;
+  const resolvedAvatar = isLiveConnected
+    ? live!.user!.avatarUrl || avatarUrl
+    : avatarUrl;
+  const resolvedDecoration = isLiveConnected
+    ? live!.user!.avatarDecorationUrl
+    : null;
+  const resolvedCustomStatus = isLiveConnected
+    ? live!.customStatus ?? (resolvedStatus === "offline" ? "" : customStatus)
+    : customStatus;
+  const resolvedPronouns =
+    (isLiveConnected && live!.user!.clanTag) || pronouns;
+  const resolvedDiscordUrl =
+    discordUrl ||
+    (isValidId ? `https://discord.com/users/${cleanUserId}` : undefined);
+
+  const liveSpotify = isLiveConnected ? live!.spotify : null;
+  const liveActivity = isLiveConnected ? live!.activity : null;
 
   const handleCopyUsername = async () => {
     try {
-      await navigator.clipboard.writeText(cleanHandle);
+      await navigator.clipboard.writeText(resolvedHandle);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -85,10 +183,24 @@ export function DiscordProfileCard({
     idle: { color: "bg-[#f0b232]", label: "Idle" },
     dnd: { color: "bg-[#f23f43]", label: "Do Not Disturb" },
     offline: { color: "bg-[#80848e]", label: "Offline" },
-  }[status];
+  }[resolvedStatus];
 
   const effectiveRoles =
     roles.length > 0 ? roles : ["Developer", "Filmmaker", "Student"];
+
+  // Spotify live progress calculation
+  const spotifyProgress =
+    liveSpotify?.startMs && liveSpotify?.endMs
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            ((nowMs - liveSpotify.startMs) /
+              Math.max(1, liveSpotify.endMs - liveSpotify.startMs)) *
+              100
+          )
+        )
+      : 0;
 
   return (
     <div className="w-full max-w-[348px] mx-auto rounded-[12px] overflow-hidden border border-ink/15 bg-paper dark:bg-[#111214] shadow-[0_18px_40px_-24px_rgba(0,0,0,0.65)] text-ink select-none">
@@ -114,25 +226,25 @@ export function DiscordProfileCard({
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/15"
+          className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"
         />
 
-        {/* Top-Right Discord Emblem */}
+        {/* Top-Right Discord Live Badge / Link */}
         <div className="absolute top-3 right-3 flex items-center gap-1.5">
-          {discordUrl ? (
+          {resolvedDiscordUrl ? (
             <a
-              href={discordUrl}
+              href={resolvedDiscordUrl}
               target="_blank"
               rel="noreferrer"
               aria-label="Open Discord profile"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 hover:bg-[#5865F2] text-white font-mono text-[10px] tracking-wider transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 hover:bg-[#5865F2] text-white font-mono text-[10px] tracking-wider transition-colors"
             >
               <SocialPlatformIcon presetKey="discord" className="w-3 h-3" />
-              <span>Discord</span>
+              <span>{isLiveConnected ? "Live Discord" : "Discord"}</span>
               <ExternalLink className="w-2.5 h-2.5" />
             </a>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 text-white/90 font-mono text-[10px] tracking-wider">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 text-white/90 font-mono text-[10px] tracking-wider">
               <SocialPlatformIcon presetKey="discord" className="w-3 h-3" />
               <span>Discord</span>
             </span>
@@ -143,23 +255,32 @@ export function DiscordProfileCard({
       {/* Avatar + Status + Thought Bubble + Badges Row */}
       <div className="px-4 pb-4">
         <div className="relative flex items-end justify-between -mt-[44px] mb-3">
-          {/* Avatar + Status Indicator */}
+          {/* Avatar + Optional Decoration + Status Indicator */}
           <div className="relative shrink-0">
             <div className="relative w-[84px] h-[84px] rounded-full border-[5px] border-paper dark:border-[#111214] bg-canvas overflow-hidden">
-              {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt={displayName}
-                  fill
-                  sizes="84px"
-                  className="object-cover"
+              {resolvedAvatar ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={resolvedAvatar}
+                  alt={resolvedDisplayName}
+                  className="w-full h-full object-cover"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-[#5865F2] text-white font-bold text-2xl">
-                  {displayName.slice(0, 1).toUpperCase()}
+                  {resolvedDisplayName.slice(0, 1).toUpperCase()}
                 </div>
               )}
             </div>
+
+            {resolvedDecoration && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={resolvedDecoration}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-1.5 w-[96px] h-[96px] object-contain"
+              />
+            )}
 
             {/* Live Status Dot */}
             <span
@@ -196,13 +317,13 @@ export function DiscordProfileCard({
         </div>
 
         {/* Custom Status Thought Bubble */}
-        {customStatus && (
+        {resolvedCustomStatus && (
           <div className="mb-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-ink/10 bg-canvas/90 dark:bg-[#1a1b1f] text-xs text-ink/90 max-w-full">
             <span
               aria-hidden="true"
-              className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
+              className={cn("w-1.5 h-1.5 rounded-full shrink-0", statusMeta.color)}
             />
-            <span className="truncate">{customStatus}</span>
+            <span className="truncate">{resolvedCustomStatus}</span>
           </div>
         )}
 
@@ -211,14 +332,14 @@ export function DiscordProfileCard({
           {/* Display Name & Username */}
           <div className="pb-3 border-b border-ink/10">
             <h3 className="font-sans font-bold text-lg leading-tight text-ink truncate">
-              {displayName}
+              {resolvedDisplayName}
             </h3>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted">
-              <span className="font-mono">@{cleanHandle}</span>
-              {pronouns && (
+              <span className="font-mono">@{resolvedHandle}</span>
+              {resolvedPronouns && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{pronouns}</span>
+                  <span>{resolvedPronouns}</span>
                 </>
               )}
             </div>
@@ -252,8 +373,85 @@ export function DiscordProfileCard({
             </div>
           )}
 
-          {/* Rich Presence Activity */}
-          {activityName && (
+          {/* LIVE SPOTIFY (when listening on Discord) */}
+          {liveSpotify && (
+            <a
+              href={`https://open.spotify.com/track/${liveSpotify.trackId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="block space-y-2 pt-2.5 border-t border-ink/10 group"
+            >
+              <span className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#1db954]">
+                <span>Listening to Spotify</span>
+                <Music2 className="w-3 h-3" />
+              </span>
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={liveSpotify.albumArtUrl}
+                  alt={liveSpotify.song}
+                  className="w-12 h-12 rounded-[6px] object-cover border border-ink/15 shrink-0"
+                />
+                <div className="min-w-0 flex-1 text-xs leading-snug">
+                  <p className="font-semibold text-ink group-hover:text-[#1db954] transition-colors truncate">
+                    {liveSpotify.song}
+                  </p>
+                  <p className="text-muted truncate">by {liveSpotify.artist}</p>
+                  <p className="text-muted/80 truncate text-[11px]">
+                    on {liveSpotify.album}
+                  </p>
+                </div>
+              </div>
+              {liveSpotify.startMs && liveSpotify.endMs && (
+                <div className="h-1 w-full rounded-full bg-ink/15 overflow-hidden">
+                  <div
+                    className="h-full bg-[#1db954] transition-all duration-1000"
+                    style={{ width: `${spotifyProgress}%` }}
+                  />
+                </div>
+              )}
+            </a>
+          )}
+
+          {/* LIVE RICH PRESENCE ACTIVITY (or Fallback Activity when not connected) */}
+          {liveActivity ? (
+            <div className="space-y-1.5 pt-2.5 border-t border-ink/10">
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                {liveActivity.label}
+              </span>
+              <div className="flex items-center gap-3">
+                <div className="relative w-12 h-12 rounded-[8px] bg-[#1e1f29] border border-ink/15 flex items-center justify-center text-accent overflow-hidden shrink-0">
+                  {liveActivity.imageUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={liveActivity.imageUrl}
+                      alt={liveActivity.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Code2 className="w-6 h-6" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1 text-xs leading-snug">
+                  <p className="font-semibold text-ink truncate">
+                    {liveActivity.name}
+                  </p>
+                  {liveActivity.details && (
+                    <p className="text-muted truncate">{liveActivity.details}</p>
+                  )}
+                  {liveActivity.state && (
+                    <p className="text-muted truncate">{liveActivity.state}</p>
+                  )}
+                  {liveActivity.startMs && (
+                    <p className="font-mono text-[10px] text-[#23a55a] mt-0.5 tabular-nums">
+                      {formatElapsed((nowMs - liveActivity.startMs) / 1000)}{" "}
+                      elapsed
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : !isLiveConnected && activityName ? (
             <div className="space-y-1.5 pt-2.5 border-t border-ink/10">
               <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
                 {activityLabel}
@@ -277,12 +475,12 @@ export function DiscordProfileCard({
                     <p className="text-muted truncate">{activityState}</p>
                   )}
                   <p className="font-mono text-[10px] text-[#23a55a] mt-0.5 tabular-nums">
-                    {formatElapsed(elapsedSec)} elapsed
+                    {formatElapsed(fallbackElapsed)} elapsed
                   </p>
                 </div>
               </div>
             </div>
-          )}
+          ) : null}
 
           {/* Roles */}
           {effectiveRoles.length > 0 && (
@@ -319,7 +517,7 @@ export function DiscordProfileCard({
               className="w-full min-h-[38px] px-3 rounded-[6px] border border-ink/15 bg-paper dark:bg-[#23242a] hover:border-accent/60 hover:text-accent flex items-center justify-between gap-2 text-xs text-muted transition-colors"
             >
               <span className="truncate font-mono">
-                {copied ? "Username disalin!" : `Copy @${cleanHandle}`}
+                {copied ? "Username disalin!" : `Copy @${resolvedHandle}`}
               </span>
               {copied ? (
                 <Check className="w-3.5 h-3.5 text-[#23a55a] shrink-0" />

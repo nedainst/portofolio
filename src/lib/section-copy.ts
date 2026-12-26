@@ -49,6 +49,7 @@ export interface SectionCopyConfig {
     focusTitle: string;
     interestsTitle: string;
     emptyPortraitLabel: string;
+    discordUserId?: string;
     discordUsername?: string;
     discordPronouns?: string;
     discordStatus?: "online" | "idle" | "dnd" | "offline";
@@ -247,6 +248,7 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     focusTitle: "Current Focus",
     interestsTitle: "Interests & Disciplines",
     emptyPortraitLabel: "Upload portrait in /studio",
+    discordUserId: "",
     discordUsername: "thieyy",
     discordPronouns: "FILKOM UB",
     discordStatus: "online",

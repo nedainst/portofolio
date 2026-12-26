@@ -99,6 +99,7 @@ export function AboutSection({
           {/* Left sticky column: Authentic Discord Profile Card */}
           <div className="md:col-span-5 lg:col-span-4 md:sticky md:top-24 lg:top-28 flex flex-col items-center">
             <DiscordProfileCard
+              discordUserId={c.discordUserId}
               displayName={ownerName}
               username={c.discordUsername?.trim() || fallbackHandle}
               pronouns={c.discordPronouns?.trim() || "FILKOM UB"}

@@ -191,6 +191,7 @@ const SECTION_GROUPS: Array<{
       { field: "focusTitle", label: "Current Focus Title" },
       { field: "interestsTitle", label: "Interests Heading" },
       { field: "emptyPortraitLabel", label: "Empty Portrait Text" },
+      { field: "discordUserId", label: "Discord User ID Live (17-20 digit, via Lanyard)" },
       { field: "discordUsername", label: "Discord Username (@handle)" },
       { field: "discordPronouns", label: "Discord Tag / Subtitle (mis. FILKOM UB)" },
       { field: "discordCustomStatus", label: "Discord Custom Status Bubble" },
