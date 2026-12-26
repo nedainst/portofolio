@@ -49,6 +49,16 @@ export interface SectionCopyConfig {
     focusTitle: string;
     interestsTitle: string;
     emptyPortraitLabel: string;
+    discordUsername?: string;
+    discordPronouns?: string;
+    discordStatus?: "online" | "idle" | "dnd" | "offline";
+    discordCustomStatus?: string;
+    discordBannerUrl?: string;
+    discordMemberSince?: string;
+    discordActivityName?: string;
+    discordActivityDetail?: string;
+    discordActivityState?: string;
+    discordUrl?: string;
   };
   works: {
     number: string;
@@ -237,6 +247,16 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     focusTitle: "Current Focus",
     interestsTitle: "Interests & Disciplines",
     emptyPortraitLabel: "Upload portrait in /studio",
+    discordUsername: "thieyy",
+    discordPronouns: "FILKOM UB",
+    discordStatus: "online",
+    discordCustomStatus: "Ngoding & ngedit film...",
+    discordBannerUrl: "",
+    discordMemberSince: "2022",
+    discordActivityName: "Visual Studio Code",
+    discordActivityDetail: "Building webportofolio",
+    discordActivityState: "Next.js · TypeScript",
+    discordUrl: "",
   },
   works: {
     number: "02",
