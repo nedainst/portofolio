@@ -13,10 +13,8 @@ import {
   Mail,
   User,
 } from "lucide-react";
-import { usePortfolioTheme } from "./ThemeProvider";
 import { ThemeToggle } from "./ThemeToggle";
 import { usePageTransition } from "./PageTransition";
-import PillNav from "../PillNav";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { cn } from "@/lib/utils";
@@ -48,16 +46,16 @@ export function Navbar({
   darkAccent?: string;
 }) {
   void availabilityText;
-  void isAvailable;
   void doodlesVisible;
 
   const c = copy ?? DEFAULT_SECTION_COPY.nav;
-  const { theme } = usePortfolioTheme();
   const { scrollTo, reducedMotion } = useAnimationConfig();
   const pathname = usePathname();
   const router = useRouter();
   const { navigateWithTransition } = usePageTransition();
+
   const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState("home");
 
   // Preserved hidden studio shortcut: 5 rapid logo clicks opens /studio
@@ -127,9 +125,17 @@ export function Navbar({
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 24);
+      const y = window.scrollY;
+      setScrolled(y > 32);
+
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(
+        docHeight > 0 ? Math.max(0, Math.min(1, y / docHeight)) : 0
+      );
+
       if (pathname !== "/") return;
-      if (window.scrollY < 40) {
+      if (y < 40) {
         setActiveSection("home");
         return;
       }
@@ -156,53 +162,110 @@ export function Navbar({
 
   return (
     <>
+      {/* TOP HEADER (Morphs into a centered floating precision bar on scroll on desktop) */}
       <header
         className={cn(
-          "fixed top-0 inset-x-0 z-50 transition-all duration-300",
-          scrolled
-            ? "bg-canvas/98 border-b border-ink/15 py-2.5"
-            : "bg-transparent py-3.5 sm:py-5"
+          "fixed top-0 inset-x-0 z-50 transition-all duration-300 pointer-events-none",
+          scrolled ? "pt-2.5 sm:pt-3.5 px-3 sm:px-5" : "pt-0 px-0"
         )}
       >
-        <div className="page-container flex items-center justify-between gap-4">
-          {/* Brand */}
-          <Link
-            href="/"
-            onClick={handleLogoClick}
-            className="font-display font-extrabold text-xs sm:text-base tracking-tight flex items-center select-none min-h-[44px] min-w-0 shrink"
-          >
-            <span className="truncate">{logoText}</span>
-          </Link>
+        <div
+          className={cn(
+            "pointer-events-auto relative mx-auto transition-all duration-300 overflow-hidden",
+            scrolled
+              ? "max-w-[920px] rounded-[12px] border border-ink/15 bg-paper/85 dark:bg-[#141312]/88 backdrop-blur-xl shadow-[0_14px_38px_-14px_rgba(0,0,0,0.5)] px-3.5 sm:px-4 py-1.5"
+              : "page-container border-b border-transparent bg-transparent py-3.5 sm:py-4"
+          )}
+        >
+          <div className="flex items-center justify-between gap-3">
+            {/* Brand Wordmark */}
+            <Link
+              href="/"
+              onClick={handleLogoClick}
+              className="group inline-flex items-center gap-2 font-display text-sm sm:text-[15px] font-bold tracking-[-0.03em] text-ink select-none min-h-[40px] min-w-0 shrink"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "w-2 h-2 rounded-full shrink-0 transition-transform group-hover:scale-125",
+                  isAvailable ? "bg-accent" : "bg-ink/40"
+                )}
+              />
+              <span className="truncate">{logoText}</span>
+            </Link>
 
-          {/* Desktop React Bits PillNav */}
-          <div className="hidden lg:flex items-center">
-            <PillNav
-              items={navItems.map((i) => ({ label: i.label, href: i.href }))}
-              activeHref={`/#${currentActiveId}`}
-              onItemClick={(_item, idx, e) => {
-                const target = navItems[idx];
-                if (target) handleNavClick(e, target);
-              }}
-              linkComponent={Link}
-              theme={theme}
-              size="sm"
-              surface="none"
-              itemStyle="pill"
-              hoverEffect="glide"
-              indicator="pill"
-              highlightColor="var(--fg-primary)"
-              highlightTextColor="var(--bg-canvas)"
-              textColor="var(--fg-muted)"
-              collapse="never"
-              intro={!reducedMotion}
-              ariaLabel="Primary Navigation"
+            {/* Desktop Precision Segmented Navigation */}
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden lg:flex items-center gap-0.5 p-1 rounded-[8px] border border-ink/10 bg-canvas/55 dark:bg-white/[0.03]"
+            >
+              {navItems.map((item) => {
+                const isActive = currentActiveId === item.id;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={(e) => handleNavClick(e, item)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "relative px-3.5 py-1.5 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap select-none",
+                      isActive
+                        ? "text-canvas font-semibold"
+                        : "text-muted hover:text-ink"
+                    )}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="desktop-nav-active-pill"
+                        transition={
+                          reducedMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 460, damping: 34 }
+                        }
+                        className="absolute inset-0 rounded-[6px] bg-ink"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <span>{item.label}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Right Utility Cluster */}
+            <div className="flex items-center gap-2 shrink-0">
+              <AnimatePresence>
+                {scrolled && (
+                  <motion.button
+                    type="button"
+                    initial={
+                      reducedMotion ? false : { opacity: 0, scale: 0.85 }
+                    }
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reducedMotion ? undefined : { opacity: 0, scale: 0.85 }}
+                    transition={{ duration: 0.2 }}
+                    onClick={() => scrollTo("#home")}
+                    aria-label="Kembali ke atas"
+                    title="Back to top"
+                    className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-ink/15 bg-canvas/70 hover:border-ink/40 text-muted hover:text-ink transition-colors"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+              <ThemeToggle />
+            </div>
+          </div>
+
+          {/* Razor-Thin Live Scroll Progress Line along bottom edge when scrolled */}
+          {scrolled && (
+            <span
+              aria-hidden="true"
+              style={{ transform: `scaleX(${scrollProgress})` }}
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-accent/90 transition-transform duration-75"
             />
-          </div>
-
-          {/* Right Utilities */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <ThemeToggle />
-          </div>
+          )}
         </div>
       </header>
 
@@ -216,14 +279,8 @@ export function Navbar({
           initial={reducedMotion ? false : { y: 32, opacity: 0, scale: 0.94 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto relative flex items-center gap-1 p-1.5 rounded-full border border-ink/15 bg-paper/82 dark:bg-[#111115]/88 backdrop-blur-2xl ring-1 ring-white/15 dark:ring-white/10 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.6)] max-w-[calc(100vw-4.5rem)]"
+          className="pointer-events-auto relative flex items-center gap-1 p-1.5 rounded-full border border-ink/15 bg-paper/85 dark:bg-[#141312]/90 backdrop-blur-2xl ring-1 ring-white/10 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.6)] max-w-[calc(100vw-4.5rem)]"
         >
-          {/* Specular top rim */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-ink/30 dark:via-white/30 to-transparent"
-          />
-
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentActiveId === item.id;
@@ -269,7 +326,7 @@ export function Navbar({
                         animate={{ opacity: 1, width: "auto" }}
                         exit={reducedMotion ? undefined : { opacity: 0, width: 0 }}
                         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                        className="overflow-hidden whitespace-nowrap font-display text-[11px] font-bold tracking-tight flex items-center gap-1.5"
+                        className="overflow-hidden whitespace-nowrap font-display text-[11px] font-semibold tracking-tight flex items-center gap-1.5"
                       >
                         <span>{activeLabel}</span>
                         <span
@@ -294,9 +351,9 @@ export function Navbar({
               animate={{ scale: 1, opacity: 1 }}
               exit={reducedMotion ? undefined : { scale: 0.6, opacity: 0 }}
               transition={{ type: "spring", stiffness: 420, damping: 28 }}
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              onClick={() => scrollTo("#home")}
               aria-label="Kembali ke atas"
-              className="pointer-events-auto w-11 h-11 rounded-full border border-ink/15 bg-paper/82 dark:bg-[#111115]/88 backdrop-blur-2xl ring-1 ring-white/15 dark:ring-white/10 shadow-[0_16px_38px_-10px_rgba(0,0,0,0.55)] inline-flex items-center justify-center text-ink hover:text-accent active:scale-90 transition-colors shrink-0"
+              className="pointer-events-auto w-11 h-11 rounded-full border border-ink/15 bg-paper/85 dark:bg-[#141312]/90 backdrop-blur-2xl ring-1 ring-white/10 shadow-[0_16px_38px_-10px_rgba(0,0,0,0.55)] inline-flex items-center justify-center text-ink hover:text-accent active:scale-90 transition-colors shrink-0"
             >
               <ArrowUp className="w-4 h-4" />
             </motion.button>
