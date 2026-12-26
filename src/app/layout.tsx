@@ -1,10 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import {
-  Instrument_Serif,
-  Plus_Jakarta_Sans,
-  IBM_Plex_Mono,
-} from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { GlobalSmoothCursor } from "@/components/ui/GlobalSmoothCursor";
 import { PageTransitionProvider } from "@/components/layout/PageTransition";
@@ -12,22 +8,15 @@ import { Analytics } from "@vercel/analytics/next";
 import { getPortfolioData } from "@/lib/portfolio";
 import { cn } from "@/lib/utils";
 
-const instrumentSerif = Instrument_Serif({
+const geistSans = Geist({
   subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["400"],
-  style: ["normal", "italic"],
+  variable: "--font-geist-sans",
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["400", "500", "600", "700"],
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-geist-mono",
   weight: ["400", "500", "600"],
 });
 
@@ -93,9 +82,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         "dark",
         "h-full",
         "antialiased",
-        instrumentSerif.variable,
-        plusJakarta.variable,
-        ibmPlexMono.variable,
+        geistSans.variable,
+        geistMono.variable,
         "font-sans"
       )}
     >

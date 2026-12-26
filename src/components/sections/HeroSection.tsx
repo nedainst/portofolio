@@ -384,7 +384,7 @@ export function HeroSection({
                   <TechText
                     key={(strokeText.content?.trim() || ownerName).toUpperCase()}
                     text={(strokeText.content?.trim() || ownerName).toUpperCase()}
-                    fontFamily="Plus Jakarta Sans, sans-serif"
+                    fontFamily="Geist, system-ui, sans-serif"
                     fontWeight={700}
                     fontSize={64}
                     color={theme === "dark" ? "#F2ECE1" : "#161513"}
