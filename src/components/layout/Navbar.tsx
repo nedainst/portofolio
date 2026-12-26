@@ -195,8 +195,9 @@ export function Navbar({
     return () => window.removeEventListener("scroll", onScroll);
   }, [navItems, pathname]);
 
-  const currentActiveId =
-    pathname?.startsWith("/projects/") || pathname?.startsWith("/works/")
+  const currentActiveId = pathname?.startsWith("/steam/")
+    ? "steam"
+    : pathname?.startsWith("/projects/") || pathname?.startsWith("/works/")
       ? "works"
       : activeSection;
 

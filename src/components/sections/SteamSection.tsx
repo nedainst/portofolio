@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
+import { usePageTransition } from "../layout/PageTransition";
 import {
   DEFAULT_SECTION_COPY,
   type SectionCopyConfig,
@@ -158,7 +159,21 @@ export function SteamSection({
   const steamId = (c.steamId || "").trim();
   const { reducedMotion, gsapEnabled, parallaxEnabled, intensity } =
     useAnimationConfig();
+  const { navigateWithTransition, prefetchRoute } = usePageTransition();
   const sectionRef = useRef<HTMLElement>(null);
+
+  const openGameDetail = (
+    e: React.MouseEvent<HTMLElement>,
+    appid: number,
+    name: string
+  ) => {
+    e.preventDefault();
+    navigateWithTransition(
+      `/steam/${appid}`,
+      name.toUpperCase(),
+      e.currentTarget.getBoundingClientRect()
+    );
+  };
 
   const [data, setData] = useState<SteamPayload | null>(null);
   const [loading, setLoading] = useState(Boolean(steamId));
@@ -843,11 +858,23 @@ export function SteamSection({
                         <a
                           href={
                             profile.currentGame.appid
-                              ? `https://store.steampowered.com/app/${profile.currentGame.appid}`
+                              ? `/steam/${profile.currentGame.appid}`
                               : profile.profileUrl
                           }
-                          target="_blank"
-                          rel="noreferrer"
+                          onClick={(e) => {
+                            if (profile.currentGame?.appid) {
+                              openGameDetail(
+                                e,
+                                profile.currentGame.appid,
+                                profile.currentGame.name
+                              );
+                            }
+                          }}
+                          onMouseEnter={() => {
+                            if (profile.currentGame?.appid) {
+                              prefetchRoute(`/steam/${profile.currentGame.appid}`);
+                            }
+                          }}
                           className="group block rounded-[6px] overflow-hidden border border-[#90ba3c]/45 bg-paper transition-colors"
                         >
                           {profile.currentGame.appid && (
@@ -874,9 +901,13 @@ export function SteamSection({
                         </a>
                       ) : topGame ? (
                         <a
-                          href={topGame.storeUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                          href={`/steam/${topGame.appid}`}
+                          onClick={(e) =>
+                            openGameDetail(e, topGame.appid, topGame.name)
+                          }
+                          onMouseEnter={() =>
+                            prefetchRoute(`/steam/${topGame.appid}`)
+                          }
                           className="group flex sm:block rounded-[6px] overflow-hidden border border-ink/15 hover:border-ink/40 bg-paper transition-colors"
                         >
                           <div className="relative w-32 sm:w-full aspect-[460/215] bg-canvas overflow-hidden shrink-0">
@@ -936,9 +967,13 @@ export function SteamSection({
                           <a
                             key={game.appid}
                             data-steam-recent-row
-                            href={game.storeUrl}
-                            target="_blank"
-                            rel="noreferrer"
+                            href={`/steam/${game.appid}`}
+                            onClick={(e) =>
+                              openGameDetail(e, game.appid, game.name)
+                            }
+                            onMouseEnter={() =>
+                              prefetchRoute(`/steam/${game.appid}`)
+                            }
                             className="group p-2.5 sm:p-3 flex items-center gap-3 hover:bg-canvas/60 transition-colors will-change-transform"
                           >
                             <div className="relative w-20 sm:w-24 aspect-[460/215] rounded-[3px] overflow-hidden border border-ink/15 bg-canvas shrink-0">
@@ -1059,9 +1094,13 @@ export function SteamSection({
                         <a
                           key={game.appid}
                           data-steam-game
-                          href={game.storeUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                          href={`/steam/${game.appid}`}
+                          onClick={(e) =>
+                            openGameDetail(e, game.appid, game.name)
+                          }
+                          onMouseEnter={() =>
+                            prefetchRoute(`/steam/${game.appid}`)
+                          }
                           className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col will-change-transform"
                         >
                           <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
