@@ -251,6 +251,20 @@ const SECTION_GROUPS: Array<{
     ],
   },
   {
+    key: "steam",
+    tabLabel: "Steam Profile",
+    title: "Steam Showcase (#steam)",
+    description:
+      "Atur SteamID64 / Custom URL (atau tempel link profil Steam lengkap), judul section, dan deskripsi untuk section Steam.",
+    fields: [
+      { field: "steamId", label: "SteamID64 / Custom URL / Link Profil Steam" },
+      { field: "eyebrow", label: "Section Eyebrow" },
+      { field: "title", label: "Main Heading" },
+      { field: "subtitle", label: "Subtitle Description", multiline: true },
+      { field: "annotation", label: "Handwritten Note" },
+    ],
+  },
+  {
     key: "music",
     tabLabel: "Favorite Songs",
     title: "Favorite Songs & Vinyl Player (#music)",

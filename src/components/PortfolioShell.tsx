@@ -12,6 +12,7 @@ import { HeroSection } from "./sections/HeroSection";
 import { AboutSection } from "./sections/AboutSection";
 import { ProjectsSection } from "./sections/ProjectsSection";
 import { GithubSection } from "./sections/GithubSection";
+import { SteamSection } from "./sections/SteamSection";
 import { ExperienceSection } from "./sections/ExperienceSection";
 import { MusicSection } from "./sections/MusicSection";
 import { LandscapeParallaxSection } from "./parallax/LandscapeParallaxSection";
@@ -165,6 +166,10 @@ export function PortfolioShell({
             enabled={sectionCopy.github.enabled}
             doodlesVisible={doodlesVisible}
             copy={sectionCopy.github}
+          />
+          <SteamSection
+            enabled={sectionCopy.steam.enabled}
+            copy={sectionCopy.steam}
           />
           <ExperienceSection
             experiences={experiences}

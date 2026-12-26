@@ -130,6 +130,17 @@ export interface SectionCopyConfig {
     showActivity: boolean;
     maxRepos: number;
   };
+  steam: {
+    enabled: boolean;
+    steamId: string;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    annotation: string;
+    showRecent: boolean;
+    showTopGames: boolean;
+    maxTopGames: number;
+  };
   archive: {
     enabled?: boolean;
     eyebrow: string;
@@ -334,6 +345,18 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     showActivity: true,
     maxRepos: 6,
   },
+  steam: {
+    enabled: true,
+    steamId: "",
+    eyebrow: "GAMING / STEAM PROFILE",
+    title: "After Hours on Steam.",
+    subtitle:
+      "Status bermain live, level akun, game terbaru, dan koleksi game dengan jam main terbanyak langsung dari Steam.",
+    annotation: "off-duty sessions & favorite worlds",
+    showRecent: true,
+    showTopGames: true,
+    maxTopGames: 6,
+  },
   archive: {
     enabled: true,
     eyebrow: "ARCHIVE",
@@ -458,6 +481,10 @@ export function mergeSectionCopy(
     github: {
       ...DEFAULT_SECTION_COPY.github,
       ...(parsed.github || {}),
+    },
+    steam: {
+      ...DEFAULT_SECTION_COPY.steam,
+      ...(parsed.steam || {}),
     },
     archive: { ...DEFAULT_SECTION_COPY.archive, ...(parsed.archive || {}) },
     photography: {
