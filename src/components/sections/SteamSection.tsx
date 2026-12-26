@@ -28,6 +28,13 @@ interface SteamPayload {
     steamId: string;
     name: string;
     avatarUrl: string;
+    avatarFrameUrl?: string | null;
+    profileBackground?: {
+      imageUrl: string | null;
+      movieWebm: string | null;
+      movieMp4: string | null;
+      name: string | null;
+    } | null;
     profileUrl: string;
     country: string | null;
     memberSince: number | null;
@@ -413,8 +420,14 @@ export function SteamSection({
   const recentGames = data?.recentGames ?? [];
   const topGame = allLibraryGames[0] ?? null;
 
+  const steamBg = profile?.profileBackground ?? null;
   const bannerBackdropUrl =
-    profile?.currentGame?.headerUrl || topGame?.headerUrl || null;
+    steamBg?.imageUrl ||
+    profile?.currentGame?.headerUrl ||
+    topGame?.headerUrl ||
+    null;
+  const bannerVideoWebm = steamBg?.movieWebm || null;
+  const bannerVideoMp4 = steamBg?.movieMp4 || null;
 
   const statusRingClass =
     profile?.status === "ingame"
@@ -548,37 +561,71 @@ export function SteamSection({
               data-steam-banner
               className="relative rounded-[6px] overflow-hidden border border-ink/15 bg-[#12151c] text-[#f2ece1] will-change-transform"
             >
-              {/* Subtle Full-Bleed Artwork Backdrop */}
-              {bannerBackdropUrl && (
+              {/* Real Steam Profile Background (Animated Video or Static Artwork, fallback to game art) */}
+              {bannerVideoWebm || bannerVideoMp4 ? (
+                <video
+                  data-steam-backdrop
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  poster={bannerBackdropUrl || undefined}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-y-6 inset-x-0 w-full h-[calc(100%+3rem)] object-cover opacity-55 scale-105 will-change-transform"
+                >
+                  {bannerVideoWebm && (
+                    <source src={bannerVideoWebm} type="video/webm" />
+                  )}
+                  {bannerVideoMp4 && (
+                    <source src={bannerVideoMp4} type="video/mp4" />
+                  )}
+                </video>
+              ) : bannerBackdropUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   data-steam-backdrop
                   src={bannerBackdropUrl}
                   alt=""
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-y-6 inset-x-0 w-full h-[calc(100%+3rem)] object-cover opacity-25 scale-105 will-change-transform"
+                  className={cn(
+                    "pointer-events-none absolute -inset-y-6 inset-x-0 w-full h-[calc(100%+3rem)] object-cover scale-105 will-change-transform",
+                    steamBg?.imageUrl ? "opacity-50" : "opacity-25"
+                  )}
                 />
-              )}
+              ) : null}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101319] via-[#101319]/90 to-[#101319]/70"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e1117]/92 via-[#0e1117]/72 to-[#0e1117]/55"
               />
 
               <div className="relative z-10 p-6 sm:p-8 lg:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-                {/* Left: Avatar + Identity + Action */}
+                {/* Left: Avatar (+ Real Steam Avatar Frame) + Identity + Action */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
-                  <div
-                    className={cn(
-                      "relative w-20 h-20 sm:w-24 sm:h-24 rounded-[6px] overflow-hidden border-[3px] shrink-0 bg-[#1b2838] shadow-xl",
-                      statusRingClass
+                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0">
+                    <div
+                      className={cn(
+                        "relative w-full h-full rounded-[6px] overflow-hidden border-[3px] bg-[#1b2838] shadow-xl",
+                        profile.avatarFrameUrl
+                          ? "border-transparent"
+                          : statusRingClass
+                      )}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={profile.avatarUrl}
+                        alt={profile.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    {profile.avatarFrameUrl && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={profile.avatarFrameUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-2 w-[calc(100%+1rem)] h-[calc(100%+1rem)] object-contain"
+                      />
                     )}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={profile.avatarUrl}
-                      alt={profile.name}
-                      className="w-full h-full object-cover"
-                    />
                   </div>
 
                   <div className="min-w-0 space-y-2">

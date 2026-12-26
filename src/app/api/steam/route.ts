@@ -95,6 +95,13 @@ function buildHeaderUrl(appid: number): string {
   return `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
 }
 
+function buildCommunityAssetUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  const clean = path.replace(/^\/+/, "");
+  return `https://cdn.fastly.steamstatic.com/steamcommunity/public/images/${clean}`;
+}
+
 function buildIconUrl(appid: number, hash?: string): string | null {
   if (!hash) return null;
   return `https://media.steampowered.com/steamcommunity/public/images/apps/${appid}/${hash}.jpg`;
@@ -155,45 +162,74 @@ export async function GET(req: Request) {
     );
   }
 
-  // Fetch Summary, Level, Badges, Recently Played, and Owned Games in parallel
-  const [summaryRes, levelRes, badgesRes, recentRes, ownedRes] = await Promise.all([
-    fetchSteamJson<{ response?: { players?: SteamPlayer[] } }>(
-      `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${encodeURIComponent(
-        apiKey
-      )}&steamids=${steamId64}`,
-      60
-    ),
-    fetchSteamJson<{ response?: { player_level?: number } }>(
-      `https://api.steampowered.com/IPlayerService/GetSteamLevel/v1/?key=${encodeURIComponent(
-        apiKey
-      )}&steamid=${steamId64}`,
-      1800
-    ),
-    fetchSteamJson<{
-      response?: {
-        player_xp?: number;
-        player_level?: number;
-        badges?: Array<{ badgeid: number }>;
-      };
-    }>(
-      `https://api.steampowered.com/IPlayerService/GetBadges/v1/?key=${encodeURIComponent(
-        apiKey
-      )}&steamid=${steamId64}`,
-      1800
-    ),
-    fetchSteamJson<{ response?: { total_count?: number; games?: SteamGameRaw[] } }>(
-      `https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v1/?key=${encodeURIComponent(
-        apiKey
-      )}&steamid=${steamId64}&count=4`,
-      180
-    ),
-    fetchSteamJson<{ response?: { game_count?: number; games?: SteamGameRaw[] } }>(
-      `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(
-        apiKey
-      )}&steamid=${steamId64}&include_appinfo=1&include_played_free_games=1`,
-      600
-    ),
-  ]);
+  // Fetch Summary, Level, Badges, Profile Background, Avatar Frame, Recently Played, and Owned Games in parallel
+  const [summaryRes, levelRes, badgesRes, bgRes, frameRes, recentRes, ownedRes] =
+    await Promise.all([
+      fetchSteamJson<{ response?: { players?: SteamPlayer[] } }>(
+        `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=${encodeURIComponent(
+          apiKey
+        )}&steamids=${steamId64}`,
+        60
+      ),
+      fetchSteamJson<{ response?: { player_level?: number } }>(
+        `https://api.steampowered.com/IPlayerService/GetSteamLevel/v1/?key=${encodeURIComponent(
+          apiKey
+        )}&steamid=${steamId64}`,
+        1800
+      ),
+      fetchSteamJson<{
+        response?: {
+          player_xp?: number;
+          player_level?: number;
+          badges?: Array<{ badgeid: number }>;
+        };
+      }>(
+        `https://api.steampowered.com/IPlayerService/GetBadges/v1/?key=${encodeURIComponent(
+          apiKey
+        )}&steamid=${steamId64}`,
+        1800
+      ),
+      fetchSteamJson<{
+        response?: {
+          profile_background?: {
+            image_large?: string;
+            movie_webm?: string;
+            movie_mp4?: string;
+            name?: string;
+          };
+        };
+      }>(
+        `https://api.steampowered.com/IPlayerService/GetProfileBackground/v1/?key=${encodeURIComponent(
+          apiKey
+        )}&steamid=${steamId64}`,
+        1800
+      ),
+      fetchSteamJson<{
+        response?: {
+          avatar_frame?: {
+            image_small?: string;
+            image_large?: string;
+          };
+        };
+      }>(
+        `https://api.steampowered.com/IPlayerService/GetAvatarFrame/v1/?key=${encodeURIComponent(
+          apiKey
+        )}&steamid=${steamId64}`,
+        1800
+      ),
+      fetchSteamJson<{ response?: { total_count?: number; games?: SteamGameRaw[] } }>(
+        `https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v1/?key=${encodeURIComponent(
+          apiKey
+        )}&steamid=${steamId64}&count=4`,
+        180
+      ),
+      fetchSteamJson<{ response?: { game_count?: number; games?: SteamGameRaw[] } }>(
+        `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(
+          apiKey
+        )}&steamid=${steamId64}&include_appinfo=1&include_played_free_games=1`,
+        600
+      ),
+    ]);
 
   const player = summaryRes?.response?.players?.[0];
   if (!player) {
@@ -251,6 +287,21 @@ export async function GET(req: Request) {
     }));
 
   const status = mapPersonaState(player.personastate, player.gameextrainfo);
+  const rawBg = bgRes?.response?.profile_background;
+  const profileBackground =
+    rawBg && (rawBg.image_large || rawBg.movie_webm || rawBg.movie_mp4)
+      ? {
+          imageUrl: buildCommunityAssetUrl(rawBg.image_large),
+          movieWebm: buildCommunityAssetUrl(rawBg.movie_webm),
+          movieMp4: buildCommunityAssetUrl(rawBg.movie_mp4),
+          name: rawBg.name || null,
+        }
+      : null;
+
+  const avatarFrameUrl = buildCommunityAssetUrl(
+    frameRes?.response?.avatar_frame?.image_small ||
+      frameRes?.response?.avatar_frame?.image_large
+  );
 
   return NextResponse.json(
     {
@@ -259,6 +310,8 @@ export async function GET(req: Request) {
         steamId: player.steamid,
         name: player.personaname,
         avatarUrl: player.avatarfull,
+        avatarFrameUrl,
+        profileBackground,
         profileUrl: player.profileurl,
         country: player.loccountrycode || null,
         memberSince: player.timecreated
