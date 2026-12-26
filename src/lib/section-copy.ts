@@ -26,7 +26,10 @@ export interface SectionCopyConfig {
     home: string;
     about: string;
     works: string;
+    github?: string;
+    steam?: string;
     experience: string;
+    music?: string;
     archive: string;
     contact: string;
     directoryLabel: string;
@@ -236,7 +239,10 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     home: "Home",
     about: "About",
     works: "Works",
+    github: "GitHub",
+    steam: "Steam",
     experience: "Experience",
+    music: "Music",
     archive: "Archive",
     contact: "Contact",
     directoryLabel: "DIRECTORY // PORTFOLIO",

@@ -121,7 +121,10 @@ export function PortfolioShell({
           availabilityText={siteSettings.availabilityText}
           isAvailable={siteSettings.isAvailable}
           hasExperience={hasExperience}
-          showArchive={siteSettings.showPlayground}
+          showGithub={sectionCopy.github.enabled}
+          showSteam={sectionCopy.steam.enabled}
+          showMusic={sectionCopy.music.enabled}
+          showArchive={siteSettings.showPlayground && sectionCopy.archive.enabled !== false}
           doodlesVisible={doodlesVisible}
           copy={sectionCopy.nav}
         />

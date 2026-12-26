@@ -7,7 +7,10 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
   Briefcase,
+  Code2,
+  Disc3,
   FolderKanban,
+  Gamepad2,
   Home,
   Image as ImageIcon,
   Mail,
@@ -31,6 +34,9 @@ export function Navbar({
   availabilityText,
   isAvailable,
   hasExperience = false,
+  showGithub = true,
+  showSteam = true,
+  showMusic = true,
   showArchive = true,
   doodlesVisible,
   copy,
@@ -39,6 +45,9 @@ export function Navbar({
   availabilityText: string;
   isAvailable: boolean;
   hasExperience?: boolean;
+  showGithub?: boolean;
+  showSteam?: boolean;
+  showMusic?: boolean;
   showArchive?: boolean;
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["nav"];
@@ -69,12 +78,36 @@ export function Navbar({
       { id: "about", label: c.about, href: "/#about", icon: User },
       { id: "works", label: c.works, href: "/#works", icon: FolderKanban },
     ];
+    if (showGithub) {
+      items.push({
+        id: "github",
+        label: c.github || "GitHub",
+        href: "/#github",
+        icon: Code2,
+      });
+    }
+    if (showSteam) {
+      items.push({
+        id: "steam",
+        label: c.steam || "Steam",
+        href: "/#steam",
+        icon: Gamepad2,
+      });
+    }
     if (hasExperience) {
       items.push({
         id: "experience",
         label: c.experience,
         href: "/#experience",
         icon: Briefcase,
+      });
+    }
+    if (showMusic) {
+      items.push({
+        id: "music",
+        label: c.music || "Music",
+        href: "/#music",
+        icon: Disc3,
       });
     }
     if (showArchive) {
@@ -87,7 +120,7 @@ export function Navbar({
     }
     items.push({ id: "contact", label: c.contact, href: "/#contact", icon: Mail });
     return items;
-  }, [hasExperience, showArchive, c]);
+  }, [hasExperience, showGithub, showSteam, showMusic, showArchive, c]);
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLElement>,
@@ -185,7 +218,7 @@ export function Navbar({
           {/* Desktop Clean Text Links + Sliding Active Underline */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden lg:flex items-center gap-7"
+            className="hidden lg:flex items-center gap-5 xl:gap-6"
           >
             {navItems.map((item) => {
               const isActive = currentActiveId === item.id;
@@ -243,7 +276,7 @@ export function Navbar({
           initial={reducedMotion ? false : { y: 32, opacity: 0, scale: 0.94 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto relative flex items-center gap-1 p-1.5 rounded-full border border-ink/15 bg-paper/88 dark:bg-[#141312]/92 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] max-w-[calc(100vw-4.5rem)]"
+          className="pointer-events-auto relative flex items-center gap-0.5 p-1.5 rounded-full border border-ink/15 bg-paper/88 dark:bg-[#141312]/92 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] max-w-[calc(100vw-4.5rem)] overflow-x-auto overscroll-x-contain"
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -263,10 +296,10 @@ export function Navbar({
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.label}
                 className={cn(
-                  "relative flex items-center justify-center h-11 rounded-full transition-colors select-none active:scale-90",
+                  "relative flex items-center justify-center h-10 shrink-0 rounded-full transition-colors select-none active:scale-90",
                   isActive
-                    ? "px-3.5 text-canvas"
-                    : "w-10 text-muted hover:text-ink"
+                    ? "px-3 text-canvas"
+                    : "w-9 text-muted hover:text-ink"
                 )}
               >
                 {isActive && (
