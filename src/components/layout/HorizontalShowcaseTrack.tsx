@@ -18,6 +18,11 @@ declare global {
   }
 }
 
+const ENTRY_CUSHION = 0.12;
+const HORIZONTAL_DUR = 1.0;
+const EXIT_CUSHION = 0.12;
+const TOTAL_TIMELINE_DUR = ENTRY_CUSHION + HORIZONTAL_DUR + EXIT_CUSHION;
+
 export function HorizontalShowcaseTrack({
   panels,
 }: {
@@ -29,6 +34,7 @@ export function HorizontalShowcaseTrack({
   const progressBarRef = useRef<HTMLDivElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPinnedMode, setIsPinnedMode] = useState(false);
+  const [isTrackActive, setIsTrackActive] = useState(false);
 
   const count = panels.length;
   const panelKey = panels.map((p) => p.id).join("|");
@@ -40,6 +46,7 @@ export function HorizontalShowcaseTrack({
     const track = trackRef.current;
     if (!wrapper || !track || count <= 1 || reducedMotion || !gsapEnabled) {
       setIsPinnedMode(false);
+      setIsTrackActive(false);
       delete document.documentElement.dataset.activeHorizontalPanel;
       window.__getHorizontalPanelScrollY = undefined;
       return;
@@ -54,26 +61,55 @@ export function HorizontalShowcaseTrack({
       const getDistance = () =>
         Math.max(0, track.scrollWidth - window.innerWidth);
 
-      const tween = gsap.to(track, {
-        x: () => -getDistance(),
-        ease: "none",
+      const firstPanel = track.querySelector<HTMLElement>(
+        "[data-horizontal-panel]"
+      );
+
+      // 3-phase timeline:
+      // 1) Entry cushion: gentle settle as vertical scroll locks in
+      // 2) Horizontal glide: smooth S-curve acceleration & deceleration across all panels
+      // 3) Exit cushion: brief settle on last panel before releasing smoothly back to vertical scroll
+      const tl = gsap.timeline({
         scrollTrigger: {
           trigger: wrapper,
           pin: true,
-          scrub: 0.85,
+          scrub: 1.2,
           anticipatePin: 1,
           invalidateOnRefresh: true,
           start: "top top",
-          end: () => `+=${Math.max(getDistance(), window.innerWidth * (count - 1))}`,
+          end: () =>
+            `+=${Math.round(
+              Math.max(getDistance(), window.innerWidth * (count - 1)) * 1.18
+            )}`,
+          onEnter: () => setIsTrackActive(true),
+          onEnterBack: () => setIsTrackActive(true),
+          onLeave: () => {
+            setIsTrackActive(false);
+            delete document.documentElement.dataset.activeHorizontalPanel;
+          },
+          onLeaveBack: () => {
+            setIsTrackActive(false);
+            delete document.documentElement.dataset.activeHorizontalPanel;
+          },
           onUpdate: (self) => {
+            // Map overall scroll progress into the horizontal glide window [0..1]
+            const startFrac = ENTRY_CUSHION / TOTAL_TIMELINE_DUR;
+            const spanFrac = HORIZONTAL_DUR / TOTAL_TIMELINE_DUR;
+            const horizProgress = Math.max(
+              0,
+              Math.min(1, (self.progress - startFrac) / spanFrac)
+            );
+
             if (progressBarRef.current) {
-              progressBarRef.current.style.transform = `scaleX(${self.progress})`;
+              progressBarRef.current.style.transform = `scaleX(${horizProgress})`;
             }
+
             const idx = Math.min(
               count - 1,
-              Math.max(0, Math.round(self.progress * (count - 1)))
+              Math.max(0, Math.round(horizProgress * (count - 1)))
             );
             setActiveIdx(idx);
+
             if (self.isActive) {
               document.documentElement.dataset.activeHorizontalPanel =
                 panelsRef.current[idx]?.id || "";
@@ -81,23 +117,53 @@ export function HorizontalShowcaseTrack({
               delete document.documentElement.dataset.activeHorizontalPanel;
             }
           },
-          onLeave: () => {
-            delete document.documentElement.dataset.activeHorizontalPanel;
-          },
-          onLeaveBack: () => {
-            delete document.documentElement.dataset.activeHorizontalPanel;
-          },
         },
       });
 
-      const st = tween.scrollTrigger;
+      // Phase 1: Entry Cushion (soft settle into horizontal lock)
+      if (firstPanel) {
+        tl.fromTo(
+          firstPanel,
+          { scale: 0.985, opacity: 0.92 },
+          {
+            scale: 1,
+            opacity: 1,
+            duration: ENTRY_CUSHION,
+            ease: "power2.out",
+            force3D: true,
+          },
+          0
+        );
+      } else {
+        tl.to({}, { duration: ENTRY_CUSHION }, 0);
+      }
 
-      // Expose exact vertical scroll Y for Navbar links targeting panels inside this horizontal track
+      // Phase 2: Smooth S-Curve Horizontal Glide
+      tl.to(
+        track,
+        {
+          x: () => -getDistance(),
+          duration: HORIZONTAL_DUR,
+          ease: "power1.inOut",
+          force3D: true,
+        },
+        ENTRY_CUSHION
+      );
+
+      // Phase 3: Exit Cushion (brief breathing room on final slide before vertical release)
+      tl.to({}, { duration: EXIT_CUSHION }, ENTRY_CUSHION + HORIZONTAL_DUR);
+
+      const st = tl.scrollTrigger;
+
+      // Exact vertical scroll Y for Navbar & chapter pill jumps (aligned with horizontal window)
       window.__getHorizontalPanelScrollY = (id: string) => {
         const idx = panelsRef.current.findIndex((p) => p.id === id);
         if (idx === -1 || !st) return null;
-        const frac = count > 1 ? idx / (count - 1) : 0;
-        return Math.round(st.start + frac * (st.end - st.start));
+        const startFrac = ENTRY_CUSHION / TOTAL_TIMELINE_DUR;
+        const spanFrac = HORIZONTAL_DUR / TOTAL_TIMELINE_DUR;
+        const panelFrac = count > 1 ? idx / (count - 1) : 0;
+        const overallFrac = startFrac + panelFrac * spanFrac;
+        return Math.round(st.start + overallFrac * (st.end - st.start));
       };
 
       const raf = window.requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -107,7 +173,8 @@ export function HorizontalShowcaseTrack({
         window.__getHorizontalPanelScrollY = undefined;
         delete document.documentElement.dataset.activeHorizontalPanel;
         setIsPinnedMode(false);
-        tween.kill();
+        setIsTrackActive(false);
+        tl.kill();
       };
     });
 
@@ -158,9 +225,16 @@ export function HorizontalShowcaseTrack({
         ))}
       </div>
 
-      {/* Desktop Bottom Chapter Indicator & Horizontal Progress Bar */}
+      {/* Desktop Bottom Chapter Indicator (fades in smoothly only while locked in horizontal mode) */}
       {isPinnedMode && count > 1 && (
-        <div className="hidden lg:flex fixed lg:absolute bottom-5 inset-x-0 z-30 justify-center pointer-events-none px-6">
+        <div
+          className={cn(
+            "hidden lg:flex absolute bottom-5 inset-x-0 z-30 justify-center pointer-events-none px-6 transition-all duration-500 ease-out",
+            isTrackActive
+              ? "opacity-100 translate-y-0"
+              : "opacity-0 translate-y-3"
+          )}
+        >
           <div className="pointer-events-auto relative overflow-hidden flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-ink/15 bg-paper/90 dark:bg-[#141312]/90 backdrop-blur-md shadow-[0_12px_32px_-12px_rgba(0,0,0,0.5)]">
             {panels.map((panel, idx) => {
               const isActive = idx === activeIdx;
