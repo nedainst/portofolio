@@ -46,6 +46,7 @@ export function Navbar({
   darkAccent?: string;
 }) {
   void availabilityText;
+  void isAvailable;
   void doodlesVisible;
 
   const c = copy ?? DEFAULT_SECTION_COPY.nav;
@@ -126,7 +127,7 @@ export function Navbar({
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setScrolled(y > 32);
+      setScrolled(y > 24);
 
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
@@ -162,114 +163,77 @@ export function Navbar({
 
   return (
     <>
-      {/* TOP HEADER (Morphs into a centered floating precision bar on scroll on desktop) */}
+      {/* Full-Width Minimal Top Navbar (Never jumps or morphs width) */}
       <header
         className={cn(
-          "fixed top-0 inset-x-0 z-50 transition-all duration-300 pointer-events-none",
-          scrolled ? "pt-2.5 sm:pt-3.5 px-3 sm:px-5" : "pt-0 px-0"
+          "fixed top-0 inset-x-0 z-50 h-16 flex items-center transition-colors duration-200",
+          scrolled
+            ? "bg-canvas/90 backdrop-blur-md border-b border-ink/12"
+            : "bg-transparent border-b border-transparent"
         )}
       >
-        <div
-          className={cn(
-            "pointer-events-auto relative mx-auto transition-all duration-300 overflow-hidden",
-            scrolled
-              ? "max-w-[920px] rounded-[12px] border border-ink/15 bg-paper/85 dark:bg-[#141312]/88 backdrop-blur-xl shadow-[0_14px_38px_-14px_rgba(0,0,0,0.5)] px-3.5 sm:px-4 py-1.5"
-              : "page-container border-b border-transparent bg-transparent py-3.5 sm:py-4"
-          )}
-        >
-          <div className="flex items-center justify-between gap-3">
-            {/* Brand Wordmark */}
-            <Link
-              href="/"
-              onClick={handleLogoClick}
-              className="group inline-flex items-center gap-2 font-display text-sm sm:text-[15px] font-bold tracking-[-0.03em] text-ink select-none min-h-[40px] min-w-0 shrink"
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "w-2 h-2 rounded-full shrink-0 transition-transform group-hover:scale-125",
-                  isAvailable ? "bg-accent" : "bg-ink/40"
-                )}
-              />
-              <span className="truncate">{logoText}</span>
-            </Link>
+        <div className="page-container w-full flex items-center justify-between gap-6">
+          {/* Brand Wordmark */}
+          <Link
+            href="/"
+            onClick={handleLogoClick}
+            className="font-display text-sm sm:text-base font-bold tracking-[-0.03em] text-ink hover:text-accent transition-colors select-none min-w-0 shrink"
+          >
+            <span className="truncate">{logoText}</span>
+          </Link>
 
-            {/* Desktop Precision Segmented Navigation */}
-            <nav
-              aria-label="Primary Navigation"
-              className="hidden lg:flex items-center gap-0.5 p-1 rounded-[8px] border border-ink/10 bg-canvas/55 dark:bg-white/[0.03]"
-            >
-              {navItems.map((item) => {
-                const isActive = currentActiveId === item.id;
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={(e) => handleNavClick(e, item)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={cn(
-                      "relative px-3.5 py-1.5 rounded-[6px] text-xs font-medium transition-colors whitespace-nowrap select-none",
-                      isActive
-                        ? "text-canvas font-semibold"
-                        : "text-muted hover:text-ink"
-                    )}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="desktop-nav-active-pill"
-                        transition={
-                          reducedMotion
-                            ? { duration: 0 }
-                            : { type: "spring", stiffness: 460, damping: 34 }
-                        }
-                        className="absolute inset-0 rounded-[6px] bg-ink"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex items-center gap-1.5">
-                      <span>{item.label}</span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
+          {/* Desktop Clean Text Links + Sliding Active Underline */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden lg:flex items-center gap-7"
+          >
+            {navItems.map((item) => {
+              const isActive = currentActiveId === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => handleNavClick(e, item)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "relative py-2 text-[13px] font-medium transition-colors whitespace-nowrap select-none",
+                    isActive ? "text-ink" : "text-muted hover:text-ink"
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="desktop-nav-underline"
+                      transition={
+                        reducedMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 450, damping: 35 }
+                      }
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-accent"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
 
-            {/* Right Utility Cluster */}
-            <div className="flex items-center gap-2 shrink-0">
-              <AnimatePresence>
-                {scrolled && (
-                  <motion.button
-                    type="button"
-                    initial={
-                      reducedMotion ? false : { opacity: 0, scale: 0.85 }
-                    }
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={reducedMotion ? undefined : { opacity: 0, scale: 0.85 }}
-                    transition={{ duration: 0.2 }}
-                    onClick={() => scrollTo("#home")}
-                    aria-label="Kembali ke atas"
-                    title="Back to top"
-                    className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-ink/15 bg-canvas/70 hover:border-ink/40 text-muted hover:text-ink transition-colors"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-              <ThemeToggle />
-            </div>
+          {/* Right Utility: Clean Theme Toggle */}
+          <div className="flex items-center shrink-0">
+            <ThemeToggle />
           </div>
-
-          {/* Razor-Thin Live Scroll Progress Line along bottom edge when scrolled */}
-          {scrolled && (
-            <span
-              aria-hidden="true"
-              style={{ transform: `scaleX(${scrollProgress})` }}
-              className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-accent/90 transition-transform duration-75"
-            />
-          )}
         </div>
+
+        {/* Hairline Scroll Progress Bar along bottom edge */}
+        {scrolled && (
+          <span
+            aria-hidden="true"
+            style={{ transform: `scaleX(${scrollProgress})` }}
+            className="pointer-events-none absolute bottom-0 left-0 right-0 h-[1.5px] origin-left bg-accent/80"
+          />
+        )}
       </header>
 
-      {/* Mobile & Tablet Floating Dynamic Capsule Dock */}
+      {/* Mobile & Tablet Floating Bottom Dock */}
       <nav
         aria-label="Mobile Dock Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-[60] pointer-events-none flex items-center justify-center gap-2 px-3 pb-[max(0.95rem,env(safe-area-inset-bottom))]"
@@ -278,8 +242,8 @@ export function Navbar({
           layout
           initial={reducedMotion ? false : { y: 32, opacity: 0, scale: 0.94 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-auto relative flex items-center gap-1 p-1.5 rounded-full border border-ink/15 bg-paper/85 dark:bg-[#141312]/90 backdrop-blur-2xl ring-1 ring-white/10 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.6)] max-w-[calc(100vw-4.5rem)]"
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-auto relative flex items-center gap-1 p-1.5 rounded-full border border-ink/15 bg-paper/88 dark:bg-[#141312]/92 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] max-w-[calc(100vw-4.5rem)]"
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -313,7 +277,7 @@ export function Navbar({
                         ? { duration: 0 }
                         : { type: "spring", stiffness: 430, damping: 32 }
                     }
-                    className="absolute inset-0 rounded-full bg-ink shadow-[0_6px_18px_-4px_rgba(0,0,0,0.45)]"
+                    className="absolute inset-0 rounded-full bg-ink"
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-1.5">
@@ -325,7 +289,7 @@ export function Navbar({
                         initial={reducedMotion ? false : { opacity: 0, width: 0 }}
                         animate={{ opacity: 1, width: "auto" }}
                         exit={reducedMotion ? undefined : { opacity: 0, width: 0 }}
-                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                         className="overflow-hidden whitespace-nowrap font-display text-[11px] font-semibold tracking-tight flex items-center gap-1.5"
                       >
                         <span>{activeLabel}</span>
@@ -353,7 +317,7 @@ export function Navbar({
               transition={{ type: "spring", stiffness: 420, damping: 28 }}
               onClick={() => scrollTo("#home")}
               aria-label="Kembali ke atas"
-              className="pointer-events-auto w-11 h-11 rounded-full border border-ink/15 bg-paper/85 dark:bg-[#141312]/90 backdrop-blur-2xl ring-1 ring-white/10 shadow-[0_16px_38px_-10px_rgba(0,0,0,0.55)] inline-flex items-center justify-center text-ink hover:text-accent active:scale-90 transition-colors shrink-0"
+              className="pointer-events-auto w-11 h-11 rounded-full border border-ink/15 bg-paper/88 dark:bg-[#141312]/92 backdrop-blur-xl shadow-[0_14px_34px_-12px_rgba(0,0,0,0.5)] inline-flex items-center justify-center text-ink hover:text-accent active:scale-90 transition-colors shrink-0"
             >
               <ArrowUp className="w-4 h-4" />
             </motion.button>
