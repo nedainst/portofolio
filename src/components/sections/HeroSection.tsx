@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { HalftoneReveal } from "../HalftoneReveal";
 import { type LanyardSettingsConfig } from "../3d/SceneLoader";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
@@ -77,12 +77,12 @@ export function HeroSection({
   } = useAnimationConfig();
   const { introRevealed } = useWelcomeIntroState();
 
-  // Clean one-shot entrance on inner elements only (never competes with ScrollTrigger)
+  // Clean one-shot entrance on Scroll Down rail (portrait uses HalftoneReveal)
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
     if (!gsapEnabled || reducedMotion) {
-      gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-inner"), {
+      gsap.set(root.querySelectorAll(".hero-reveal"), {
         y: 0,
         opacity: 1,
       });
@@ -90,30 +90,13 @@ export function HeroSection({
     }
 
     if (!introRevealed) {
-      gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-inner"), {
+      gsap.set(root.querySelectorAll(".hero-reveal"), {
         opacity: 0,
       });
       return;
     }
 
     const ctx = gsap.context(() => {
-      const portraitInner = root.querySelector(".hero-portrait-inner");
-      if (portraitInner) {
-        gsap.fromTo(
-          portraitInner,
-          { y: 24, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.8,
-            delay: 0.05,
-            ease: "power3.out",
-            overwrite: "auto",
-            clearProps: "transform,opacity",
-          }
-        );
-      }
-
       const reveals = root.querySelectorAll(".hero-reveal");
       if (reveals.length > 0) {
         gsap.fromTo(
@@ -123,7 +106,7 @@ export function HeroSection({
             y: 0,
             opacity: 1,
             duration: 0.65,
-            delay: 0.18,
+            delay: 0.25,
             ease: "power3.out",
             overwrite: "auto",
             clearProps: "transform,opacity",
@@ -241,16 +224,18 @@ export function HeroSection({
         }}
         className="relative z-20 w-[96vw] max-w-[680px] sm:max-w-[820px] lg:max-w-[980px] h-[84vh] sm:h-[88vh] lg:h-[92vh] flex items-end justify-center pointer-events-none"
       >
-        <div className="hero-portrait-inner relative w-full h-full">
+        <div className="relative w-full h-full">
           {portraitSrc ? (
-            <Image
+            <HalftoneReveal
               src={portraitSrc}
               alt={ownerName}
-              fill
-              priority
-              fetchPriority="high"
+              ready={introRevealed}
+              reducedMotion={reducedMotion}
+              dotGrid={11}
+              durationMs={1550}
+              direction="bottom-up"
               sizes="(max-width: 640px) 96vw, (max-width: 1024px) 820px, 980px"
-              className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.35)]"
+              imgClassName="drop-shadow-[0_24px_48px_rgba(0,0,0,0.35)]"
             />
           ) : (
             <div className="w-72 h-96 mx-auto mb-8 rounded-[10px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
