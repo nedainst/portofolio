@@ -273,7 +273,7 @@ export function FilmDetailClient({
                 <button
                   type="button"
                   onClick={() => setPlaying(true)}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-ink text-canvas rounded-lg font-mono text-xs uppercase tracking-[0.16em] font-semibold hover:bg-accent hover:text-white transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-ink text-canvas rounded-lg font-mono text-xs uppercase tracking-[0.16em] font-semibold hover:opacity-80 transition-opacity"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Play Video</span>

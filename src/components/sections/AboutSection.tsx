@@ -61,7 +61,6 @@ export function AboutSection({
 
   const c = copy ?? DEFAULT_SECTION_COPY.about;
   const annotationText = about.annotation || "";
-  const metadataText = about.metadataLabel || "PERSONAL IDENTITY";
 
   const fallbackHandle =
     ownerName
@@ -81,21 +80,13 @@ export function AboutSection({
     <section id="about" className="section-pad overflow-x-clip bg-transparent">
       <div className="page-container">
         <SectionHeader
-          number="01"
-          eyebrow={metadataText}
           title={about.introTitle}
-          aside={
-            annotationText ? (
-              <span className="font-editorial text-xl sm:text-2xl text-accent">
-                {annotationText}
-              </span>
-            ) : undefined
-          }
+          aside={annotationText || undefined}
         />
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 items-start">
-          {/* Left Sticky Column: Live Discord Identity Card */}
-          <div className="md:col-span-5 lg:col-span-4 md:sticky md:top-24 lg:top-28 flex flex-col items-center md:items-start">
+          {/* Left Sticky Column: Live Discord Profile */}
+          <div className="md:col-span-5 lg:col-span-4 md:sticky md:top-24 flex flex-col items-center md:items-start">
             <DiscordProfileCard
               discordUserId={c.discordUserId}
               displayName={ownerName}
@@ -125,84 +116,66 @@ export function AboutSection({
             />
           </div>
 
-          {/* Right Column: Swiss Editorial Narrative (Zero generic card clutter) */}
+          {/* Right Column: Pure Raw Editorial Prose */}
           <ScrollStaggerGroup
             stagger={0.07}
             className="md:col-span-7 lg:col-span-8 relative z-20 min-w-0 space-y-10 sm:space-y-12"
           >
-            {/* Oversized Editorial Lead Biography */}
             <ScrollStaggerItem variant="up">
-              <p className="font-display font-medium tracking-[-0.02em] text-xl sm:text-2xl lg:text-[1.95rem] leading-[1.32] text-ink max-w-[36ch]">
+              <p className="font-display font-normal tracking-[-0.02em] text-xl sm:text-2xl lg:text-[1.85rem] leading-[1.38] text-ink max-w-[38ch]">
                 {about.biography}
               </p>
             </ScrollStaggerItem>
 
-            {/* Hairline-Structured Philosophy & Current Focus */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-10 pt-8 border-t border-ink/12">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 pt-8 border-t border-ink/10">
               {about.workingPhilosophy && (
-                <ScrollStaggerItem variant="up" className="min-w-0 space-y-3">
-                  <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                    <span className="text-accent">01</span>
-                    <span>{c.philosophyTitle}</span>
-                  </div>
-                  <p className="text-sm sm:text-base leading-relaxed text-ink/80">
+                <ScrollStaggerItem variant="up" className="min-w-0 space-y-2.5">
+                  <h3 className="text-xs font-medium text-muted">
+                    {c.philosophyTitle}
+                  </h3>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-ink/85">
                     {about.workingPhilosophy}
                   </p>
                 </ScrollStaggerItem>
               )}
 
               {about.currentFocus && (
-                <ScrollStaggerItem variant="up" className="min-w-0 space-y-3">
-                  <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                    <span className="text-accent">02</span>
-                    <span>{c.focusTitle}</span>
-                  </div>
-                  <p className="text-sm sm:text-base leading-relaxed text-ink/80">
+                <ScrollStaggerItem variant="up" className="min-w-0 space-y-2.5">
+                  <h3 className="text-xs font-medium text-muted">
+                    {c.focusTitle}
+                  </h3>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-ink/85">
                     {about.currentFocus}
                   </p>
                 </ScrollStaggerItem>
               )}
             </div>
 
-            {/* Interests & Disciplines Typographic Index */}
             {about.interestsList.length > 0 && (
               <ScrollStaggerItem
                 variant="up"
-                className="pt-8 border-t border-ink/12 space-y-4"
+                className="pt-8 border-t border-ink/10 space-y-3"
               >
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+                <h3 className="text-xs font-medium text-muted">
                   {c.interestsTitle}
                 </h3>
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
-                  {about.interestsList.map((interest, idx) => (
-                    <span
-                      key={`${interest}-${idx}`}
-                      className="inline-flex items-baseline gap-2 text-sm sm:text-base text-ink/90"
-                    >
-                      <span className="font-mono text-[10px] text-accent">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span>{interest}</span>
-                    </span>
-                  ))}
-                </div>
+                <p className="text-sm sm:text-base text-ink/90 leading-relaxed">
+                  {about.interestsList.join(" · ")}
+                </p>
               </ScrollStaggerItem>
             )}
 
-            {/* Real CMS Statistics (rendered strictly when configured in /studio) */}
             {about.statisticsList.length > 0 && (
               <ScrollStaggerItem
                 variant="up"
-                className="pt-8 border-t border-ink/12 grid grid-cols-2 sm:grid-cols-3 gap-6"
+                className="pt-8 border-t border-ink/10 grid grid-cols-2 sm:grid-cols-3 gap-6"
               >
                 {about.statisticsList.map((stat, idx) => (
                   <div key={`${stat.label}-${idx}`} className="space-y-1">
-                    <p className="font-display font-bold tracking-[-0.03em] text-3xl sm:text-4xl text-ink tabular-nums">
+                    <p className="font-display font-semibold tracking-[-0.03em] text-3xl sm:text-4xl text-ink tabular-nums">
                       {stat.value}
                     </p>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-                      {stat.label}
-                    </p>
+                    <p className="text-xs text-muted">{stat.label}</p>
                   </div>
                 ))}
               </ScrollStaggerItem>
@@ -212,9 +185,9 @@ export function AboutSection({
               <ScrollStaggerItem variant="up">
                 <Link
                   href="/#works"
-                  className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-ink hover:text-accent transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:opacity-65 transition-opacity"
                 >
-                  <span>Explore Selected Works</span>
+                  <span>Selected Works</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </ScrollStaggerItem>

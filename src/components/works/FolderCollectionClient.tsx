@@ -158,7 +158,7 @@ export function ProjectsFolderView({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
             {projects.map((project, idx) => {
               const indexStr = String(idx + 1).padStart(2, "0");
-              const accent = project.accentColor || "#A58B69";
+              const accent = project.accentColor || "#F2F2F0";
               const detailHref = `/projects/${project.slug}`;
 
               return (

@@ -302,7 +302,7 @@ export function MusicStudioPanel({
           type="button"
           onClick={handleSaveTrack}
           disabled={!form.title.trim()}
-          className="px-5 py-2.5 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5 disabled:opacity-40"
+          className="px-5 py-2.5 rounded-xl bg-ink text-canvas hover:opacity-85 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5 disabled:opacity-40"
         >
           <Plus className="w-4 h-4" />
           <span>{editingId ? "Simpan Perubahan Lagu" : "Tambah ke Daftar Lagu"}</span>

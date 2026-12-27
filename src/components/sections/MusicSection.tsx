@@ -579,7 +579,7 @@ export function MusicSection({
                         onClick={togglePlay}
                         disabled={embedInfo.kind === "none"}
                         aria-label={isVisualPlaying ? "Pause" : "Play"}
-                        className="h-12 px-6 rounded-full bg-ink text-canvas hover:bg-accent hover:text-white disabled:opacity-40 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] font-semibold shadow-lg active:scale-95 transition-all"
+                        className="h-12 px-6 rounded-full bg-ink text-canvas hover:opacity-80 disabled:opacity-40 inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] font-semibold shadow-lg active:scale-95 transition-all"
                       >
                         {isVisualPlaying ? (
                           <>
@@ -781,7 +781,7 @@ export function MusicSection({
                 type="button"
                 onClick={togglePlay}
                 aria-label={isVisualPlaying ? "Pause" : "Play"}
-                className="w-8 h-8 rounded-full bg-ink text-canvas hover:bg-accent hover:text-white inline-flex items-center justify-center active:scale-90 transition-all"
+                className="w-8 h-8 rounded-full bg-ink text-canvas hover:opacity-80 inline-flex items-center justify-center active:scale-90 transition-all"
               >
                 {isVisualPlaying ? (
                   <Pause className="w-3.5 h-3.5 fill-current" />

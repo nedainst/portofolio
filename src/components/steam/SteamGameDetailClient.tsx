@@ -222,7 +222,7 @@ export function SteamGameDetailClient({
               href={`https://store.steampowered.com/app/${appid}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[6px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:bg-accent hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[6px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:opacity-80 transition-opacity"
             >
               <span>Buka di Steam Store</span>
               <ArrowUpRight className="w-4 h-4" />
@@ -294,7 +294,7 @@ export function SteamGameDetailClient({
                   href={data.storeUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-[6px] bg-white text-[#0d1016] hover:bg-accent hover:text-white font-mono text-xs uppercase tracking-[0.14em] font-semibold transition-colors shrink-0 self-start lg:self-end"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-[6px] bg-white text-[#0d1016] hover:bg-white/85 font-mono text-xs uppercase tracking-[0.14em] font-semibold transition-colors shrink-0 self-start lg:self-end"
                 >
                   <span>Open on Steam</span>
                   <ArrowUpRight className="w-4 h-4" />

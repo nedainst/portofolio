@@ -736,7 +736,7 @@ export function SteamSection({
                         href={profile.profileUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-[4px] bg-white text-[#12151c] hover:bg-accent hover:text-white font-mono text-[11px] uppercase tracking-[0.14em] font-semibold transition-colors"
+                        className="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-[4px] bg-white text-[#12151c] hover:bg-white/85 font-mono text-[11px] uppercase tracking-[0.14em] font-semibold transition-colors"
                       >
                         <SteamLogo className="w-3.5 h-3.5" />
                         <span>Open Steam Profile</span>

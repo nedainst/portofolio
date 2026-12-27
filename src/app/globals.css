@@ -5,18 +5,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f1f0ec;
+  --bg-canvas: #f5f5f3;
   --bg-paper: #ffffff;
-  --bg-surface-2: #e8e6e0;
-  --fg-primary: #111111;
-  --fg-muted: #5f5d58;
-  --accent-primary: #8c7356;
-  --accent-secondary: #8c7356;
-  --accent-lavender: #ebe6de;
-  --border-ink: #111111;
+  --bg-surface-2: #eaeae6;
+  --fg-primary: #0d0d0d;
+  --fg-muted: #62625e;
+  --accent-primary: #0d0d0d;
+  --accent-secondary: #0d0d0d;
+  --accent-lavender: #ecece8;
+  --border-ink: #0d0d0d;
   --hairline: color-mix(in srgb, var(--fg-primary) 12%, transparent);
-  --texture-opacity: 0.02;
-  --card-radius: 3px;
+  --texture-opacity: 0.015;
+  --card-radius: 2px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -52,17 +52,17 @@
 }
 
 .dark {
-  --bg-canvas: #0a0a0a;
-  --bg-paper: #151515;
-  --bg-surface-2: #202020;
-  --fg-primary: #f1f0ec;
-  --fg-muted: #929292;
-  --accent-primary: #a58b69;
-  --accent-secondary: #a58b69;
-  --accent-lavender: #1d1a16;
-  --border-ink: #f1f0ec;
+  --bg-canvas: #080808;
+  --bg-paper: #111111;
+  --bg-surface-2: #1a1a1a;
+  --fg-primary: #f2f2f0;
+  --fg-muted: #8a8a86;
+  --accent-primary: #f2f2f0;
+  --accent-secondary: #f2f2f0;
+  --accent-lavender: #1a1a1a;
+  --border-ink: #f2f2f0;
   --hairline: color-mix(in srgb, var(--fg-primary) 12%, transparent);
-  --texture-opacity: 0.025;
+  --texture-opacity: 0.018;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -528,36 +528,36 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
   }
 }
 
-/* Memory Archive v3.0: Experimental Cinematic palette & analog film overlays */
+/* Raw Minimal Editorial Cinema Archive tokens */
 .cinema-archive {
-  --cinema-bg: #f1f0ec;
-  --cinema-surface: #e8e6e0;
-  --cinema-fg: #111111;
-  --cinema-muted: #5f5d58;
-  --cinema-amber: #8c7356;
-  --cinema-border: rgba(17, 17, 17, 0.12);
-  --cinema-vignette: rgba(17, 17, 17, 0.14);
-  --cinema-dim: rgba(241, 240, 236, 0.72);
-  --cinema-grain-opacity: 0.028;
+  --cinema-bg: #f5f5f3;
+  --cinema-surface: #eaeae6;
+  --cinema-fg: #0d0d0d;
+  --cinema-muted: #62625e;
+  --cinema-amber: #0d0d0d;
+  --cinema-border: rgba(13, 13, 13, 0.12);
+  --cinema-vignette: rgba(13, 13, 13, 0.1);
+  --cinema-dim: rgba(245, 245, 243, 0.78);
+  --cinema-grain-opacity: 0.022;
   background-color: var(--cinema-bg);
   color: var(--cinema-fg);
 }
 
 .dark .cinema-archive {
-  --cinema-bg: #090909;
-  --cinema-surface: #151515;
-  --cinema-fg: #f1f0ec;
-  --cinema-muted: #929292;
-  --cinema-amber: #a58b69;
-  --cinema-border: rgba(241, 240, 236, 0.12);
-  --cinema-vignette: rgba(0, 0, 0, 0.7);
-  --cinema-dim: rgba(9, 9, 9, 0.76);
-  --cinema-grain-opacity: 0.042;
+  --cinema-bg: #080808;
+  --cinema-surface: #121212;
+  --cinema-fg: #f2f2f0;
+  --cinema-muted: #8a8a86;
+  --cinema-amber: #f2f2f0;
+  --cinema-border: rgba(242, 242, 240, 0.12);
+  --cinema-vignette: rgba(0, 0, 0, 0.65);
+  --cinema-dim: rgba(8, 8, 8, 0.78);
+  --cinema-grain-opacity: 0.032;
 }
 
 .font-editorial {
-  font-family: var(--font-editorial-serif), Georgia, serif;
-  font-style: italic;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-style: normal;
   font-weight: 400;
 }
 

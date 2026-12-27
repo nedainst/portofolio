@@ -213,7 +213,7 @@ export function PhotoLightbox({
             type="button"
             onClick={onClose}
             aria-label="Tutup preview foto"
-            className="h-11 px-4 rounded-full bg-white text-black hover:bg-accent hover:text-white font-mono text-xs uppercase tracking-[0.14em] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all"
+            className="h-11 px-4 rounded-full bg-white text-black hover:bg-white/85 font-mono text-xs uppercase tracking-[0.14em] font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-all"
           >
             <X className="w-4 h-4" />
             <span>Tutup</span>

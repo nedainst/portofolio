@@ -87,7 +87,7 @@ export function CustomCursor({ enabled }: CustomCursorProps) {
         ref={ringRef}
         className={`fixed top-0 left-0 flex items-center justify-center rounded-full border-2 border-ink transition-[width,height,margin,background-color] duration-200 ${
           label
-            ? "-ml-10 -mt-10 w-20 h-20 bg-accent text-white border-accent"
+            ? "-ml-10 -mt-10 w-20 h-20 bg-ink text-canvas border-ink"
             : isHovering
             ? "-ml-6 -mt-6 w-12 h-12 bg-accent/15 border-accent"
             : "-ml-4 -mt-4 w-8 h-8"

@@ -981,7 +981,7 @@ export function StudioDashboard({
                       <Icon className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate flex-1">{item.label}</span>
                       {item.id === "messages" && unreadCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-accent text-white font-mono text-[10px] leading-none">
+                        <span className="px-1.5 py-0.5 rounded-full bg-ink text-canvas font-mono text-[10px] leading-none">
                           {unreadCount}
                         </span>
                       )}
@@ -1092,7 +1092,7 @@ export function StudioDashboard({
               type="button"
               disabled={saving}
               onClick={() => handleSaveOrPublish("publish")}
-              className="h-8 px-3.5 rounded-[6px] bg-accent hover:brightness-110 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
+              className="h-8 px-3.5 rounded-[6px] bg-ink hover:opacity-85 text-canvas text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
             >
               <Rocket className="w-3.5 h-3.5" />
               <span>{saving ? "Publishing..." : "Publish Live"}</span>
@@ -1551,7 +1551,7 @@ export function StudioDashboard({
                           onClick={() => patchWelcome({ themeMode: opt.value })}
                           className={`px-3 py-2 rounded-xl border text-xs font-mono transition-colors ${
                             (welcome.themeMode || "match") === opt.value
-                              ? "bg-accent text-white border-accent"
+                              ? "bg-ink text-canvas border-accent"
                               : "bg-canvas text-muted border-ink/20 hover:text-ink"
                           }`}
                         >
@@ -1578,7 +1578,7 @@ export function StudioDashboard({
                           onClick={() => patchWelcome({ durationMs: opt.ms })}
                           className={`px-3 py-1.5 rounded-xl border text-xs font-mono transition-colors ${
                             (welcome.durationMs || 1350) === opt.ms
-                              ? "bg-accent text-white border-accent"
+                              ? "bg-ink text-canvas border-accent"
                               : "bg-canvas text-muted border-ink/20 hover:text-ink"
                           }`}
                         >
@@ -2657,7 +2657,7 @@ export function StudioDashboard({
                   <button
                     type="button"
                     onClick={addLanguage}
-                    className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Language</span>
@@ -2826,7 +2826,7 @@ export function StudioDashboard({
                                 await updateLanguage(lang.id, editingLangForm);
                                 setEditingLangId(null);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-accent text-white text-[11px] font-mono"
+                              className="px-2.5 py-1 rounded-lg bg-ink text-canvas text-[11px] font-mono"
                             >
                               Save
                             </button>
@@ -2893,7 +2893,7 @@ export function StudioDashboard({
                       accentColor: "#2B59FF",
                     })
                   }
-                  className="sketch-box-sm bg-accent text-white px-4 py-2 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                  className="sketch-box-sm bg-ink text-canvas px-4 py-2 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
                   <span>New Project</span>
@@ -3043,7 +3043,7 @@ export function StudioDashboard({
                   <button
                     type="button"
                     onClick={saveProject}
-                    className="px-5 py-2.5 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider"
+                    className="px-5 py-2.5 rounded-xl bg-ink text-canvas text-xs font-mono uppercase tracking-wider"
                   >
                     Save Project
                   </button>
@@ -3221,7 +3221,7 @@ export function StudioDashboard({
                         accentColor: "#B84416",
                       })
                     }
-                    className="sketch-box-sm bg-accent text-white px-4 py-2 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                    className="sketch-box-sm bg-ink text-canvas px-4 py-2 text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
                   >
                     <Plus className="w-4 h-4" />
                     <span>New Short Film</span>
@@ -3324,7 +3324,7 @@ export function StudioDashboard({
                       <button
                         type="button"
                         onClick={saveProject}
-                        className="px-5 py-2.5 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider"
+                        className="px-5 py-2.5 rounded-xl bg-ink text-canvas text-xs font-mono uppercase tracking-wider"
                       >
                         Save Short Film
                       </button>
@@ -3496,7 +3496,7 @@ export function StudioDashboard({
                 <button
                   type="button"
                   onClick={addExperience}
-                  className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                  className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase"
                 >
                   Add Experience
                 </button>
@@ -3591,7 +3591,7 @@ export function StudioDashboard({
                 <button
                   type="button"
                   onClick={addEducation}
-                  className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                  className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase"
                 >
                   Add Education
                 </button>
@@ -3743,7 +3743,7 @@ export function StudioDashboard({
                           <button
                             type="button"
                             onClick={() => updateEducation(edu.id)}
-                            className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                            className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase"
                           >
                             Save Changes
                           </button>
@@ -4366,7 +4366,7 @@ export function StudioDashboard({
                               : defaultCat
                         )
                       }
-                      className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase tracking-wider inline-flex items-center gap-1.5"
                     >
                       <Plus className="w-4 h-4" />
                       <span>
@@ -4540,7 +4540,7 @@ export function StudioDashboard({
                                   );
                                   setEditingGalleryId(null);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-accent text-white text-[11px] font-mono"
+                                className="px-2.5 py-1 rounded-lg bg-ink text-canvas text-[11px] font-mono"
                               >
                                 Save
                               </button>
@@ -4678,7 +4678,7 @@ export function StudioDashboard({
                   <button
                     type="button"
                     onClick={saveSocial}
-                    className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase"
+                    className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase"
                   >
                     {editingSocialId ? "Save Changes" : "Add Link"}
                   </button>
@@ -5593,7 +5593,7 @@ export function StudioDashboard({
                           );
                           showToast("Balasan disimpan.");
                         }}
-                        className="px-4 py-2 rounded-xl bg-accent text-white text-xs font-mono uppercase tracking-wider shrink-0"
+                        className="px-4 py-2 rounded-xl bg-ink text-canvas text-xs font-mono uppercase tracking-wider shrink-0"
                       >
                         Simpan Balasan
                       </button>

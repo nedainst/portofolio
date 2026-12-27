@@ -37,8 +37,7 @@ function isCurrentEducation(endDate: string | null): boolean {
 }
 
 /**
- * SECTION 04: EXPERIENCE & EDUCATION (Swiss Editorial Chronology)
- * Clean vertical timeline driven 100% by CMS Experience and Education records.
+ * Raw Minimal Editorial Chronology (Experience & Education)
  */
 export function ExperienceSection({
   experiences,
@@ -64,35 +63,27 @@ export function ExperienceSection({
   return (
     <section
       id="experience"
-      aria-label="Experience and Education Chronology"
+      aria-label="Experience and Education"
       className="section-pad overflow-x-clip bg-transparent"
     >
       <div className="page-container">
         <SectionHeader
-          number="04"
-          eyebrow={c.eyebrow || "CHRONOLOGY"}
           title={c.title || "Experience & Education."}
           aside={c.annotation || undefined}
         />
 
         <div className="space-y-16 sm:space-y-20">
-          {/* Experience Ledger */}
           {experiences.length > 0 && (
             <div>
-              <div className="mb-6 flex items-center justify-between pb-3 border-b border-ink/15">
-                <h3 className="font-mono text-xs uppercase tracking-[0.22em] text-ink font-semibold">
-                  {c.workHeading || "Experience"}
-                </h3>
-                <span className="font-mono text-[11px] text-muted tabular-nums">
-                  {String(experiences.length).padStart(2, "0")} Entries
-                </span>
-              </div>
+              <h3 className="mb-4 text-xs font-medium text-muted">
+                {c.workHeading || "Experience"}
+              </h3>
 
               <ScrollStaggerGroup
-                stagger={0.06}
-                className="divide-y divide-ink/10"
+                stagger={0.05}
+                className="divide-y divide-ink/10 border-t border-b border-ink/10"
               >
-                {experiences.map((exp, idx) => {
+                {experiences.map((exp) => {
                   const range = `${exp.startDate} - ${
                     exp.isCurrent || !exp.endDate
                       ? c.presentLabel || "Present"
@@ -103,32 +94,23 @@ export function ExperienceSection({
                     <ScrollStaggerItem
                       key={exp.id}
                       variant="up"
-                      className="py-7 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start"
+                      className="py-7 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-baseline"
                     >
-                      <div className="md:col-span-4 space-y-1.5">
-                        <div className="flex items-center gap-2.5 font-mono text-xs tracking-[0.14em] text-muted tabular-nums">
-                          {exp.isCurrent && (
-                            <span
-                              aria-label="Current role"
-                              className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-                            />
-                          )}
-                          <span>{range}</span>
-                        </div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-                          {String(idx + 1).padStart(2, "0")} · {exp.type}
-                        </p>
+                      <div className="md:col-span-4 font-mono text-xs text-muted tabular-nums">
+                        {range}
                       </div>
 
-                      <div className="md:col-span-8 space-y-2 min-w-0">
-                        <h4 className="font-display font-bold tracking-[-0.02em] text-xl sm:text-2xl text-ink">
-                          {exp.position}
-                        </h4>
-                        <p className="font-editorial text-lg sm:text-xl text-accent">
-                          {exp.organization}
-                        </p>
+                      <div className="md:col-span-8 space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h4 className="font-display font-semibold tracking-[-0.02em] text-xl sm:text-2xl text-ink">
+                            {exp.position}
+                          </h4>
+                          <span className="text-sm text-muted">
+                            {exp.organization}
+                          </span>
+                        </div>
                         {exp.description && (
-                          <p className="pt-1 text-sm sm:text-base text-muted leading-relaxed max-w-2xl">
+                          <p className="pt-1 text-sm sm:text-[15px] text-muted leading-relaxed max-w-2xl">
                             {exp.description}
                           </p>
                         )}
@@ -140,23 +122,17 @@ export function ExperienceSection({
             </div>
           )}
 
-          {/* Education Ledger */}
           {education.length > 0 && (
             <div>
-              <div className="mb-6 flex items-center justify-between pb-3 border-b border-ink/15">
-                <h3 className="font-mono text-xs uppercase tracking-[0.22em] text-ink font-semibold">
-                  {c.educationHeading || "Education"}
-                </h3>
-                <span className="font-mono text-[11px] text-muted tabular-nums">
-                  {String(education.length).padStart(2, "0")} Entries
-                </span>
-              </div>
+              <h3 className="mb-4 text-xs font-medium text-muted">
+                {c.educationHeading || "Education"}
+              </h3>
 
               <ScrollStaggerGroup
-                stagger={0.06}
-                className="divide-y divide-ink/10"
+                stagger={0.05}
+                className="divide-y divide-ink/10 border-t border-b border-ink/10"
               >
-                {education.map((edu, idx) => {
+                {education.map((edu) => {
                   const active = isCurrentEducation(edu.endDate);
                   const range = `${edu.startDate} - ${
                     active ? c.presentLabel || "Present" : edu.endDate
@@ -166,46 +142,35 @@ export function ExperienceSection({
                     <ScrollStaggerItem
                       key={edu.id}
                       variant="up"
-                      className="py-7 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-8 items-start"
+                      className="py-7 sm:py-8 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 items-start"
                     >
-                      <div className="md:col-span-4 space-y-1.5">
-                        <div className="flex items-center gap-2.5 font-mono text-xs tracking-[0.14em] text-muted tabular-nums">
-                          {active && (
-                            <span
-                              aria-label="Currently enrolled"
-                              className="w-1.5 h-1.5 rounded-full bg-accent shrink-0"
-                            />
-                          )}
-                          <span>{range}</span>
-                        </div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-                          {String(idx + 1).padStart(2, "0")} · ACADEMIC
-                        </p>
+                      <div className="md:col-span-4 font-mono text-xs text-muted tabular-nums pt-1">
+                        {range}
                       </div>
 
                       <div className="md:col-span-8 flex items-start gap-4 min-w-0">
                         {edu.logo && (
-                          <div className="relative w-11 h-11 rounded-[3px] overflow-hidden border border-ink/12 bg-paper shrink-0 mt-0.5">
+                          <div className="relative w-10 h-10 overflow-hidden shrink-0 mt-0.5">
                             <Image
                               src={edu.logo}
                               alt={edu.institution}
                               fill
                               loading="lazy"
-                              sizes="44px"
-                              className="object-contain p-1"
+                              sizes="40px"
+                              className="object-contain"
                             />
                           </div>
                         )}
-                        <div className="space-y-1.5 min-w-0">
-                          <h4 className="font-display font-bold tracking-[-0.02em] text-xl sm:text-2xl text-ink">
+                        <div className="space-y-1 min-w-0">
+                          <h4 className="font-display font-semibold tracking-[-0.02em] text-xl sm:text-2xl text-ink">
                             {edu.institution}
                           </h4>
-                          <p className="font-editorial text-lg sm:text-xl text-accent">
+                          <p className="text-sm text-ink/80">
                             {edu.degree}
                             {edu.field ? `, ${edu.field}` : ""}
                           </p>
                           {edu.description && (
-                            <p className="pt-1 text-sm sm:text-base text-muted leading-relaxed max-w-2xl">
+                            <p className="pt-1 text-sm sm:text-[15px] text-muted leading-relaxed max-w-2xl">
                               {edu.description}
                             </p>
                           )}

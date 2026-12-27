@@ -82,6 +82,15 @@ const LEGACY_SEEDED_TOKENS = new Set([
   "#625d56",
   "#9e988e",
   "#9e3616",
+  "#0a0a0a",
+  "#151515",
+  "#f1f0ec",
+  "#929292",
+  "#a58b69",
+  "#8c7356",
+  "#5f5d58",
+  "#111111",
+  "#ffffff",
 ]);
 
 function resolvePaletteToken(
@@ -111,35 +120,35 @@ export function ThemeProvider({
       const root = document.documentElement;
       if (targetTheme === "dark") {
         root.classList.add("dark");
-        const bg = resolvePaletteToken(settings.darkBackground, "#0A0A0A");
-        const paper = resolvePaletteToken(settings.darkPaper, "#151515");
-        const primary = resolvePaletteToken(settings.darkPrimary, "#F1F0EC");
-        const muted = resolvePaletteToken(settings.darkMuted, "#929292");
-        const accent = resolvePaletteToken(settings.darkAccent, "#A58B69");
+        const bg = resolvePaletteToken(settings.darkBackground, "#080808");
+        const paper = resolvePaletteToken(settings.darkPaper, "#111111");
+        const primary = resolvePaletteToken(settings.darkPrimary, "#F2F2F0");
+        const muted = resolvePaletteToken(settings.darkMuted, "#8A8A86");
+        const accent = resolvePaletteToken(settings.darkAccent, "#F2F2F0");
         root.style.setProperty("--bg-canvas", bg);
         root.style.setProperty("--bg-paper", paper);
-        root.style.setProperty("--bg-surface-2", "#202020");
+        root.style.setProperty("--bg-surface-2", "#1A1A1A");
         root.style.setProperty("--fg-primary", primary);
         root.style.setProperty("--fg-muted", muted);
         root.style.setProperty("--accent-primary", accent);
         root.style.setProperty("--accent-secondary", accent);
-        root.style.setProperty("--accent-lavender", "#1D1A16");
+        root.style.setProperty("--accent-lavender", "#1A1A1A");
         root.style.setProperty("--border-ink", primary);
       } else {
         root.classList.remove("dark");
-        const bg = resolvePaletteToken(settings.lightBackground, "#F1F0EC");
+        const bg = resolvePaletteToken(settings.lightBackground, "#F5F5F3");
         const paper = resolvePaletteToken(settings.lightPaper, "#FFFFFF");
-        const primary = resolvePaletteToken(settings.lightPrimary, "#111111");
-        const muted = resolvePaletteToken(settings.lightMuted, "#5F5D58");
-        const accent = resolvePaletteToken(settings.lightAccent, "#8C7356");
+        const primary = resolvePaletteToken(settings.lightPrimary, "#0D0D0D");
+        const muted = resolvePaletteToken(settings.lightMuted, "#62625E");
+        const accent = resolvePaletteToken(settings.lightAccent, "#0D0D0D");
         root.style.setProperty("--bg-canvas", bg);
         root.style.setProperty("--bg-paper", paper);
-        root.style.setProperty("--bg-surface-2", "#E8E6E0");
+        root.style.setProperty("--bg-surface-2", "#EAEAE6");
         root.style.setProperty("--fg-primary", primary);
         root.style.setProperty("--fg-muted", muted);
         root.style.setProperty("--accent-primary", accent);
         root.style.setProperty("--accent-secondary", accent);
-        root.style.setProperty("--accent-lavender", "#EBE6DE");
+        root.style.setProperty("--accent-lavender", "#ECECE8");
         root.style.setProperty("--border-ink", primary);
       }
       root.style.setProperty(

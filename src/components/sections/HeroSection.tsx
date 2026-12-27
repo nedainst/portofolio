@@ -257,13 +257,13 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* LAYER 3: RESTRAINED SWISS-EDITORIAL BOTTOM-LEFT SIGNATURE & DIRECT ACTIONS */}
+      {/* LAYER 3: QUIET EDITORIAL BOTTOM-LEFT SIGNATURE */}
       <div className="hero-reveal hidden md:block absolute left-6 lg:left-10 bottom-8 lg:bottom-10 z-30 max-w-xs">
-        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">
+        <p className="text-sm font-medium text-ink">
           {mainRole}
         </p>
         {shortIntro && (
-          <p className="mt-2 text-xs text-muted leading-relaxed line-clamp-2">
+          <p className="mt-1.5 text-xs text-muted leading-relaxed line-clamp-2">
             {shortIntro}
           </p>
         )}
@@ -271,7 +271,7 @@ export function HeroSection({
           <button
             type="button"
             onClick={() => scrollTo("#works")}
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink underline underline-offset-4 decoration-ink/25 hover:decoration-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
             <span>Works</span>
             <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -279,26 +279,26 @@ export function HeroSection({
           <button
             type="button"
             onClick={() => scrollTo("#archive")}
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
             <span>Memory Archive</span>
           </button>
         </div>
       </div>
 
-      {/* LAYER 4: VERTICAL SCROLL DOWN RAIL (Bottom-Right) */}
+      {/* LAYER 4: VERTICAL SCROLL RAIL (Bottom-Right) */}
       <button
         type="button"
         onClick={() => scrollTo("#about")}
         aria-label="Scroll down to About Me"
-        className="hero-reveal hidden sm:flex flex-col items-center gap-3 text-muted hover:text-ink transition-colors group absolute right-6 lg:right-10 bottom-8 lg:bottom-10 z-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="hero-reveal hidden sm:flex flex-col items-center gap-3 text-muted hover:text-ink transition-colors group absolute right-6 lg:right-10 bottom-8 lg:bottom-10 z-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       >
-        <span className="w-px h-14 bg-ink/25 group-hover:bg-accent transition-colors" />
+        <span className="w-px h-12 bg-ink/20 group-hover:bg-ink transition-colors" />
         <span
           style={{ writingMode: "vertical-rl" }}
-          className="font-mono text-[10px] uppercase tracking-[0.26em]"
+          className="text-[11px] tracking-[0.16em]"
         >
-          Scroll Down
+          Scroll
         </span>
       </button>
     </section>

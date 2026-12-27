@@ -64,6 +64,15 @@ export function MobileExperienceEnhancer() {
     return () => window.clearTimeout(timer);
   }, [introActive]);
 
+  const dismiss = React.useCallback(() => {
+    setShowReminder(false);
+    try {
+      sessionStorage.setItem(REMINDER_DISMISSED_KEY, "1");
+    } catch {
+      // ignore
+    }
+  }, []);
+
   useEffect(() => {
     if (!showReminder) return;
     const onKey = (e: KeyboardEvent) => {
@@ -71,16 +80,7 @@ export function MobileExperienceEnhancer() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showReminder]);
-
-  const dismiss = () => {
-    setShowReminder(false);
-    try {
-      sessionStorage.setItem(REMINDER_DISMISSED_KEY, "1");
-    } catch {
-      // ignore
-    }
-  };
+  }, [showReminder, dismiss]);
 
   return (
     <>
@@ -102,16 +102,14 @@ export function MobileExperienceEnhancer() {
           <motion.aside
             role="status"
             aria-live="polite"
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
-            transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="md:hidden fixed inset-x-3 bottom-[calc(5.2rem+env(safe-area-inset-bottom))] z-[58] flex justify-center pointer-events-none"
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="md:hidden fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[58] flex justify-center pointer-events-none"
           >
-            <div className="pointer-events-auto w-full max-w-[356px] rounded-2xl border border-ink/15 bg-paper/88 dark:bg-[#111115]/90 backdrop-blur-2xl ring-1 ring-white/15 dark:ring-white/10 shadow-[0_18px_44px_-14px_rgba(0,0,0,0.55)] px-3.5 py-2.5 flex items-center gap-3">
-              <span className="w-8 h-8 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0">
-                <Monitor className="w-4 h-4" aria-hidden="true" />
-              </span>
+            <div className="pointer-events-auto w-full max-w-[360px] border border-ink/15 bg-paper px-3.5 py-2.5 flex items-center gap-3">
+              <Monitor className="w-4 h-4 text-ink shrink-0" aria-hidden="true" />
               <p className="text-xs leading-snug text-ink/90 flex-1">
                 jangan komplain web nya kaku, kalau experience mau lebih, buka lewat desktop ya ;)
               </p>
@@ -119,7 +117,7 @@ export function MobileExperienceEnhancer() {
                 type="button"
                 onClick={dismiss}
                 aria-label="Tutup pengingat"
-                className="w-11 h-11 -mr-1.5 inline-flex items-center justify-center rounded-lg text-muted hover:text-ink active:scale-90 transition-all shrink-0"
+                className="w-10 h-10 -mr-1.5 inline-flex items-center justify-center text-muted hover:text-ink transition-colors shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

@@ -128,10 +128,10 @@ function ProjectMediaSurface({
           }}
           className="w-full h-full flex flex-col items-center justify-center p-8 text-center"
         >
-          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#A58B69] mb-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8A8A86] mb-3">
             {project.category}
           </span>
-          <span className="font-display font-bold text-2xl lg:text-4xl tracking-[-0.03em] text-[#F1F0EC]/35 line-clamp-2 max-w-[14ch]">
+          <span className="font-display font-bold text-2xl lg:text-4xl tracking-[-0.03em] text-[#F2F2F0]/40 line-clamp-2 max-w-[14ch]">
             {project.title}
           </span>
         </div>
@@ -326,7 +326,7 @@ export function InteractiveProjectGallery({
           setHoveredIdx(null);
           setCursorVisible(false);
         }}
-        className="hidden md:flex relative w-full h-[500px] lg:h-[590px] xl:h-[640px] rounded-[3px] overflow-hidden border border-ink/15 bg-paper divide-x divide-ink/15 select-none"
+        className="hidden md:flex relative w-full h-[500px] lg:h-[590px] xl:h-[640px] overflow-hidden bg-[#080808] divide-x divide-white/10 select-none"
       >
         {projects.map((project, idx) => {
           const isActive = activeIdx === idx;
@@ -417,8 +417,8 @@ export function InteractiveProjectGallery({
               <div className="relative z-10 p-5 lg:p-6 flex items-center justify-between gap-3">
                 <span
                   className={cn(
-                    "font-mono text-xs tracking-[0.22em] tabular-nums transition-colors duration-300",
-                    isActive ? "text-[#A58B69]" : "text-[#F1F0EC]/75"
+                    "font-mono text-xs tracking-[0.16em] tabular-nums transition-colors duration-300",
+                    isActive ? "text-[#F2F2F0]" : "text-[#F2F2F0]/60"
                   )}
                 >
                   {indexStr}
@@ -458,10 +458,10 @@ export function InteractiveProjectGallery({
                   </p>
                 ) : (
                   <div className="space-y-1">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A58B69] truncate">
+                    <p className="text-xs text-[#F2F2F0]/70 truncate">
                       {project.category}
                     </p>
-                    <p className="font-display font-bold text-lg lg:text-xl tracking-[-0.02em] text-[#F1F0EC] truncate">
+                    <p className="font-display font-bold text-lg lg:text-xl tracking-[-0.02em] text-[#F2F2F0] truncate">
                       {project.title}
                     </p>
                   </div>
@@ -512,10 +512,10 @@ export function InteractiveProjectGallery({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[2px] border border-[#F1F0EC]/25 bg-black/50 text-[#F1F0EC] hover:border-[#A58B69] hover:text-[#A58B69] font-mono text-[10px] uppercase tracking-[0.18em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A58B69]"
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 bg-[#F2F2F0] text-[#080808] hover:opacity-85 text-xs font-medium transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
                         <span>Live</span>
-                        <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </a>
                     )}
                     {project.githubUrl && (
@@ -525,7 +525,7 @@ export function InteractiveProjectGallery({
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         aria-label={`Source repository for ${project.title}`}
-                        className="inline-flex items-center justify-center w-9 h-9 rounded-[2px] border border-[#F1F0EC]/25 bg-black/50 text-[#F1F0EC] hover:border-[#A58B69] hover:text-[#A58B69] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A58B69]"
+                        className="inline-flex items-center justify-center w-9 h-9 border border-white/25 bg-black/50 text-[#F2F2F0] hover:border-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
                         <SocialPlatformIcon
                           presetKey="github"
@@ -562,7 +562,7 @@ export function InteractiveProjectGallery({
       {/* =====================================================================
           MOBILE TOUCH-FRIENDLY EXPANDING EXHIBITION (Tap + Swipe, Zero Overflow)
          ===================================================================== */}
-      <div className="md:hidden space-y-3">
+      <div className="md:hidden border-t border-ink/10 divide-y divide-ink/10">
         {projects.map((project, idx) => {
           const isExpanded = safeMobileIdx === idx;
           const indexStr = String(idx + 1).padStart(2, "0");
@@ -570,12 +570,7 @@ export function InteractiveProjectGallery({
           return (
             <article
               key={`mob-${project.id}`}
-              className={cn(
-                "rounded-[3px] border overflow-hidden transition-colors",
-                isExpanded
-                  ? "border-accent bg-paper"
-                  : "border-ink/12 bg-paper/70"
-              )}
+              className="overflow-hidden"
             >
               {isExpanded ? (
                 <div>
@@ -642,7 +637,7 @@ export function InteractiveProjectGallery({
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
                       />
-                      <span className="absolute top-3 left-3 px-2 py-0.5 rounded-[2px] bg-black/70 text-[#A58B69] font-mono text-[10px] tracking-[0.2em]">
+                      <span className="absolute top-3 left-3 px-2 py-0.5 bg-black/75 text-[#F2F2F0] text-[11px] font-mono tabular-nums">
                         {indexStr} · {project.category}
                       </span>
                     </button>

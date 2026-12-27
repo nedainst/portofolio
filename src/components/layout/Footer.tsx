@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, ArrowUpRight, Eye, RotateCcw } from "lucide-react";
+import { ArrowUp, ArrowUpRight, RotateCcw } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { useWelcomeIntroState } from "./WelcomeIntro";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
@@ -62,9 +62,7 @@ export function Footer({
           }
         }
       })
-      .catch(() => {
-        // ignore network errors
-      });
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -72,9 +70,7 @@ export function Footer({
   }, []);
 
   const sections = [
-    { id: "home", label: "Home", href: "/#home" },
     { id: "about", label: "About", href: "/#about" },
-    { id: "skills", label: "Capabilities", href: "/#skills" },
     { id: "works", label: "Works", href: "/#works" },
     ...(hasExperience
       ? [{ id: "experience", label: "Experience", href: "/#experience" }]
@@ -86,36 +82,25 @@ export function Footer({
   ];
 
   return (
-    <footer className="relative z-10 border-t border-ink/12 bg-canvas pt-14 pb-28 sm:pt-16 sm:pb-28 lg:py-16">
-      <div className="page-container">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-ink/10">
-          {/* Editorial Brand Signoff */}
-          <div className="lg:col-span-5 space-y-3">
-            <Link
-              href="/#home"
-              onClick={(e) => {
-                if (pathname === "/") {
-                  e.preventDefault();
-                  scrollTo("#home");
-                }
-              }}
-              className="inline-block font-display font-bold tracking-[-0.04em] text-2xl sm:text-3xl text-ink hover:text-accent transition-colors"
-            >
-              {logoText}
-            </Link>
-            <p className="text-sm text-muted max-w-sm leading-relaxed">
-              Personal digital archive & creative engineering by{" "}
-              <span className="font-editorial text-base text-ink">
-                {ownerName}
-              </span>
-              .
-            </p>
-          </div>
+    <footer className="relative z-10 border-t border-ink/10 bg-canvas py-12 sm:py-16">
+      <div className="page-container space-y-10">
+        <div className="flex flex-col md:flex-row md:items-baseline justify-between gap-8">
+          <Link
+            href="/#home"
+            onClick={(e) => {
+              if (pathname === "/") {
+                e.preventDefault();
+                scrollTo("#home");
+              }
+            }}
+            className="font-display font-semibold tracking-[-0.03em] text-xl text-ink hover:opacity-65 transition-opacity"
+          >
+            {logoText}
+          </Link>
 
-          {/* Swiss Navigation Column */}
           <nav
             aria-label="Footer Navigation"
-            className="lg:col-span-4 grid grid-cols-2 gap-x-6 gap-y-2.5 self-start"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted"
           >
             {sections.map((s) => (
               <Link
@@ -127,68 +112,64 @@ export function Footer({
                     scrollTo(`#${s.id}`);
                   }
                 }}
-                className="font-mono text-xs uppercase tracking-[0.16em] text-muted hover:text-ink transition-colors py-1"
+                className="hover:text-ink transition-colors py-1"
               >
                 {s.label}
               </Link>
             ))}
           </nav>
 
-          {/* Socials + Back to Top */}
-          <div className="lg:col-span-3 flex flex-col justify-between gap-6 lg:items-end">
-            {socialLinks.length > 0 && (
-              <div className="flex flex-wrap lg:justify-end gap-x-4 gap-y-2">
-                {socialLinks.slice(0, 6).map((social) => (
-                  <a
-                    key={social.id}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:text-accent transition-colors"
-                  >
-                    <span>{social.label}</span>
-                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                  </a>
-                ))}
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
-              {pathname === "/" && !reducedMotion && (
-                <button
-                  type="button"
-                  onClick={replayIntro}
-                  className="inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-[3px] border border-ink/15 bg-transparent text-muted hover:border-accent hover:text-accent font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Replay Intro</span>
-                </button>
-              )}
-
+          <div className="flex flex-wrap items-center gap-5 text-sm">
+            {pathname === "/" && !reducedMotion && (
               <button
                 type="button"
-                onClick={() => scrollTo("#home")}
-                className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[3px] border border-ink/20 bg-paper text-ink hover:border-accent hover:text-accent font-mono text-[11px] uppercase tracking-[0.18em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                onClick={replayIntro}
+                className="inline-flex items-center gap-1.5 min-h-[40px] text-muted hover:text-ink transition-colors"
               >
-                <span>{c.backToTopLabel || "Back to top"}</span>
-                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Replay Intro</span>
               </button>
-            </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => scrollTo("#home")}
+              className="inline-flex items-center gap-1.5 min-h-[40px] text-ink hover:opacity-65 transition-opacity"
+            >
+              <span>{c.backToTopLabel || "Back to top"}</span>
+              <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
-        {/* Bottom Metadata Row */}
-        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-[11px] tracking-[0.14em] text-muted">
-          <p>
-            © {year} {ownerName}
-            {c.copyrightNote ? ` · ${c.copyrightNote}` : ""}
-          </p>
-
-          {views !== null && (
-            <span className="inline-flex items-center gap-2 tabular-nums">
-              <Eye className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-              <span>{views.toLocaleString("en-US")} visits</span>
+        <div className="pt-6 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-muted">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span>
+              © {year} {ownerName}
+              {c.copyrightNote ? ` · ${c.copyrightNote}` : ""}
             </span>
+            {views !== null && (
+              <span className="font-mono tabular-nums">
+                {views.toLocaleString("en-US")} visits
+              </span>
+            )}
+          </div>
+
+          {socialLinks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+              {socialLinks.slice(0, 6).map((social) => (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-ink transition-colors"
+                >
+                  <span>{social.label}</span>
+                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
           )}
         </div>
       </div>

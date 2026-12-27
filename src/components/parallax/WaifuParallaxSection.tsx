@@ -328,7 +328,7 @@ export function WaifuParallaxSection({
                           </span>
 
                           {/* Bottom-right inspect cue */}
-                          <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-2 px-3 py-2 rounded-[4px] bg-black/70 text-white font-mono text-[11px] uppercase tracking-[0.14em] transition-colors group-hover:bg-accent">
+                          <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-2 px-3 py-2 bg-black/75 text-white font-mono text-[11px] uppercase tracking-[0.14em] transition-colors group-hover:bg-white group-hover:text-black">
                             <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Inspect</span>
                           </span>

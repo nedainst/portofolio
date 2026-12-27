@@ -33,7 +33,6 @@ export function ContactSection({
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.contact;
 
-  // Private 2-field Saran & Kritik form state
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [authorName, setAuthorName] = useState("");
   const [message, setMessage] = useState("");
@@ -42,29 +41,35 @@ export function ContactSection({
     "idle" | "loading" | "success" | "error"
   >("idle");
 
-  // Website Upvote state
   const [siteUpvotes, setSiteUpvotes] = useState<number | null>(null);
   const [hasUpvotedSite, setHasUpvotedSite] = useState(false);
   const [upvoting, setUpvoting] = useState(false);
-
-  // Copy email state
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    try {
-      setHasUpvotedSite(localStorage.getItem(SITE_UPVOTE_KEY) === "1");
-    } catch {
-      // ignore storage errors
-    }
+    let active = true;
+    const rafId = window.requestAnimationFrame(() => {
+      if (!active) return;
+      try {
+        setHasUpvotedSite(localStorage.getItem(SITE_UPVOTE_KEY) === "1");
+      } catch {
+        // ignore storage errors
+      }
+    });
 
     fetch("/api/feedback/site-upvote", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data && typeof data.upvotes === "number") {
+        if (active && data && typeof data.upvotes === "number") {
           setSiteUpvotes(data.upvotes);
         }
       })
       .catch(() => {});
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const handleToggleSiteUpvote = async () => {
@@ -166,7 +171,7 @@ export function ContactSection({
   };
 
   const inputCls =
-    "w-full min-h-[44px] px-3.5 py-2.5 bg-canvas border border-ink/15 rounded-[3px] text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none transition-colors";
+    "w-full min-h-[44px] px-0 py-3 bg-transparent border-0 border-b border-ink/20 rounded-none text-sm text-ink placeholder:text-muted/65 focus:border-ink focus:outline-none transition-colors";
 
   return (
     <section
@@ -175,32 +180,30 @@ export function ContactSection({
     >
       <div className="page-container">
         <SectionHeader
-          number="06"
-          eyebrow={c.eyebrow || "CONTACT & FEEDBACK"}
-          title={c.heading || "Saran, Kritik & Upvote."}
+          title={c.heading || "Contact & Feedback."}
           aside={
-            <span className="font-editorial text-xl sm:text-2xl text-accent">
+            <p>
               {c.availabilityAnnotation ||
-                "masukan kamu masuk langsung ke pemilik web"}
-            </span>
+                "Masukan kamu dikirim langsung ke pemilik website."}
+            </p>
           }
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 items-start">
-          {/* LEFT 5 COLS: Upvote Website + Direct Email & Socials */}
-          <div className="md:col-span-5 space-y-8 min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-16 items-start">
+          {/* LEFT 5 COLS: Upvote + Direct Email & Socials */}
+          <div className="md:col-span-5 space-y-10 min-w-0">
             <p className="font-display font-medium text-xl sm:text-2xl tracking-[-0.02em] leading-snug text-ink text-balance">
               {c.leadCopy ||
                 "Suka dengan website ini? Beri upvote atau kirim saran dan kritik secara privat."}
             </p>
 
-            {/* Hairline Website Upvote Bar */}
-            <div className="py-5 border-y border-ink/12 flex items-center justify-between gap-4">
+            {/* Hairline Website Upvote Row */}
+            <div className="py-5 border-y border-ink/10 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-                  {c.upvoteEyebrow || "APRESIASI PORTFOLIO"}
+                <p className="text-xs text-muted">
+                  {c.upvoteEyebrow || "Apresiasi"}
                 </p>
-                <p className="mt-1 font-display font-semibold text-base text-ink">
+                <p className="mt-0.5 font-display font-semibold text-base text-ink">
                   {hasUpvotedSite
                     ? c.upvoteThanks || "Terima kasih atas upvote-nya"
                     : c.upvotePrompt || "Dukung website ini"}
@@ -218,10 +221,10 @@ export function ContactSection({
                     : "Upvote website ini"
                 }
                 className={cn(
-                  "shrink-0 min-w-[68px] min-h-[56px] px-3 py-2 rounded-[3px] border flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  "shrink-0 min-w-[68px] min-h-[54px] px-3 py-2 border flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink",
                   hasUpvotedSite
-                    ? "bg-accent text-white border-accent font-bold"
-                    : "bg-paper text-ink border-ink/20 hover:border-accent hover:text-accent"
+                    ? "bg-ink text-canvas border-ink font-bold"
+                    : "bg-transparent text-ink border-ink/20 hover:border-ink"
                 )}
               >
                 <ChevronUp
@@ -231,7 +234,7 @@ export function ContactSection({
                   )}
                   aria-hidden="true"
                 />
-                <span className="font-mono text-xs font-bold tabular-nums">
+                <span className="font-mono text-xs font-semibold tabular-nums">
                   {siteUpvotes === null ? "..." : siteUpvotes}
                 </span>
               </button>
@@ -240,14 +243,14 @@ export function ContactSection({
             {/* Direct Email & Social Directory */}
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                  {c.directLabel || "Direct Email"}
+                <span className="text-xs text-muted">
+                  {c.directLabel || "Direct email"}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label="Copy email address"
-                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-ink/20 rounded-[3px] text-[11px] font-mono uppercase tracking-[0.14em] hover:border-accent hover:text-accent active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="inline-flex items-center gap-1.5 min-h-[38px] text-xs text-muted hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 >
                   {copied ? (
                     <>
@@ -268,14 +271,14 @@ export function ContactSection({
 
               <a
                 href={`mailto:${email}`}
-                className="font-display text-base sm:text-lg font-semibold tracking-tight flex items-center justify-between gap-2 min-h-[44px] underline underline-offset-4 decoration-ink/25 hover:text-accent hover:decoration-accent transition-colors min-w-0"
+                className="font-display text-lg font-semibold tracking-tight flex items-center justify-between gap-2 min-h-[44px] underline underline-offset-4 decoration-ink/25 hover:decoration-ink transition-colors min-w-0"
               >
                 <span className="min-w-0 truncate">{email}</span>
                 <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
 
               {socialLinks.length > 0 && (
-                <div className="pt-3 border-t border-ink/12 divide-y divide-ink/10">
+                <div className="pt-4 border-t border-ink/10 divide-y divide-ink/10">
                   {socialLinks.map((s) => {
                     const preset = detectSocialPreset(s);
                     return (
@@ -284,23 +287,23 @@ export function ContactSection({
                         href={s.url}
                         target={s.url.startsWith("http") ? "_blank" : undefined}
                         rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                        className="group flex items-center justify-between gap-3 py-3 min-h-[44px] text-ink hover:text-accent transition-colors"
+                        className="group flex items-center justify-between gap-3 py-3 min-h-[44px] text-ink hover:opacity-75 transition-opacity"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <SocialPlatformIcon
                             presetKey={preset.key}
-                            className="w-4 h-4 text-muted group-hover:text-accent transition-colors shrink-0"
+                            className="w-4 h-4 text-muted group-hover:text-ink transition-colors shrink-0"
                           />
                           <span className="font-sans font-medium text-sm truncate">
                             {s.label}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="hidden sm:inline font-mono text-[10px] text-muted">
+                          <span className="hidden sm:inline text-xs text-muted">
                             {preset.tagline}
                           </span>
                           <ArrowUpRight
-                            className="w-3.5 h-3.5 text-muted group-hover:text-accent transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            className="w-3.5 h-3.5 text-muted group-hover:text-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                             aria-hidden="true"
                           />
                         </div>
@@ -312,38 +315,38 @@ export function ContactSection({
             </div>
           </div>
 
-          {/* RIGHT 7 COLS: Clean Private 2-Field Form (Nama + Saran & Kritik) */}
+          {/* RIGHT 7 COLS: Unboxed Architectural Private Form */}
           <div className="md:col-span-7 min-w-0">
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="border border-ink/12 bg-paper p-6 sm:p-8 rounded-[3px] space-y-5"
+              className="space-y-7"
             >
-              <div className="border-b border-ink/10 pb-3.5">
-                <h3 className="font-display font-bold text-lg sm:text-xl tracking-tight">
+              <div className="border-b border-ink/10 pb-4">
+                <h3 className="font-display font-semibold text-xl tracking-tight text-ink">
                   {c.formHeading || "Kirim Saran & Kritik"}
                 </h3>
-                <p className="text-xs sm:text-sm text-muted mt-1">
+                <p className="text-sm text-muted mt-1">
                   {c.formNote ||
                     "Masukan dikirim secara privat ke dashboard pemilik dan tidak ditampilkan ke publik."}
                 </p>
               </div>
 
               {/* Field 1: Nama */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="fb-author"
-                    className="text-xs font-medium text-muted"
+                    className="text-xs text-muted"
                   >
                     {(c.nameLabel || "Nama").replace(/^\d+\s*\/\s*/, "")}
                   </label>
-                  <label className="inline-flex items-center gap-2 text-xs text-muted select-none">
+                  <label className="inline-flex items-center gap-2 text-xs text-muted select-none cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isAnonymous}
                       onChange={(e) => setIsAnonymous(e.target.checked)}
-                      className="w-4 h-4 accent-accent rounded"
+                      className="w-4 h-4 accent-ink"
                     />
                     <span>{c.anonymousLabel || "Kirim Anonim"}</span>
                   </label>
@@ -356,20 +359,20 @@ export function ContactSection({
                   onChange={(e) => setAuthorName(e.target.value)}
                   placeholder={c.namePlaceholder || "Nama kamu"}
                   maxLength={80}
-                  className={cn(inputCls, isAnonymous && "opacity-60")}
+                  className={cn(inputCls, isAnonymous && "opacity-50")}
                 />
               </div>
 
               {/* Field 2: Saran / Kritik */}
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="fb-message"
-                    className="text-xs font-medium text-muted"
+                    className="text-xs text-muted"
                   >
                     {(c.messageLabel || "Saran & Kritik").replace(/^\d+\s*\/\s*/, "")}
                   </label>
-                  <span className="font-mono text-[10px] text-muted tabular-nums">
+                  <span className="font-mono text-[11px] text-muted tabular-nums">
                     {message.length}/2000
                   </span>
                 </div>
@@ -390,7 +393,7 @@ export function ContactSection({
               {formError && (
                 <p
                   role="alert"
-                  className="text-xs font-medium text-accent border border-accent/35 bg-accent/10 px-3.5 py-2.5 rounded-[3px]"
+                  className="text-xs text-red-500 border-l-2 border-red-500 pl-3 py-1"
                 >
                   {formError}
                 </p>
@@ -399,7 +402,7 @@ export function ContactSection({
               {submitState === "success" && (
                 <p
                   role="status"
-                  className="text-xs font-medium text-emerald-500 border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 rounded-[3px]"
+                  className="text-xs text-emerald-500 border-l-2 border-emerald-500 pl-3 py-1"
                 >
                   {c.successMessage ||
                     "Terima kasih! Saran dan kritik kamu sudah tersimpan untuk pemilik website."}
@@ -409,7 +412,7 @@ export function ContactSection({
               <button
                 type="submit"
                 disabled={submitState === "loading"}
-                className="w-full sm:w-auto min-h-[48px] px-7 rounded-[3px] bg-ink text-canvas font-display font-bold text-sm tracking-wide inline-flex items-center justify-center gap-2 hover:bg-accent hover:text-white active:scale-[0.99] transition-all disabled:opacity-60"
+                className="w-full sm:w-auto min-h-[48px] px-7 bg-ink text-canvas font-medium text-sm inline-flex items-center justify-center gap-2 hover:opacity-80 active:scale-[0.99] transition-all disabled:opacity-50"
               >
                 <Send className="w-4 h-4" aria-hidden="true" />
                 <span>

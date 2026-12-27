@@ -26,11 +26,6 @@ export interface FolderPhotoItem {
 
 export { isShortFilmProject };
 
-/**
- * SECTION 03: SELECTED WORKS
- * Composes the reusable InteractiveProjectGallery backed strictly by CMS project data,
- * followed by direct Morph-transition portals to Photography and Short Films collections.
- */
 export function ProjectsSection({
   projects,
   languages = [],
@@ -86,8 +81,6 @@ export function ProjectsSection({
     <section id="works" className="section-pad overflow-x-clip bg-transparent">
       <div className="page-container">
         <SectionHeader
-          number="03"
-          eyebrow={c.eyebrow || "SELECTED WORKS"}
           title={c.title || "Selected Works."}
           aside={
             <div className="flex flex-col lg:items-end gap-2">
@@ -104,9 +97,9 @@ export function ProjectsSection({
                       e.currentTarget.getBoundingClientRect()
                     );
                   }}
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink hover:text-accent transition-colors"
+                  className="inline-flex items-center gap-1.5 text-sm text-ink underline underline-offset-4 decoration-ink/25 hover:decoration-ink transition-colors"
                 >
-                  <span>All Projects ({codeProjects.length})</span>
+                  <span>All projects ({codeProjects.length})</span>
                   <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               )}
@@ -130,8 +123,8 @@ export function ProjectsSection({
           }
         />
 
-        {/* Visual Disciplines Doors: Photography & Short Films */}
-        <div className="mt-12 sm:mt-16 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+        {/* Frameless Editorial Visual Doors: Photography & Short Films */}
+        <div className="mt-14 sm:mt-16 grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-12">
           <Link
             href="/works/photography"
             onMouseEnter={() => prefetchRoute("/works/photography")}
@@ -143,9 +136,9 @@ export function ProjectsSection({
                 e.currentTarget.getBoundingClientRect()
               );
             }}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-[3px] border border-ink/12 bg-paper hover:border-accent/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-2">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-2">
               {photoCover ? (
                 <Image
                   src={photoCover.url}
@@ -153,7 +146,7 @@ export function ProjectsSection({
                   fill
                   loading="lazy"
                   sizes="(max-width: 768px) 94vw, 46vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted">
@@ -161,24 +154,24 @@ export function ProjectsSection({
                 </div>
               )}
             </div>
-            <div className="p-5 sm:p-6 flex items-end justify-between gap-4">
+            <div className="pt-4 flex items-baseline justify-between gap-4 border-b border-ink/10 pb-4">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
-                  {String(galleryImages.length).padStart(2, "0")} Frames
-                </p>
-                <h3 className="mt-1 font-display font-bold text-xl sm:text-2xl text-ink group-hover:text-accent transition-colors">
+                <h3 className="font-display font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ink group-hover:opacity-75 transition-opacity">
                   {pc.folderLabel || "Photography"}
                 </h3>
                 {pc.folderTagline && (
-                  <p className="mt-1 text-xs sm:text-sm text-muted truncate">
+                  <p className="mt-1 text-sm text-muted truncate">
                     {pc.folderTagline}
                   </p>
                 )}
               </div>
-              <ArrowUpRight
-                className="w-5 h-5 text-muted group-hover:text-accent transition-colors shrink-0"
-                aria-hidden="true"
-              />
+              <div className="flex items-center gap-2 shrink-0 text-xs text-muted">
+                <span className="tabular-nums">{galleryImages.length} frames</span>
+                <ArrowUpRight
+                  className="w-4 h-4 text-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </Link>
 
@@ -193,9 +186,9 @@ export function ProjectsSection({
                 e.currentTarget.getBoundingClientRect()
               );
             }}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-[3px] border border-ink/12 bg-paper hover:border-accent/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
-            <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface-2">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-2">
               {filmCover?.thumbnail ? (
                 <Image
                   src={filmCover.thumbnail}
@@ -203,7 +196,7 @@ export function ProjectsSection({
                   fill
                   loading="lazy"
                   sizes="(max-width: 768px) 94vw, 46vw"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted">
@@ -211,24 +204,24 @@ export function ProjectsSection({
                 </div>
               )}
             </div>
-            <div className="p-5 sm:p-6 flex items-end justify-between gap-4">
+            <div className="pt-4 flex items-baseline justify-between gap-4 border-b border-ink/10 pb-4">
               <div className="min-w-0">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
-                  {String(shortFilms.length).padStart(2, "0")} Reels
-                </p>
-                <h3 className="mt-1 font-display font-bold text-xl sm:text-2xl text-ink group-hover:text-accent transition-colors">
+                <h3 className="font-display font-semibold text-xl sm:text-2xl tracking-[-0.02em] text-ink group-hover:opacity-75 transition-opacity">
                   {fc.folderLabel || "Short Films"}
                 </h3>
                 {fc.folderTagline && (
-                  <p className="mt-1 text-xs sm:text-sm text-muted truncate">
+                  <p className="mt-1 text-sm text-muted truncate">
                     {fc.folderTagline}
                   </p>
                 )}
               </div>
-              <ArrowUpRight
-                className="w-5 h-5 text-muted group-hover:text-accent transition-colors shrink-0"
-                aria-hidden="true"
-              />
+              <div className="flex items-center gap-2 shrink-0 text-xs text-muted">
+                <span className="tabular-nums">{shortFilms.length} reels</span>
+                <ArrowUpRight
+                  className="w-4 h-4 text-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </Link>
         </div>

@@ -513,7 +513,7 @@ export function GithubSection({
               href={`https://github.com/${username}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-[4px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:bg-accent hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-[4px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:opacity-80 transition-opacity"
             >
               <span>Buka github.com/{username}</span>
               <ArrowUpRight className="w-4 h-4" />
@@ -572,7 +572,7 @@ export function GithubSection({
                   href={data.profile.htmlUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[4px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:bg-accent hover:text-white transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[4px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:opacity-80 transition-opacity"
                 >
                   <SocialPlatformIcon presetKey="github" className="w-4 h-4" />
                   <span>Follow on GitHub</span>

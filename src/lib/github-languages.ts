@@ -282,7 +282,7 @@ export function aggregateLanguageBytes(
       bytes,
       percentage: Number(((bytes / totalBytes) * 100).toFixed(1)),
       repoCount: repoCounts.get(name) || 1,
-      color: GITHUB_LANGUAGE_COLORS[name] || "#A58B69",
+      color: GITHUB_LANGUAGE_COLORS[name] || "#8A8A86",
     }));
 
   return { languages, totalBytes };
