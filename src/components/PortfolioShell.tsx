@@ -176,10 +176,11 @@ export function PortfolioShell({
             showReadMoreLink={false}
           />
 
-          {/* 03. WHAT I CAN DO */}
+          {/* 03. WHAT I CAN DO (GitHub-based Programming Languages) */}
           <LanguagesSection
             content={languagesContent}
             languages={programmingLanguages}
+            githubUsername={sectionCopy.github.username}
             doodlesVisible={doodlesVisible}
           />
 
