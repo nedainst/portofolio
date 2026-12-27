@@ -516,7 +516,7 @@ export function SteamSection({
             {(c.annotation || c.subtitle) && (
               <div className="md:text-right max-w-sm space-y-1">
                 {c.annotation && (
-                  <p className="font-hand text-sm sm:text-base text-accent leading-snug">
+                  <p className="font-editorial text-lg sm:text-xl text-accent leading-snug">
                     {c.annotation}
                   </p>
                 )}

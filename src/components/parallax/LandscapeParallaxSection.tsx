@@ -7,9 +7,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ImageIcon, Maximize2 } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { ScribbleUnderline, SketchFrame } from "../ui/HandDrawnPrimitives";
 import { PhotoLightbox } from "../ui/PhotoLightbox";
-import { HandDrawnAnnotation, type ParallaxPhotoAsset } from "./ParallaxVisuals";
+import { type ParallaxPhotoAsset } from "./ParallaxVisuals";
 import { ScrollExpand } from "../ScrollExpand";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
@@ -38,6 +37,8 @@ export function LandscapeParallaxSection({
   copy,
   belowContent,
 }: LandscapeParallaxSectionProps) {
+  void ownerName;
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.landscape;
   const rootRef = useRef<HTMLElement>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -272,7 +273,7 @@ export function LandscapeParallaxSection({
 
       {/* 2. Counter-Moving Widescreen Plates (when 2+ photos exist) */}
       {(secondaryLeft || secondaryRight) && (
-        <div data-ls-scene="spread" className="section-pad bg-canvas relative">
+        <div data-ls-scene="spread" className="section-pad bg-transparent relative">
           <div className="page-container">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10 items-center">
               {secondaryLeft && (
@@ -280,27 +281,22 @@ export function LandscapeParallaxSection({
                   data-ls-plate-left
                   className="md:col-span-7 will-change-transform"
                 >
-                  <SketchFrame
-                    showFrame={doodlesVisible}
-                    className="p-2 bg-paper/40"
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx(1)}
+                    className="group relative block w-full aspect-[16/10] overflow-hidden rounded-[3px] border border-ink/12 bg-paper cursor-zoom-in"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIdx(1)}
-                      className="group relative block w-full aspect-[16/10] overflow-hidden rounded-[2px] cursor-zoom-in"
-                    >
-                      <Image
-                        src={secondaryLeft.url}
-                        alt={secondaryLeft.title || "Landscape plate 02"}
-                        fill
-                        sizes="(max-width: 768px) 92vw, 56vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      />
-                      <span className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                        <Maximize2 className="w-3.5 h-3.5" />
-                      </span>
-                    </button>
-                  </SketchFrame>
+                    <Image
+                      src={secondaryLeft.url}
+                      alt={secondaryLeft.title || "Landscape plate 02"}
+                      fill
+                      sizes="(max-width: 768px) 92vw, 56vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute top-3 right-3 w-9 h-9 rounded-[3px] bg-black/65 text-white flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                      <Maximize2 className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
                   {secondaryLeft.title && (
                     <p className="mt-3 text-sm font-medium text-ink truncate">
                       {secondaryLeft.title}
@@ -314,27 +310,22 @@ export function LandscapeParallaxSection({
                   data-ls-plate-right
                   className="md:col-span-5 md:mt-16 will-change-transform"
                 >
-                  <SketchFrame
-                    showFrame={doodlesVisible}
-                    className="p-2 bg-paper/40"
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx(2)}
+                    className="group relative block w-full aspect-[16/10] overflow-hidden rounded-[3px] border border-ink/12 bg-paper cursor-zoom-in"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIdx(2)}
-                      className="group relative block w-full aspect-[16/10] overflow-hidden rounded-[2px] cursor-zoom-in"
-                    >
-                      <Image
-                        src={secondaryRight.url}
-                        alt={secondaryRight.title || "Landscape plate 03"}
-                        fill
-                        sizes="(max-width: 768px) 92vw, 40vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      />
-                      <span className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                        <Maximize2 className="w-3.5 h-3.5" />
-                      </span>
-                    </button>
-                  </SketchFrame>
+                    <Image
+                      src={secondaryRight.url}
+                      alt={secondaryRight.title || "Landscape plate 03"}
+                      fill
+                      sizes="(max-width: 768px) 92vw, 40vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                    />
+                    <span className="absolute top-3 right-3 w-9 h-9 rounded-[3px] bg-black/65 text-white flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                      <Maximize2 className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
                   {secondaryRight.title && (
                     <p className="mt-3 text-sm font-medium text-ink truncate">
                       {secondaryRight.title}
@@ -349,27 +340,22 @@ export function LandscapeParallaxSection({
 
       {/* 3. Panoramic 21:9 Finale Plate (when 4+ photos exist) */}
       {finalePhoto && (
-        <div data-ls-scene="finale" className="pb-16 sm:pb-24 bg-canvas">
+        <div data-ls-scene="finale" className="pb-16 sm:pb-24 bg-transparent">
           <div className="page-container">
             <div data-ls-finale className="will-change-transform">
-              <SketchFrame
-                showFrame={doodlesVisible}
-                className="p-2 bg-paper/40"
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(3)}
+                className="group relative block w-full aspect-[16/9] sm:aspect-[21/9] overflow-hidden rounded-[3px] border border-ink/12 bg-paper cursor-zoom-in"
               >
-                <button
-                  type="button"
-                  onClick={() => setLightboxIdx(3)}
-                  className="group relative block w-full aspect-[16/9] sm:aspect-[21/9] overflow-hidden rounded-[2px] cursor-zoom-in"
-                >
-                  <Image
-                    src={finalePhoto.url}
-                    alt={finalePhoto.title || "Landscape panorama"}
-                    fill
-                    sizes="(max-width: 640px) 92vw, 90vw"
-                    className="object-cover transition-transform duration-700 group-hover:scale-[1.025]"
-                  />
-                </button>
-              </SketchFrame>
+                <Image
+                  src={finalePhoto.url}
+                  alt={finalePhoto.title || "Landscape panorama"}
+                  fill
+                  sizes="(max-width: 640px) 92vw, 90vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.025]"
+                />
+              </button>
               {finalePhoto.title && (
                 <p className="mt-3 text-sm font-medium text-ink truncate">
                   {finalePhoto.title}
@@ -385,7 +371,7 @@ export function LandscapeParallaxSection({
                     <button
                       type="button"
                       onClick={() => setLightboxIdx(idx + 4)}
-                      className="group relative block w-full aspect-[16/9] overflow-hidden rounded-[2px] border border-ink/15 cursor-zoom-in"
+                      className="group relative block w-full aspect-[16/9] overflow-hidden rounded-[3px] border border-ink/12 cursor-zoom-in"
                     >
                       <Image
                         src={photo.url}
@@ -403,10 +389,6 @@ export function LandscapeParallaxSection({
                   </div>
                 ))}
               </div>
-            )}
-
-            {doodlesVisible && (
-              <ScribbleUnderline className="mt-8 w-28 text-orange/65" animated={false} />
             )}
           </div>
         </div>

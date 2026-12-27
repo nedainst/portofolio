@@ -49,6 +49,52 @@ export function usePortfolioTheme() {
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+/**
+ * Legacy seeded default colors from pre-redesign versions.
+ * When a CMS record still carries one of these legacy defaults, we seamlessly resolve
+ * it to the unified Swiss-Cinematic palette (#0A0A0A / #F1F0EC / #A58B69), while
+ * preserving any deliberate custom color the owner chooses in /studio.
+ */
+const LEGACY_SEEDED_TOKENS = new Set([
+  "#1a1a20",
+  "#2b59ff",
+  "#f6f3eb",
+  "#fdfbf5",
+  "#5b5b67",
+  "#d95d2b",
+  "#dcd4ff",
+  "#f3f0e8",
+  "#9d7bff",
+  "#101014",
+  "#17171d",
+  "#9c9caa",
+  "#eb7c4e",
+  "#292244",
+  "#c94a22",
+  "#e85d32",
+  "#f6f2ea",
+  "#fbf8f2",
+  "#161513",
+  "#5f5a52",
+  "#0e0d0c",
+  "#f2ece1",
+  "#9a948a",
+  "#625d56",
+  "#9e988e",
+  "#9e3616",
+]);
+
+function resolvePaletteToken(
+  raw: string | undefined,
+  swissDefault: string
+): string {
+  const clean = (raw || "").trim();
+  if (!clean || LEGACY_SEEDED_TOKENS.has(clean.toLowerCase())) {
+    return swissDefault;
+  }
+  return clean;
+}
+
 export function ThemeProvider({
   children,
   settings,
@@ -65,42 +111,42 @@ export function ThemeProvider({
       const root = document.documentElement;
       if (targetTheme === "dark") {
         root.classList.add("dark");
-        root.style.setProperty("--bg-canvas", settings.darkBackground);
-        root.style.setProperty("--bg-paper", settings.darkPaper || "#161513");
-        root.style.setProperty("--fg-primary", settings.darkPrimary);
-        root.style.setProperty("--fg-muted", settings.darkMuted || "#9E988E");
-        root.style.setProperty("--accent-primary", settings.darkAccent);
-        root.style.setProperty(
-          "--accent-secondary",
-          settings.darkSecondary || "#C94A22"
-        );
-        root.style.setProperty(
-          "--accent-lavender",
-          settings.darkLavender || "#292244"
-        );
-        root.style.setProperty("--border-ink", settings.darkPrimary);
+        const bg = resolvePaletteToken(settings.darkBackground, "#0A0A0A");
+        const paper = resolvePaletteToken(settings.darkPaper, "#151515");
+        const primary = resolvePaletteToken(settings.darkPrimary, "#F1F0EC");
+        const muted = resolvePaletteToken(settings.darkMuted, "#929292");
+        const accent = resolvePaletteToken(settings.darkAccent, "#A58B69");
+        root.style.setProperty("--bg-canvas", bg);
+        root.style.setProperty("--bg-paper", paper);
+        root.style.setProperty("--bg-surface-2", "#202020");
+        root.style.setProperty("--fg-primary", primary);
+        root.style.setProperty("--fg-muted", muted);
+        root.style.setProperty("--accent-primary", accent);
+        root.style.setProperty("--accent-secondary", accent);
+        root.style.setProperty("--accent-lavender", "#1D1A16");
+        root.style.setProperty("--border-ink", primary);
       } else {
         root.classList.remove("dark");
-        root.style.setProperty("--bg-canvas", settings.lightBackground);
-        root.style.setProperty("--bg-paper", settings.lightPaper || "#FBF8F2");
-        root.style.setProperty("--fg-primary", settings.lightPrimary);
-        root.style.setProperty("--fg-muted", settings.lightMuted || "#625D56");
-        root.style.setProperty("--accent-primary", settings.lightAccent);
-        root.style.setProperty(
-          "--accent-secondary",
-          settings.lightSecondary || "#9E3616"
-        );
-        root.style.setProperty(
-          "--accent-lavender",
-          settings.lightLavender || "#DCD4FF"
-        );
-        root.style.setProperty("--border-ink", settings.lightPrimary);
+        const bg = resolvePaletteToken(settings.lightBackground, "#F1F0EC");
+        const paper = resolvePaletteToken(settings.lightPaper, "#FFFFFF");
+        const primary = resolvePaletteToken(settings.lightPrimary, "#111111");
+        const muted = resolvePaletteToken(settings.lightMuted, "#5F5D58");
+        const accent = resolvePaletteToken(settings.lightAccent, "#8C7356");
+        root.style.setProperty("--bg-canvas", bg);
+        root.style.setProperty("--bg-paper", paper);
+        root.style.setProperty("--bg-surface-2", "#E8E6E0");
+        root.style.setProperty("--fg-primary", primary);
+        root.style.setProperty("--fg-muted", muted);
+        root.style.setProperty("--accent-primary", accent);
+        root.style.setProperty("--accent-secondary", accent);
+        root.style.setProperty("--accent-lavender", "#EBE6DE");
+        root.style.setProperty("--border-ink", primary);
       }
       root.style.setProperty(
         "--texture-opacity",
-        String(Math.max(0, Math.min(0.12, settings.textureIntensity / 1000)))
+        String(Math.max(0, Math.min(0.08, settings.textureIntensity / 1200)))
       );
-      root.style.setProperty("--card-radius", `${settings.roundedness}px`);
+      root.style.setProperty("--card-radius", "3px");
     },
     [settings]
   );
@@ -117,10 +163,14 @@ export function ThemeProvider({
     applyThemeTokens(theme);
   }, [theme, applyThemeTokens]);
 
-  // Hidden keyboard shortcut Ctrl + Shift + K -> /studio
+  // Preserved hidden studio shortcut: Ctrl + Shift + K -> /studio
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k") {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "k"
+      ) {
         e.preventDefault();
         router.push("/studio");
       }

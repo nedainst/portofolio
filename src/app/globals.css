@@ -5,17 +5,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f6f2ea;
-  --bg-paper: #fbf8f2;
-  --fg-primary: #161513;
-  --fg-muted: #5f5a52;
-  --accent-primary: #c94a22;
-  --accent-secondary: #c94a22;
-  --accent-lavender: #f0dfd6;
-  --border-ink: #161513;
-  --hairline: color-mix(in srgb, var(--fg-primary) 14%, transparent);
-  --texture-opacity: 0.024;
-  --card-radius: 4px;
+  --bg-canvas: #f1f0ec;
+  --bg-paper: #ffffff;
+  --bg-surface-2: #e8e6e0;
+  --fg-primary: #111111;
+  --fg-muted: #5f5d58;
+  --accent-primary: #8c7356;
+  --accent-secondary: #8c7356;
+  --accent-lavender: #ebe6de;
+  --border-ink: #111111;
+  --hairline: color-mix(in srgb, var(--fg-primary) 12%, transparent);
+  --texture-opacity: 0.02;
+  --card-radius: 3px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -51,16 +52,17 @@
 }
 
 .dark {
-  --bg-canvas: #0e0d0c;
-  --bg-paper: #161513;
-  --fg-primary: #f2ece1;
-  --fg-muted: #9a948a;
-  --accent-primary: #e85d32;
-  --accent-secondary: #e85d32;
-  --accent-lavender: #2b1a14;
-  --border-ink: #e5dfd3;
-  --hairline: color-mix(in srgb, var(--fg-primary) 14%, transparent);
-  --texture-opacity: 0.028;
+  --bg-canvas: #0a0a0a;
+  --bg-paper: #151515;
+  --bg-surface-2: #202020;
+  --fg-primary: #f1f0ec;
+  --fg-muted: #929292;
+  --accent-primary: #a58b69;
+  --accent-secondary: #a58b69;
+  --accent-lavender: #1d1a16;
+  --border-ink: #f1f0ec;
+  --hairline: color-mix(in srgb, var(--fg-primary) 12%, transparent);
+  --texture-opacity: 0.025;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -97,6 +99,7 @@
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-paper: var(--bg-paper);
+  --color-surface-2: var(--bg-surface-2);
   --color-ink: var(--fg-primary);
   --color-muted: var(--fg-muted);
   --color-accent: var(--accent-primary);
@@ -106,7 +109,8 @@
   --font-display: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-hand: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-editorial: var(--font-editorial-serif), Georgia, serif;
+  --font-hand: var(--font-editorial-serif), Georgia, serif;
   --font-heading: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -526,29 +530,35 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
 
 /* Memory Archive v3.0: Experimental Cinematic palette & analog film overlays */
 .cinema-archive {
-  --cinema-bg: #f3efe8;
-  --cinema-surface: #e7e1d6;
-  --cinema-fg: #141311;
-  --cinema-muted: #6e6a63;
-  --cinema-amber: #8c6f4c;
-  --cinema-border: rgba(20, 19, 17, 0.13);
-  --cinema-vignette: rgba(20, 19, 17, 0.14);
-  --cinema-dim: rgba(243, 239, 232, 0.68);
-  --cinema-grain-opacity: 0.03;
+  --cinema-bg: #f1f0ec;
+  --cinema-surface: #e8e6e0;
+  --cinema-fg: #111111;
+  --cinema-muted: #5f5d58;
+  --cinema-amber: #8c7356;
+  --cinema-border: rgba(17, 17, 17, 0.12);
+  --cinema-vignette: rgba(17, 17, 17, 0.14);
+  --cinema-dim: rgba(241, 240, 236, 0.72);
+  --cinema-grain-opacity: 0.028;
   background-color: var(--cinema-bg);
   color: var(--cinema-fg);
 }
 
 .dark .cinema-archive {
   --cinema-bg: #090909;
-  --cinema-surface: #171717;
-  --cinema-fg: #e8e5df;
-  --cinema-muted: #85827c;
+  --cinema-surface: #151515;
+  --cinema-fg: #f1f0ec;
+  --cinema-muted: #929292;
   --cinema-amber: #a58b69;
-  --cinema-border: rgba(232, 229, 223, 0.12);
-  --cinema-vignette: rgba(0, 0, 0, 0.68);
-  --cinema-dim: rgba(9, 9, 9, 0.74);
-  --cinema-grain-opacity: 0.045;
+  --cinema-border: rgba(241, 240, 236, 0.12);
+  --cinema-vignette: rgba(0, 0, 0, 0.7);
+  --cinema-dim: rgba(9, 9, 9, 0.76);
+  --cinema-grain-opacity: 0.042;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
 }
 
 .cinema-archive-backdrop {

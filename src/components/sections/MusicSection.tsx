@@ -336,7 +336,7 @@ export function MusicSection({
             {(c.annotation || c.subtitle) && (
               <div className="lg:col-span-4 lg:text-right">
                 {c.annotation && (
-                  <p className="font-hand text-sm sm:text-base text-accent leading-snug">
+                  <p className="font-editorial text-lg sm:text-xl text-accent leading-snug">
                     {c.annotation}
                   </p>
                 )}
@@ -515,7 +515,7 @@ export function MusicSection({
                   </div>
 
                   {activeTrack.note && (
-                    <p className="font-hand text-lg sm:text-xl text-ink/80 leading-snug">
+                    <p className="font-editorial text-xl sm:text-2xl text-ink/85 leading-snug">
                       &ldquo;{activeTrack.note}&rdquo;
                     </p>
                   )}

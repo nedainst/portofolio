@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { GlobalSmoothCursor } from "@/components/ui/GlobalSmoothCursor";
 import { PageTransitionProvider } from "@/components/layout/PageTransition";
@@ -18,6 +18,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
   weight: ["400", "500", "600"],
+});
+
+const editorialSerif = Instrument_Serif({
+  subsets: ["latin"],
+  variable: "--font-editorial-serif",
+  weight: ["400"],
+  style: ["normal", "italic"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -83,6 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         "antialiased",
         geistSans.variable,
         geistMono.variable,
+        editorialSerif.variable,
         "font-sans"
       )}
     >

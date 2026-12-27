@@ -208,13 +208,14 @@ export function HalftoneReveal({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [webglReady, setWebglReady] = useState(false);
 
-  // Live theme ref so toggling dark/light updates ink immediately without reloading texture
+  // Live theme ref synced in effect (React 19 compiler safe) so toggling dark/light updates ink immediately
   const themeRef = useRef(theme);
-  themeRef.current = theme;
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
 
   useEffect(() => {
     if (!src || reducedMotion) {
-      setWebglReady(false);
       return;
     }
 
@@ -228,14 +229,12 @@ export function HalftoneReveal({
       premultipliedAlpha: true,
     });
     if (!gl) {
-      setWebglReady(false);
       return;
     }
 
     const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
     const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
-      setWebglReady(false);
       return;
     }
 
@@ -245,7 +244,6 @@ export function HalftoneReveal({
     gl.attachShader(program, fs);
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      setWebglReady(false);
       return;
     }
 
@@ -289,6 +287,7 @@ export function HalftoneReveal({
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
     let cancelled = false;
+    let isVisible = true;
     let rafId = 0;
     let imgW = 1;
     let imgH = 1;
@@ -379,11 +378,16 @@ export function HalftoneReveal({
     ro?.observe(container);
     resize();
 
+    let io: IntersectionObserver | null = null;
     const startRenderLoop = () => {
       let lastTime = performance.now();
 
       const tick = (now: number) => {
         if (cancelled) return;
+        if (!isVisible) {
+          rafId = 0;
+          return;
+        }
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
         lastTime = now;
 
@@ -461,6 +465,22 @@ export function HalftoneReveal({
         rafId = window.requestAnimationFrame(tick);
       };
 
+      if (typeof IntersectionObserver !== "undefined") {
+        io = new IntersectionObserver(
+          (entries) => {
+            const nextVisible = Boolean(entries[0]?.isIntersecting);
+            if (nextVisible === isVisible) return;
+            isVisible = nextVisible;
+            if (isVisible && !cancelled && !rafId) {
+              lastTime = performance.now();
+              rafId = window.requestAnimationFrame(tick);
+            }
+          },
+          { rootMargin: "120px" }
+        );
+        io.observe(container);
+      }
+
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -515,6 +535,7 @@ export function HalftoneReveal({
     return () => {
       cancelled = true;
       if (rafId) window.cancelAnimationFrame(rafId);
+      io?.disconnect();
       ro?.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerdown", handlePointerDown);
@@ -528,6 +549,8 @@ export function HalftoneReveal({
     };
   }, [src, fit, cellSize, angle, dotScale, revealRadius, softness, reducedMotion]);
 
+  const showWebgl = Boolean(src && !reducedMotion && webglReady);
+
   return (
     <div ref={containerRef} className={cn("relative w-full h-full", className)}>
       {/* Fallback / SSR Portrait (hidden once live WebGL halftone canvas takes over) */}
@@ -540,7 +563,7 @@ export function HalftoneReveal({
         sizes={sizes}
         className={cn(
           "object-contain object-bottom transition-opacity duration-300",
-          webglReady ? "opacity-0" : "opacity-100",
+          showWebgl ? "opacity-0" : "opacity-100",
           imgClassName
         )}
       />
@@ -551,7 +574,7 @@ export function HalftoneReveal({
         aria-hidden="true"
         className={cn(
           "absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-300",
-          webglReady ? "opacity-100" : "opacity-0"
+          showWebgl ? "opacity-100" : "opacity-0"
         )}
       />
     </div>

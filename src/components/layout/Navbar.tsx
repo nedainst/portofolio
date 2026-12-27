@@ -76,8 +76,25 @@ export function Navbar({
     const items: NavRouteItem[] = [
       { id: "home", label: c.home, href: "/#home", icon: Home },
       { id: "about", label: c.about, href: "/#about", icon: User },
+      { id: "skills", label: "Skills", href: "/#skills", icon: Code2 },
       { id: "works", label: c.works, href: "/#works", icon: FolderKanban },
     ];
+    if (hasExperience) {
+      items.push({
+        id: "experience",
+        label: c.experience,
+        href: "/#experience",
+        icon: Briefcase,
+      });
+    }
+    if (showArchive) {
+      items.push({
+        id: "archive",
+        label: c.archive,
+        href: "/#archive",
+        icon: ImageIcon,
+      });
+    }
     if (showGithub) {
       items.push({
         id: "github",
@@ -94,28 +111,12 @@ export function Navbar({
         icon: Gamepad2,
       });
     }
-    if (hasExperience) {
-      items.push({
-        id: "experience",
-        label: c.experience,
-        href: "/#experience",
-        icon: Briefcase,
-      });
-    }
     if (showMusic) {
       items.push({
         id: "music",
         label: c.music || "Music",
         href: "/#music",
         icon: Disc3,
-      });
-    }
-    if (showArchive) {
-      items.push({
-        id: "archive",
-        label: c.archive,
-        href: "/#archive",
-        icon: ImageIcon,
       });
     }
     items.push({ id: "contact", label: c.contact, href: "/#contact", icon: Mail });
@@ -203,12 +204,12 @@ export function Navbar({
 
   return (
     <>
-      {/* Full-Width Minimal Top Navbar (Never jumps or morphs width) */}
+      {/* Swiss-Cinematic Minimal Top Header */}
       <header
         className={cn(
-          "fixed top-0 inset-x-0 z-50 h-16 flex items-center transition-colors duration-200",
+          "fixed top-0 inset-x-0 z-50 h-16 flex items-center transition-colors duration-250",
           scrolled
-            ? "bg-canvas/90 backdrop-blur-md border-b border-ink/12"
+            ? "bg-canvas/94 border-b border-ink/10"
             : "bg-transparent border-b border-transparent"
         )}
       >
@@ -236,8 +237,8 @@ export function Navbar({
                   onClick={(e) => handleNavClick(e, item)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative py-2 text-[13px] font-medium transition-colors whitespace-nowrap select-none",
-                    isActive ? "text-ink" : "text-muted hover:text-ink"
+                    "relative py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors whitespace-nowrap select-none",
+                    isActive ? "text-ink font-semibold" : "text-muted hover:text-ink"
                   )}
                 >
                   <span>{item.label}</span>
@@ -249,7 +250,7 @@ export function Navbar({
                           ? { duration: 0 }
                           : { type: "spring", stiffness: 450, damping: 35 }
                       }
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-accent"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[1.5px] bg-accent"
                     />
                   )}
                 </Link>
@@ -268,7 +269,7 @@ export function Navbar({
           <span
             aria-hidden="true"
             style={{ transform: `scaleX(${scrollProgress})` }}
-            className="pointer-events-none absolute bottom-0 left-0 right-0 h-[1.5px] origin-left bg-accent/80"
+            className="pointer-events-none absolute bottom-0 left-0 right-0 h-[1.5px] origin-left bg-accent/85"
           />
         )}
       </header>

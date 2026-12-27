@@ -30,6 +30,7 @@ export function ContactSection({
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["contact"];
 }) {
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.contact;
 
   // Private 2-field Saran & Kritik form state
@@ -165,38 +166,41 @@ export function ContactSection({
   };
 
   const inputCls =
-    "w-full min-h-[44px] px-3.5 py-2.5 bg-canvas border border-ink/20 rounded-[3px] text-sm text-ink focus:border-accent focus:outline-none transition-colors";
+    "w-full min-h-[44px] px-3.5 py-2.5 bg-canvas border border-ink/15 rounded-[3px] text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none transition-colors";
 
   return (
     <section
       id="contact"
-      className="section-pad overflow-x-clip"
+      className="section-pad overflow-x-clip bg-transparent"
     >
       <div className="page-container">
         <SectionHeader
-          number="08"
-          eyebrow={c.eyebrow || "FEEDBACK / SARAN & KRITIK"}
+          number="06"
+          eyebrow={c.eyebrow || "CONTACT & FEEDBACK"}
           title={c.heading || "Saran, Kritik & Upvote."}
           aside={
-            doodlesVisible ? (
-              <span className="font-hand text-xl text-accent">
-                {c.availabilityAnnotation || "masukan kamu masuk langsung ke pemilik web"}
-              </span>
-            ) : undefined
+            <span className="font-editorial text-xl sm:text-2xl text-accent">
+              {c.availabilityAnnotation ||
+                "masukan kamu masuk langsung ke pemilik web"}
+            </span>
           }
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-14 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 items-start">
           {/* LEFT 5 COLS: Upvote Website + Direct Email & Socials */}
-          <div className="md:col-span-5 space-y-6 min-w-0">
-            <p className="font-display text-xl sm:text-2xl font-bold tracking-tight leading-snug text-balance">
-              {c.leadCopy || "Suka dengan website ini? Beri upvote atau kirim saran dan kritik secara privat."}
+          <div className="md:col-span-5 space-y-8 min-w-0">
+            <p className="font-display font-medium text-xl sm:text-2xl tracking-[-0.02em] leading-snug text-ink text-balance">
+              {c.leadCopy ||
+                "Suka dengan website ini? Beri upvote atau kirim saran dan kritik secara privat."}
             </p>
 
-            {/* Tactile Website Upvote Card */}
-            <div className="border border-ink/15 bg-paper p-5 rounded-[4px] flex items-center justify-between gap-4">
+            {/* Hairline Website Upvote Bar */}
+            <div className="py-5 border-y border-ink/12 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-display font-bold text-base text-ink">
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
+                  {c.upvoteEyebrow || "APRESIASI PORTFOLIO"}
+                </p>
+                <p className="mt-1 font-display font-semibold text-base text-ink">
                   {hasUpvotedSite
                     ? c.upvoteThanks || "Terima kasih atas upvote-nya"
                     : c.upvotePrompt || "Dukung website ini"}
@@ -214,15 +218,15 @@ export function ContactSection({
                     : "Upvote website ini"
                 }
                 className={cn(
-                  "shrink-0 min-w-[68px] min-h-[58px] px-3 py-2 rounded-[4px] border flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95",
+                  "shrink-0 min-w-[68px] min-h-[56px] px-3 py-2 rounded-[3px] border flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   hasUpvotedSite
                     ? "bg-accent text-white border-accent font-bold"
-                    : "bg-canvas text-ink border-ink/25 hover:border-accent hover:text-accent"
+                    : "bg-paper text-ink border-ink/20 hover:border-accent hover:text-accent"
                 )}
               >
                 <ChevronUp
                   className={cn(
-                    "w-5 h-5 transition-transform",
+                    "w-4 h-4 transition-transform",
                     hasUpvotedSite && "-translate-y-0.5"
                   )}
                   aria-hidden="true"
@@ -233,17 +237,17 @@ export function ContactSection({
               </button>
             </div>
 
-            {/* Direct Email & Social Links */}
-            <div className="border border-ink/15 bg-paper p-5 rounded-[4px] space-y-4">
+            {/* Direct Email & Social Directory */}
+            <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
                   {c.directLabel || "Direct Email"}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label="Copy email address"
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-3 border border-ink/25 rounded-[3px] text-[11px] font-mono uppercase tracking-[0.14em] hover:border-accent hover:text-accent active:scale-[0.97] transition-all"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3 border border-ink/20 rounded-[3px] text-[11px] font-mono uppercase tracking-[0.14em] hover:border-accent hover:text-accent active:scale-[0.97] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   {copied ? (
                     <>
@@ -264,14 +268,14 @@ export function ContactSection({
 
               <a
                 href={`mailto:${email}`}
-                className="font-sans text-sm sm:text-base font-bold tracking-tight flex items-center justify-between gap-2 min-h-[44px] underline underline-offset-4 decoration-ink/35 hover:text-accent hover:decoration-accent transition-colors min-w-0"
+                className="font-display text-base sm:text-lg font-semibold tracking-tight flex items-center justify-between gap-2 min-h-[44px] underline underline-offset-4 decoration-ink/25 hover:text-accent hover:decoration-accent transition-colors min-w-0"
               >
                 <span className="min-w-0 truncate">{email}</span>
                 <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
 
               {socialLinks.length > 0 && (
-                <div className="pt-3 border-t border-ink/10 divide-y divide-ink/10">
+                <div className="pt-3 border-t border-ink/12 divide-y divide-ink/10">
                   {socialLinks.map((s) => {
                     const preset = detectSocialPreset(s);
                     return (
@@ -280,7 +284,7 @@ export function ContactSection({
                         href={s.url}
                         target={s.url.startsWith("http") ? "_blank" : undefined}
                         rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                        className="group flex items-center justify-between gap-3 py-2.5 min-h-[44px] text-ink hover:text-accent transition-colors"
+                        className="group flex items-center justify-between gap-3 py-3 min-h-[44px] text-ink hover:text-accent transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <SocialPlatformIcon
@@ -313,7 +317,7 @@ export function ContactSection({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="border border-ink/15 bg-paper p-5 sm:p-7 rounded-[4px] space-y-5"
+              className="border border-ink/12 bg-paper p-6 sm:p-8 rounded-[3px] space-y-5"
             >
               <div className="border-b border-ink/10 pb-3.5">
                 <h3 className="font-display font-bold text-lg sm:text-xl tracking-tight">

@@ -41,9 +41,6 @@ interface AboutSectionProps {
   showReadMoreLink?: boolean;
 }
 
-const labelCls =
-  "font-mono text-[11px] uppercase tracking-[0.2em] text-muted";
-
 export function AboutSection({
   about,
   lanyard,
@@ -54,7 +51,7 @@ export function AboutSection({
   galleryImages,
   doodlesVisible,
   copy,
-  showReadMoreLink = true,
+  showReadMoreLink = false,
 }: AboutSectionProps) {
   void lanyard;
   void lanyardHint;
@@ -64,12 +61,13 @@ export function AboutSection({
 
   const c = copy ?? DEFAULT_SECTION_COPY.about;
   const annotationText = about.annotation || "";
-  const metadataText = about.metadataLabel || "";
+  const metadataText = about.metadataLabel || "PERSONAL IDENTITY";
 
-  const fallbackHandle = ownerName
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "")
-    .slice(0, 16) || "thieyy";
+  const fallbackHandle =
+    ownerName
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(0, 16) || "thieyy";
 
   const discordRoles = [
     ...about.interestsList,
@@ -80,24 +78,24 @@ export function AboutSection({
     .slice(0, 5);
 
   return (
-    <section id="about" className="section-pad overflow-x-clip">
+    <section id="about" className="section-pad overflow-x-clip bg-transparent">
       <div className="page-container">
         <SectionHeader
-          number={c.number}
-          eyebrow={metadataText || undefined}
+          number="01"
+          eyebrow={metadataText}
           title={about.introTitle}
           aside={
             annotationText ? (
-              <span className="font-hand text-lg text-accent">
+              <span className="font-editorial text-xl sm:text-2xl text-accent">
                 {annotationText}
               </span>
             ) : undefined
           }
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 lg:gap-14 items-start">
-          {/* Left sticky column: Authentic Discord Profile Card */}
-          <div className="md:col-span-5 lg:col-span-4 md:sticky md:top-24 lg:top-28 flex flex-col items-center">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 items-start">
+          {/* Left Sticky Column: Live Discord Identity Card */}
+          <div className="md:col-span-5 lg:col-span-4 md:sticky md:top-24 lg:top-28 flex flex-col items-center md:items-start">
             <DiscordProfileCard
               discordUserId={c.discordUserId}
               displayName={ownerName}
@@ -127,89 +125,97 @@ export function AboutSection({
             />
           </div>
 
-          {/* Right column: Biography & Highlights */}
+          {/* Right Column: Swiss Editorial Narrative (Zero generic card clutter) */}
           <ScrollStaggerGroup
             stagger={0.07}
-            className="md:col-span-7 lg:col-span-8 relative z-20 min-w-0"
+            className="md:col-span-7 lg:col-span-8 relative z-20 min-w-0 space-y-10 sm:space-y-12"
           >
+            {/* Oversized Editorial Lead Biography */}
             <ScrollStaggerItem variant="up">
-              <p className="font-display text-xl sm:text-2xl lg:text-3xl leading-snug text-ink max-w-[34ch] sm:max-w-none">
+              <p className="font-display font-medium tracking-[-0.02em] text-xl sm:text-2xl lg:text-[1.95rem] leading-[1.32] text-ink max-w-[36ch]">
                 {about.biography}
               </p>
             </ScrollStaggerItem>
 
-            <div className="mt-8 sm:mt-10 lg:mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <ScrollStaggerItem variant="up" className="min-w-0">
-                <div className="h-full p-6 rounded-[4px] border border-ink/15 bg-paper">
-                  <h3 className={`${labelCls} mb-3`}>{c.philosophyTitle}</h3>
-                  <p className="text-base leading-relaxed text-ink/85 max-w-[60ch]">
+            {/* Hairline-Structured Philosophy & Current Focus */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-10 pt-8 border-t border-ink/12">
+              {about.workingPhilosophy && (
+                <ScrollStaggerItem variant="up" className="min-w-0 space-y-3">
+                  <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+                    <span className="text-accent">01</span>
+                    <span>{c.philosophyTitle}</span>
+                  </div>
+                  <p className="text-sm sm:text-base leading-relaxed text-ink/80">
                     {about.workingPhilosophy}
                   </p>
-                </div>
-              </ScrollStaggerItem>
-              <ScrollStaggerItem variant="up" className="min-w-0">
-                <div className="h-full p-6 rounded-[4px] border border-ink/15 bg-paper">
-                  <h3 className={`${labelCls} mb-3`}>{c.focusTitle}</h3>
-                  <p className="text-base leading-relaxed text-ink/85 max-w-[60ch]">
+                </ScrollStaggerItem>
+              )}
+
+              {about.currentFocus && (
+                <ScrollStaggerItem variant="up" className="min-w-0 space-y-3">
+                  <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+                    <span className="text-accent">02</span>
+                    <span>{c.focusTitle}</span>
+                  </div>
+                  <p className="text-sm sm:text-base leading-relaxed text-ink/80">
                     {about.currentFocus}
                   </p>
-                </div>
-              </ScrollStaggerItem>
+                </ScrollStaggerItem>
+              )}
             </div>
 
+            {/* Interests & Disciplines Typographic Index */}
             {about.interestsList.length > 0 && (
-              <ScrollStaggerItem variant="up" className="pt-6 min-w-0">
-                <h3 className={`${labelCls} mb-3`}>{c.interestsTitle}</h3>
-                <p className="font-display text-lg sm:text-xl leading-relaxed">
+              <ScrollStaggerItem
+                variant="up"
+                className="pt-8 border-t border-ink/12 space-y-4"
+              >
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
+                  {c.interestsTitle}
+                </h3>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
                   {about.interestsList.map((interest, idx) => (
-                    <React.Fragment key={idx}>
+                    <span
+                      key={`${interest}-${idx}`}
+                      className="inline-flex items-baseline gap-2 text-sm sm:text-base text-ink/90"
+                    >
+                      <span className="font-mono text-[10px] text-accent">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
                       <span>{interest}</span>
-                      {idx < about.interestsList.length - 1 && (
-                        <span aria-hidden="true" className="mx-3 text-muted font-normal">
-                          /
-                        </span>
-                      )}
-                    </React.Fragment>
+                    </span>
                   ))}
-                </p>
+                </div>
               </ScrollStaggerItem>
             )}
 
+            {/* Real CMS Statistics (rendered strictly when configured in /studio) */}
             {about.statisticsList.length > 0 && (
-              <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-8">
+              <ScrollStaggerItem
+                variant="up"
+                className="pt-8 border-t border-ink/12 grid grid-cols-2 sm:grid-cols-3 gap-6"
+              >
                 {about.statisticsList.map((stat, idx) => (
-                  <ScrollStaggerItem
-                    key={idx}
-                    variant="up"
-                    className="border-t border-ink/15 pt-3 min-w-0"
-                  >
-                    <div className="font-display text-2xl sm:text-3xl tracking-tight">
+                  <div key={`${stat.label}-${idx}`} className="space-y-1">
+                    <p className="font-display font-bold tracking-[-0.03em] text-3xl sm:text-4xl text-ink tabular-nums">
                       {stat.value}
-                    </div>
-                    <div className={`${labelCls} mt-1`}>{stat.label}</div>
-                    {stat.annotation && (
-                      <div className="text-sm text-muted mt-1">
-                        {stat.annotation}
-                      </div>
-                    )}
-                  </ScrollStaggerItem>
+                    </p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                      {stat.label}
+                    </p>
+                  </div>
                 ))}
-              </div>
+              </ScrollStaggerItem>
             )}
 
             {showReadMoreLink && (
-              <ScrollStaggerItem
-                variant="up"
-                className="mt-12 pt-6 border-t border-ink/15"
-              >
+              <ScrollStaggerItem variant="up">
                 <Link
-                  href="/about"
-                  className="group inline-flex items-center gap-2.5 min-h-[44px] font-display text-base text-ink hover:text-accent transition-colors"
+                  href="/#works"
+                  className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-ink hover:text-accent transition-colors"
                 >
-                  <span className="underline underline-offset-8 decoration-ink/30 group-hover:decoration-accent">
-                    Full story &amp; journey
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <span>Explore Selected Works</span>
+                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </ScrollStaggerItem>
             )}

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Eye } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Eye } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
@@ -72,6 +72,7 @@ export function Footer({
   const sections = [
     { id: "home", label: "Home", href: "/#home" },
     { id: "about", label: "About", href: "/#about" },
+    { id: "skills", label: "Capabilities", href: "/#skills" },
     { id: "works", label: "Works", href: "/#works" },
     ...(hasExperience
       ? [{ id: "experience", label: "Experience", href: "/#experience" }]
@@ -83,11 +84,11 @@ export function Footer({
   ];
 
   return (
-    <footer className="border-t border-ink/15 bg-paper/40 pt-10 pb-28 sm:pt-12 sm:pb-28 lg:py-12">
-      <div className="page-container flex flex-col gap-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          {/* Brand & Owner */}
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <footer className="relative z-10 border-t border-ink/12 bg-canvas pt-14 pb-28 sm:pt-16 sm:pb-28 lg:py-16">
+      <div className="page-container">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pb-12 border-b border-ink/10">
+          {/* Editorial Brand Signoff */}
+          <div className="lg:col-span-5 space-y-3">
             <Link
               href="/#home"
               onClick={(e) => {
@@ -96,20 +97,23 @@ export function Footer({
                   scrollTo("#home");
                 }
               }}
-              className="font-display font-extrabold text-sm tracking-tight"
+              className="inline-block font-display font-bold tracking-[-0.04em] text-2xl sm:text-3xl text-ink hover:text-accent transition-colors"
             >
               {logoText}
             </Link>
-            <span aria-hidden="true" className="text-ink/25">
-              /
-            </span>
-            <span className="font-hand text-lg text-muted">{ownerName}</span>
+            <p className="text-sm text-muted max-w-sm leading-relaxed">
+              Personal digital archive & creative engineering by{" "}
+              <span className="font-editorial text-base text-ink">
+                {ownerName}
+              </span>
+              .
+            </p>
           </div>
 
-          {/* Section Scroll Links */}
+          {/* Swiss Navigation Column */}
           <nav
             aria-label="Footer Navigation"
-            className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted"
+            className="lg:col-span-4 grid grid-cols-2 gap-x-6 gap-y-2.5 self-start"
           >
             {sections.map((s) => (
               <Link
@@ -121,53 +125,56 @@ export function Footer({
                     scrollTo(`#${s.id}`);
                   }
                 }}
-                className="hover:text-ink transition-colors"
+                className="font-mono text-xs uppercase tracking-[0.16em] text-muted hover:text-ink transition-colors py-1"
               >
                 {s.label}
               </Link>
             ))}
           </nav>
 
-          {/* Back to Top */}
-          <button
-            type="button"
-            onClick={() => scrollTo(0)}
-            className="inline-flex items-center gap-1.5 self-start md:self-auto font-mono text-[11px] uppercase tracking-[0.18em] text-muted hover:text-ink transition-colors min-h-[36px]"
-          >
-            <span>{c.backToTopLabel}</span>
-            <ArrowUp className="w-3.5 h-3.5" />
-          </button>
+          {/* Socials + Back to Top */}
+          <div className="lg:col-span-3 flex flex-col justify-between gap-6 lg:items-end">
+            {socialLinks.length > 0 && (
+              <div className="flex flex-wrap lg:justify-end gap-x-4 gap-y-2">
+                {socialLinks.slice(0, 6).map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.14em] text-muted hover:text-accent transition-colors"
+                  >
+                    <span>{social.label}</span>
+                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => scrollTo("#home")}
+              className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[3px] border border-ink/20 bg-paper text-ink hover:border-accent hover:text-accent font-mono text-[11px] uppercase tracking-[0.18em] transition-colors self-start lg:self-end focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span>{c.backToTopLabel || "Back to top"}</span>
+              <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <div className="pt-5 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            {socialLinks.map((s) => (
-              <a
-                key={s.id}
-                href={s.url}
-                target={s.url.startsWith("http") ? "_blank" : undefined}
-                rel={s.url.startsWith("http") ? "noreferrer" : undefined}
-                className="hover:text-ink underline underline-offset-4 decoration-ink/20 hover:decoration-accent transition-colors"
-              >
-                {s.label}
-              </a>
-            ))}
-          </div>
+        {/* Bottom Metadata Row */}
+        <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-[11px] tracking-[0.14em] text-muted">
+          <p>
+            © {year} {ownerName}
+            {c.copyrightNote ? ` · ${c.copyrightNote}` : ""}
+          </p>
 
-          <div className="flex flex-wrap items-center gap-4">
-            {views !== null && (
-              <span
-                title="Total kunjungan website"
-                className="inline-flex items-center gap-1.5 text-muted"
-              >
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{views.toLocaleString("id-ID")} views</span>
-              </span>
-            )}
-            <span>
-              © {year} {ownerName}
+          {views !== null && (
+            <span className="inline-flex items-center gap-2 tabular-nums">
+              <Eye className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+              <span>{views.toLocaleString("en-US")} visits</span>
             </span>
-          </div>
+          )}
         </div>
       </div>
     </footer>

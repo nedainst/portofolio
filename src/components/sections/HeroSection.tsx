@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowDownRight } from "lucide-react";
 import { HalftoneReveal } from "../HalftoneReveal";
 import { type LanyardSettingsConfig } from "../3d/SceneLoader";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
@@ -79,22 +80,17 @@ export function HeroSection({
   const { introRevealed } = useWelcomeIntroState();
   const { theme } = usePortfolioTheme();
 
-  // Clean one-shot entrance on Scroll Down rail (portrait uses HalftoneReveal)
+  // Clean one-shot entrance on editorial HUD elements (portrait stays rock-steady)
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
     if (!gsapEnabled || reducedMotion) {
-      gsap.set(root.querySelectorAll(".hero-reveal"), {
-        y: 0,
-        opacity: 1,
-      });
+      gsap.set(root.querySelectorAll(".hero-reveal"), { y: 0, opacity: 1 });
       return;
     }
 
     if (!introRevealed) {
-      gsap.set(root.querySelectorAll(".hero-reveal"), {
-        opacity: 0,
-      });
+      gsap.set(root.querySelectorAll(".hero-reveal"), { opacity: 0 });
       return;
     }
 
@@ -103,12 +99,13 @@ export function HeroSection({
       if (reveals.length > 0) {
         gsap.fromTo(
           reveals,
-          { y: 12, opacity: 0 },
+          { y: 14, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.65,
-            delay: 0.25,
+            duration: 0.75,
+            stagger: 0.08,
+            delay: 0.2,
             ease: "power3.out",
             overwrite: "auto",
             clearProps: "transform,opacity",
@@ -120,7 +117,7 @@ export function HeroSection({
     return () => ctx.revert();
   }, [gsapEnabled, reducedMotion, introRevealed]);
 
-  // Smooth horizontal drift ONLY on the background hollow outline text (portrait stays 100% rock-steady)
+  // Smooth horizontal drift ONLY on background hollow outline typography (zero jitter on portrait)
   useEffect(() => {
     const root = containerRef.current;
     if (!root || !gsapEnabled || !parallaxEnabled || reducedMotion) return;
@@ -162,26 +159,34 @@ export function HeroSection({
   ).toUpperCase();
 
   const photoScale = Math.max(50, Math.min(220, Number(c.heroPhotoScale) || 100));
-  const photoOffsetY = Math.max(-200, Math.min(200, Number(c.heroPhotoOffsetY) || 0));
+  const photoOffsetY = Math.max(
+    -200,
+    Math.min(200, Number(c.heroPhotoOffsetY) || 0)
+  );
   const textScale = Math.max(50, Math.min(220, Number(c.heroTextScale) || 100));
-  const textOffsetY = Math.max(-200, Math.min(200, Number(c.heroTextOffsetY) || 0));
+  const textOffsetY = Math.max(
+    -200,
+    Math.min(200, Number(c.heroTextOffsetY) || 0)
+  );
+
+  const shortIntro = (hero.description || hero.subheading || "").trim();
 
   return (
     <section
       id="home"
       ref={containerRef}
-      className="relative h-[100dvh] min-h-[580px] max-h-[1120px] pt-16 pb-0 flex flex-col justify-end items-center overflow-hidden"
+      className="relative h-[100dvh] min-h-[600px] max-h-[1120px] pt-16 pb-0 flex flex-col justify-end items-center overflow-hidden"
     >
       {/* Semantic H1 for SEO & accessibility */}
       <h1 className="sr-only">
         {ownerName} - {mainRole}
       </h1>
 
-      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY (Seamless dual-track loop, zero gaps on ultrawide) */}
+      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY */}
       <div
         aria-hidden="true"
         style={{
-          top: `calc(50% + ${textOffsetY}px)`,
+          top: `calc(49% + ${textOffsetY}px)`,
         }}
         className="pointer-events-none select-none absolute inset-x-0 -translate-y-1/2 z-10 overflow-hidden"
       >
@@ -193,7 +198,7 @@ export function HeroSection({
                 className="flex shrink-0 items-center animate-marquee"
                 style={
                   {
-                    "--duration": reducedMotion ? "0s" : "34s",
+                    "--duration": reducedMotion ? "0s" : "36s",
                     "--gap": "0rem",
                   } as React.CSSProperties
                 }
@@ -203,7 +208,7 @@ export function HeroSection({
                     key={i}
                     style={{
                       WebkitTextStroke:
-                        "1.75px color-mix(in srgb, var(--fg-primary) 52%, transparent)",
+                        "1.5px color-mix(in srgb, var(--fg-primary) 46%, transparent)",
                       color: "transparent",
                       fontSize: `calc(clamp(7.5rem, 22vw, 22rem) * ${textScale / 100})`,
                     }}
@@ -218,7 +223,7 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* LAYER 2: LARGE FRAMELESS BOTTOM-ANCHORED CUTOUT PORTRAIT */}
+      {/* LAYER 2: LARGE FRAMELESS BOTTOM-ANCHORED HALFTONE CUTOUT PORTRAIT */}
       <div
         style={{
           transform: `translateY(${photoOffsetY}px) scale(${(photoScale / 100) * 1.25})`,
@@ -243,7 +248,7 @@ export function HeroSection({
               imgClassName="drop-shadow-[0_24px_48px_rgba(0,0,0,0.35)]"
             />
           ) : (
-            <div className="w-72 h-96 mx-auto mb-8 rounded-[10px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
+            <div className="w-72 h-96 mx-auto mb-8 rounded-[4px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
               <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
                 {ac.emptyPortraitLabel}
               </span>
@@ -252,12 +257,41 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* LAYER 3: VERTICAL SCROLL DOWN RAIL (Bottom-Right) */}
+      {/* LAYER 3: RESTRAINED SWISS-EDITORIAL BOTTOM-LEFT SIGNATURE & DIRECT ACTIONS */}
+      <div className="hero-reveal hidden md:block absolute left-6 lg:left-10 bottom-8 lg:bottom-10 z-30 max-w-xs">
+        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-accent">
+          {mainRole}
+        </p>
+        {shortIntro && (
+          <p className="mt-2 text-xs text-muted leading-relaxed line-clamp-2">
+            {shortIntro}
+          </p>
+        )}
+        <div className="mt-4 flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => scrollTo("#works")}
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>Works</span>
+            <ArrowDownRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollTo("#archive")}
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-muted hover:text-ink transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>Memory Archive</span>
+          </button>
+        </div>
+      </div>
+
+      {/* LAYER 4: VERTICAL SCROLL DOWN RAIL (Bottom-Right) */}
       <button
         type="button"
         onClick={() => scrollTo("#about")}
         aria-label="Scroll down to About Me"
-        className="hero-reveal hidden sm:flex flex-col items-center gap-3 text-muted hover:text-ink transition-colors group absolute right-6 lg:right-10 bottom-8 lg:bottom-10 z-30"
+        className="hero-reveal hidden sm:flex flex-col items-center gap-3 text-muted hover:text-ink transition-colors group absolute right-6 lg:right-10 bottom-8 lg:bottom-10 z-30 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="w-px h-14 bg-ink/25 group-hover:bg-accent transition-colors" />
         <span

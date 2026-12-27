@@ -17,7 +17,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       onThemeChange={setTheme}
       aria-label="Toggle light and dark theme"
       className={cn(
-        "w-11 h-11 rounded-full border border-ink/20 bg-paper text-ink flex items-center justify-center hover:border-ink hover:bg-lavender/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&_svg]:w-4 [&_svg]:h-4",
+        "w-10 h-10 rounded-[3px] border border-ink/15 bg-paper text-ink flex items-center justify-center hover:border-accent hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&_svg]:w-4 [&_svg]:h-4",
         className
       )}
     />

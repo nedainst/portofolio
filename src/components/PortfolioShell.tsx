@@ -10,16 +10,16 @@ import { useWelcomeIntroState } from "./layout/WelcomeIntro";
 import { usePageTransition } from "./layout/PageTransition";
 import { HeroSection } from "./sections/HeroSection";
 import { ScrollVelocity } from "./ScrollVelocity";
-import { SectionBridge } from "./ui/SectionBridge";
 import { AboutSection } from "./sections/AboutSection";
+import { LanguagesSection } from "./sections/LanguagesSection";
 import { ProjectsSection } from "./sections/ProjectsSection";
+import { ExperienceSection } from "./sections/ExperienceSection";
+import { PhotoCarouselSection } from "./sections/PhotoCarouselSection";
 import { GithubSection } from "./sections/GithubSection";
 import { SteamSection } from "./sections/SteamSection";
-import { ExperienceSection } from "./sections/ExperienceSection";
 import { MusicSection } from "./sections/MusicSection";
 import { LandscapeParallaxSection } from "./parallax/LandscapeParallaxSection";
 import { WaifuParallaxSection } from "./parallax/WaifuParallaxSection";
-import { PhotoCarouselSection } from "./sections/PhotoCarouselSection";
 import { ContactSection } from "./sections/ContactSection";
 import { Footer } from "./layout/Footer";
 import { MobileExperienceEnhancer } from "./layout/MobileExperienceEnhancer";
@@ -31,10 +31,9 @@ import {
 } from "@/lib/works";
 
 /**
- * Homepage Editorial Journey (Sections 01–09):
- * 01 Welcome Intro (WelcomeHomeGate) -> 02 Navigation -> 03 Hero (React Bits Lanyard)
- * -> 04 About Me -> 05 Programming Languages -> 06 Selected Works
- * -> 07 Visual Archive -> 08 Contact -> 09 Footer.
+ * ThieyyProject Editorial Journey:
+ * Opening Intro -> Hero -> About -> What I Can Do -> Selected Works -> Experience
+ * -> Cinematic Memory Archive -> Personal (GitHub, Steam, Music, Showcase) -> Contact -> Footer
  */
 export function PortfolioShell({
   data,
@@ -67,6 +66,7 @@ export function PortfolioShell({
   useEffect(() => {
     signalPageReady();
   }, [signalPageReady]);
+
   const landscapeImages = galleryImages.filter((img) =>
     isLandscapeGalleryImage(img)
   );
@@ -126,11 +126,18 @@ export function PortfolioShell({
           showGithub={sectionCopy.github.enabled}
           showSteam={sectionCopy.steam.enabled}
           showMusic={sectionCopy.music.enabled}
-          showArchive={siteSettings.showPlayground && sectionCopy.archive.enabled !== false}
+          showArchive={
+            siteSettings.showPlayground && sectionCopy.archive.enabled !== false
+          }
           doodlesVisible={doodlesVisible}
           copy={sectionCopy.nav}
         />
-        <main id="main-content" tabIndex={-1} className="relative z-10 flex-1 outline-none">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-10 flex-1 outline-none"
+        >
+          {/* 01. HOME / HERO */}
           <HeroSection
             hero={heroContent}
             lanyard={lanyardSettings}
@@ -152,8 +159,10 @@ export function PortfolioShell({
               sectionCopy.hero.scrollVelocityRow2?.trim() ||
                 "WEB EXPERIENCES · VISUAL STORYTELLING · CREATIVE CODE",
             ]}
-            velocity={68}
+            velocity={64}
           />
+
+          {/* 02. ABOUT */}
           <AboutSection
             about={aboutContent}
             lanyard={lanyardSettings}
@@ -166,10 +175,15 @@ export function PortfolioShell({
             copy={sectionCopy.about}
             showReadMoreLink={false}
           />
-          <SectionBridge
-            variant="stack-ribbon"
-            items={programmingLanguages.map((l) => l.name)}
+
+          {/* 03. WHAT I CAN DO */}
+          <LanguagesSection
+            content={languagesContent}
+            languages={programmingLanguages}
+            doodlesVisible={doodlesVisible}
           />
+
+          {/* 04. SELECTED WORKS & VISUAL COLLECTIONS */}
           <ProjectsSection
             projects={projects}
             languages={programmingLanguages}
@@ -180,13 +194,28 @@ export function PortfolioShell({
             photographyCopy={sectionCopy.photography}
             filmsCopy={sectionCopy.films}
           />
-          {sectionCopy.github.enabled && (
-            <SectionBridge
-              variant="telemetry"
-              metaLeft="SELECTED WORKS -> OPEN SOURCE"
-              metaRight={`${projects.length} WORKS · ${photographyImages.length} PHOTOS`}
-            />
-          )}
+
+          {/* 05. EXPERIENCE & EDUCATION CHRONOLOGY */}
+          <ExperienceSection
+            experiences={experiences}
+            education={education}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.experience}
+          />
+
+          {/* 06. SIGNATURE CINEMATIC MEMORY ARCHIVE */}
+          <PhotoCarouselSection
+            enabled={
+              siteSettings.showPlayground &&
+              sectionCopy.archive.enabled !== false
+            }
+            images={archiveImages}
+            doodlesVisible={doodlesVisible}
+            copy={sectionCopy.archive}
+            showArchiveLink={false}
+          />
+
+          {/* 07. PERSONAL: GITHUB, STEAM, MUSIC & SHOWCASE */}
           <GithubSection
             enabled={sectionCopy.github.enabled}
             doodlesVisible={doodlesVisible}
@@ -196,20 +225,6 @@ export function PortfolioShell({
             enabled={sectionCopy.steam.enabled}
             copy={sectionCopy.steam}
           />
-          {hasExperience && (
-            <SectionBridge
-              variant="kinetic-split"
-              metaLeft="GAMING & AFTER HOURS"
-              metaRight="BACKGROUND & JOURNEY"
-            />
-          )}
-          <ExperienceSection
-            experiences={experiences}
-            education={education}
-            doodlesVisible={doodlesVisible}
-            copy={sectionCopy.experience}
-          />
-          {sectionCopy.music.enabled && <SectionBridge variant="waveform" />}
           <MusicSection
             enabled={sectionCopy.music.enabled}
             doodlesVisible={doodlesVisible}
@@ -233,14 +248,8 @@ export function PortfolioShell({
               />
             }
           />
-          <PhotoCarouselSection
-            enabled={siteSettings.showPlayground && sectionCopy.archive.enabled !== false}
-            images={archiveImages}
-            doodlesVisible={doodlesVisible}
-            copy={sectionCopy.archive}
-            showArchiveLink={false}
-          />
-          <SectionBridge variant="feedback-cue" />
+
+          {/* 08. CONTACT & FEEDBACK */}
           <ContactSection
             email={siteSettings.email}
             socialLinks={socialLinks}
