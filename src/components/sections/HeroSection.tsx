@@ -77,39 +77,38 @@ export function HeroSection({
   } = useAnimationConfig();
   const { introRevealed } = useWelcomeIntroState();
 
-  // Entrance choreography
+  // Clean one-shot entrance on inner elements only (never competes with ScrollTrigger)
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
-    if (!gsapEnabled) {
-      gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-wrap"), {
+    if (!gsapEnabled || reducedMotion) {
+      gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-inner"), {
         y: 0,
         opacity: 1,
-        scale: 1,
       });
       return;
     }
 
     if (!introRevealed) {
-      gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-wrap"), {
-        y: 28,
+      gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-inner"), {
         opacity: 0,
       });
       return;
     }
 
     const ctx = gsap.context(() => {
-      const portrait = root.querySelector(".hero-portrait-wrap");
-      if (portrait) {
+      const portraitInner = root.querySelector(".hero-portrait-inner");
+      if (portraitInner) {
         gsap.fromTo(
-          portrait,
-          { y: 36, opacity: 0 },
+          portraitInner,
+          { y: 24, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.9,
-            delay: 0.08,
+            duration: 0.8,
+            delay: 0.05,
             ease: "power3.out",
+            overwrite: "auto",
             clearProps: "transform,opacity",
           }
         );
@@ -119,13 +118,14 @@ export function HeroSection({
       if (reveals.length > 0) {
         gsap.fromTo(
           reveals,
-          { y: 14, opacity: 0 },
+          { y: 12, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.7,
-            delay: 0.22,
+            duration: 0.65,
+            delay: 0.18,
             ease: "power3.out",
+            overwrite: "auto",
             clearProps: "transform,opacity",
           }
         );
@@ -133,9 +133,9 @@ export function HeroSection({
     }, root);
 
     return () => ctx.revert();
-  }, [gsapEnabled, introRevealed]);
+  }, [gsapEnabled, reducedMotion, introRevealed]);
 
-  // Layered scroll parallax: outline text drifts horizontally, portrait anchors cleanly
+  // Smooth horizontal drift ONLY on the background hollow outline text (portrait stays 100% rock-steady)
   useEffect(() => {
     const root = containerRef.current;
     if (!root || !gsapEnabled || !parallaxEnabled || reducedMotion) return;
@@ -162,23 +162,6 @@ export function HeroSection({
             },
           }
         );
-      }
-
-      const portraitLayer = root.querySelector<HTMLElement>(
-        "[data-hero-portrait]"
-      );
-      if (portraitLayer) {
-        gsap.to(portraitLayer, {
-          y: 28 * mult,
-          ease: "none",
-          scrollTrigger: {
-            trigger: root,
-            start: "top top",
-            end: "bottom top",
-            scrub: 0.75,
-            invalidateOnRefresh: true,
-          },
-        });
       }
     }, root);
 
@@ -231,28 +214,27 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* LAYER 2: FRAMELESS BOTTOM-ANCHORED PORTRAIT (No box, no border, flush to bottom edge) */}
-      <div
-        data-hero-portrait
-        className="hero-portrait-wrap relative z-20 w-[92vw] max-w-[460px] sm:max-w-[540px] lg:max-w-[620px] h-[78vh] sm:h-[82vh] lg:h-[85vh] flex items-end justify-center pointer-events-none will-change-transform"
-      >
-        {portraitSrc ? (
-          <Image
-            src={portraitSrc}
-            alt={ownerName}
-            fill
-            priority
-            fetchPriority="high"
-            sizes="(max-width: 640px) 92vw, (max-width: 1024px) 540px, 620px"
-            className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
-          />
-        ) : (
-          <div className="w-72 h-96 mb-8 rounded-[10px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-              {ac.emptyPortraitLabel}
-            </span>
-          </div>
-        )}
+      {/* LAYER 2: ROCK-STEADY FRAMELESS BOTTOM-ANCHORED PORTRAIT */}
+      <div className="relative z-20 w-[92vw] max-w-[460px] sm:max-w-[540px] lg:max-w-[620px] h-[78vh] sm:h-[82vh] lg:h-[85vh] flex items-end justify-center pointer-events-none">
+        <div className="hero-portrait-inner relative w-full h-full">
+          {portraitSrc ? (
+            <Image
+              src={portraitSrc}
+              alt={ownerName}
+              fill
+              priority
+              fetchPriority="high"
+              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 540px, 620px"
+              className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
+            />
+          ) : (
+            <div className="w-72 h-96 mx-auto mb-8 rounded-[10px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
+              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                {ac.emptyPortraitLabel}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* LAYER 3: VERTICAL SCROLL DOWN RAIL (Bottom-Right) */}
