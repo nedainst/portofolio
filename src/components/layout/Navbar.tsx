@@ -104,7 +104,6 @@ export function Navbar({
   void hasExperience;
   void showGithub;
   void showSteam;
-  void showMusic;
   void showArchive;
   void doodlesVisible;
 
@@ -118,8 +117,8 @@ export function Navbar({
   const secretClicks = useRef(0);
   const secretTimer = useRef<number | null>(null);
 
-  const navItems = useMemo(
-    () => [
+  const navItems = useMemo(() => {
+    const base = [
       { id: "home", label: c.home || "Home", href: "#home" },
       { id: "about", label: c.about || "About", href: "#about" },
       {
@@ -127,10 +126,24 @@ export function Navbar({
         label: "Portfolio",
         href: "#portfolio-content",
       },
-      { id: "contact", label: c.contact || "Contact", href: "#contact" },
-    ],
-    [c.home, c.about, c.contact]
-  );
+    ];
+
+    if (showMusic) {
+      base.push({
+        id: "personal",
+        label: "Personal",
+        href: "#personal-zone",
+      });
+    }
+
+    base.push({
+      id: "contact",
+      label: c.contact || "Contact",
+      href: "#contact",
+    });
+
+    return base;
+  }, [c.home, c.about, c.contact, showMusic]);
 
   // Scroll-spy + automatic Dark Zone <-> Light Zone surface adaptation
   useEffect(() => {
@@ -138,13 +151,20 @@ export function Navbar({
 
     const measure = () => {
       rafId = 0;
+      const navY = 64;
       const lightZoneEl = document.getElementById("light-zone-start");
-      if (lightZoneEl) {
-        const rect = lightZoneEl.getBoundingClientRect();
-        setInLightZone(rect.top <= 68);
-      } else {
-        setInLightZone(false);
-      }
+      const personalZoneEl = document.getElementById("personal-zone");
+      const contactLightEl = document.getElementById("contact-light-zone");
+
+      const insideElement = (el: HTMLElement | null) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.top <= navY && r.bottom > navY;
+      };
+
+      const isLight =
+        insideElement(lightZoneEl) || insideElement(contactLightEl);
+      setInLightZone(isLight);
 
       const probe = 150;
       const contactEl = document.getElementById("contact");
@@ -155,6 +175,11 @@ export function Navbar({
 
       if (contactEl && contactEl.getBoundingClientRect().top <= probe + 60) {
         setActiveId("contact");
+      } else if (
+        personalZoneEl &&
+        personalZoneEl.getBoundingClientRect().top <= probe
+      ) {
+        setActiveId("personal");
       } else if (
         portfolioStartEl &&
         portfolioStartEl.getBoundingClientRect().top <= probe
@@ -229,7 +254,7 @@ export function Navbar({
               aria-current={isActive ? "page" : undefined}
               onClick={(e) => handleNavClick(e, item)}
               className={cn(
-                "relative inline-flex items-center justify-center rounded-full px-3.5 py-2 sm:px-6 sm:py-2.5 text-xs sm:text-sm font-semibold tracking-[-0.01em] transition-colors duration-200 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
+                "relative inline-flex items-center justify-center rounded-full px-2.5 py-1.5 sm:px-5 sm:py-2.5 text-[11px] sm:text-sm font-semibold tracking-[-0.01em] transition-colors duration-200 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
                 isActive
                   ? "text-white"
                   : inLightZone

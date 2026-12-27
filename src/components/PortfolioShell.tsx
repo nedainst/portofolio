@@ -199,7 +199,11 @@ export function PortfolioShell({
           hasExperience={hasExperience}
           showGithub={sectionCopy.github.enabled}
           showSteam={sectionCopy.steam.enabled}
-          showMusic={sectionCopy.music.enabled}
+          showMusic={
+            sectionCopy.music.enabled ||
+            sectionCopy.landscape.enabled ||
+            sectionCopy.waifu.enabled
+          }
           showArchive={
             siteSettings.showPlayground && sectionCopy.archive.enabled !== false
           }
@@ -255,7 +259,8 @@ export function PortfolioShell({
           </div>
 
           {/* =================================================================
-              LIGHT ZONE (#fafafa + Light Topographic Contour Lines)
+              LIGHT ZONE (#fafafa + Light Topographic Contour Lines):
+              PORTOFOLIO, MEMORY ARCHIVE, TECH STACK, GITHUB & STEAM
              ================================================================= */}
           <div id="light-zone-start" className="zone-light zone-light-topo">
             {/* 05. PORTFOLIO SEGMENTED CAROUSEL SHOWCASE */}
@@ -290,7 +295,7 @@ export function PortfolioShell({
               doodlesVisible={doodlesVisible}
             />
 
-            {/* 08. PERSONAL INTEGRATIONS (GitHub, Steam, Music, Showcase) */}
+            {/* 08. DEVELOPER & GAMING PROFILES (GitHub & Steam) */}
             <GithubSection
               enabled={sectionCopy.github.enabled}
               doodlesVisible={doodlesVisible}
@@ -300,31 +305,61 @@ export function PortfolioShell({
               enabled={sectionCopy.steam.enabled}
               copy={sectionCopy.steam}
             />
-            <MusicSection
-              enabled={sectionCopy.music.enabled}
-              doodlesVisible={doodlesVisible}
-              copy={sectionCopy.music}
-            />
-            <LandscapeParallaxSection
-              enabled={sectionCopy.landscape.enabled}
-              images={landscapeImages}
-              ownerName={siteSettings.ownerName}
-              doodlesVisible={doodlesVisible}
-              copy={sectionCopy.landscape}
-              belowContent={
-                <WaifuParallaxSection
-                  enabled={sectionCopy.waifu.enabled}
-                  images={waifuImages}
-                  doodlesVisible={doodlesVisible}
-                  copy={sectionCopy.waifu}
-                  hasLandscapeBackdrop={
-                    sectionCopy.landscape.enabled &&
-                    landscapeImages.length === 1
-                  }
-                />
-              }
-            />
+          </div>
 
+          {/* =================================================================
+              SEPARATE PERSONAL LOUNGE ZONE (#030712 Dark Canvas):
+              FAVORITE SONGS + LANDSCAPE & WAIFU SHOWCASE (Not inside Portofolio)
+             ================================================================= */}
+          {(sectionCopy.music.enabled ||
+            sectionCopy.landscape.enabled ||
+            sectionCopy.waifu.enabled) && (
+            <div
+              id="personal-zone"
+              className="zone-dark zone-dark-topo relative"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none h-20 w-full bg-gradient-to-b from-[#fafafa] to-[#030712]"
+              />
+
+              <MusicSection
+                enabled={sectionCopy.music.enabled}
+                doodlesVisible={doodlesVisible}
+                copy={sectionCopy.music}
+              />
+
+              <LandscapeParallaxSection
+                enabled={sectionCopy.landscape.enabled}
+                images={landscapeImages}
+                ownerName={siteSettings.ownerName}
+                doodlesVisible={doodlesVisible}
+                copy={sectionCopy.landscape}
+                belowContent={
+                  <WaifuParallaxSection
+                    enabled={sectionCopy.waifu.enabled}
+                    images={waifuImages}
+                    doodlesVisible={doodlesVisible}
+                    copy={sectionCopy.waifu}
+                    hasLandscapeBackdrop={
+                      sectionCopy.landscape.enabled &&
+                      landscapeImages.length === 1
+                    }
+                  />
+                }
+              />
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none h-20 w-full bg-gradient-to-t from-[#fafafa] to-[#030712]"
+              />
+            </div>
+          )}
+
+          {/* =================================================================
+              CLOSING LIGHT ZONE (#fafafa): CONTACT BENTO & FOOTER
+             ================================================================= */}
+          <div id="contact-light-zone" className="zone-light zone-light-topo">
             {/* 09. CONTACT & FEEDBACK BENTO (Hubungi Saya) */}
             <ContactSection
               email={siteSettings.email}
