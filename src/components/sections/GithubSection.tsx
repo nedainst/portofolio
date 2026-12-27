@@ -1,22 +1,21 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowUpRight,
   BookMarked,
+  BookOpen,
+  Building2,
   Calendar,
   Flame,
   GitCommitHorizontal,
   GitFork,
-  Globe,
+  Link2,
   MapPin,
+  Search,
   Star,
   Users,
 } from "lucide-react";
-import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { SocialPlatformIcon } from "../ui/SocialBrandBadge";
 import {
   DEFAULT_SECTION_COPY,
@@ -110,9 +109,9 @@ function formatRelativeTime(iso: string): string {
 
 function formatShortDate(isoDate: string): string {
   try {
-    return new Date(isoDate).toLocaleDateString("id-ID", {
-      day: "numeric",
+    return new Date(isoDate).toLocaleDateString("en-US", {
       month: "short",
+      day: "numeric",
       year: "numeric",
     });
   } catch {
@@ -120,6 +119,31 @@ function formatShortDate(isoDate: string): string {
   }
 }
 
+/** Authentic GitHub Dark Contribution Graph Green Palette */
+function getGithubGreenCell(level: 0 | 1 | 2 | 3 | 4): string {
+  switch (level) {
+    case 1:
+      return "bg-[#0e4429] border border-white/[0.04]";
+    case 2:
+      return "bg-[#006d32] border border-white/[0.04]";
+    case 3:
+      return "bg-[#26a641] border border-white/[0.05]";
+    case 4:
+      return "bg-[#39d353] border border-white/[0.08]";
+    default:
+      return "bg-[#161b22] border border-white/[0.04]";
+  }
+}
+
+/**
+ * Authentic GitHub Primer Dark Profile UI (#github):
+ * - Top GitHub Global Header (#010409) with Octocat, @username, Overview / Repositories tabs
+ * - Coral-orange (#f78166) active underline tab indicator
+ * - Authentic 2-column GitHub layout (#0d1117):
+ *   Left (4 cols): Large circular avatar, full name, @login, Follow button, bio, followers/following, metadata, Top Languages
+ *   Right (8 cols): Interactive Overview (Popular Repositories + Green 52-week Contribution Graph + Contribution Activity Timeline)
+ *                   AND Repositories tab (searchable/filterable GitHub repo list)
+ */
 export function GithubSection({
   enabled = true,
   doodlesVisible,
@@ -132,16 +156,20 @@ export function GithubSection({
   inHorizontalTrack?: boolean;
 }) {
   void doodlesVisible;
+  void inHorizontalTrack;
+
   const c = copy ?? DEFAULT_SECTION_COPY.github;
   const username = (c.username || "nedainst").trim();
   const maxRepos = Math.max(1, Math.min(9, Number(c.maxRepos) || 6));
-  const { reducedMotion, gsapEnabled, parallaxEnabled, intensity } =
-    useAnimationConfig();
   const sectionRef = useRef<HTMLElement>(null);
 
   const [data, setData] = useState<GithubPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(username));
   const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState<"overview" | "repositories">(
+    "overview"
+  );
+  const [repoQuery, setRepoQuery] = useState("");
   const [hoveredDay, setHoveredDay] = useState<{
     date: string;
     count: number;
@@ -149,38 +177,41 @@ export function GithubSection({
 
   useEffect(() => {
     if (!enabled || !c.enabled || !username) return;
-    let active = true;
-    setLoading(true);
-    setError("");
+    const controller = new AbortController();
 
-    fetch(`/api/github?username=${encodeURIComponent(username)}`)
+    fetch(`/api/github?username=${encodeURIComponent(username)}`, {
+      signal: controller.signal,
+    })
       .then(async (res) => {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to fetch GitHub");
         return json as GithubPayload;
       })
       .then((payload) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setData(payload);
+        setError("");
+        setLoading(false);
       })
       .catch((err) => {
-        if (!active) return;
+        if (controller.signal.aborted || err?.name === "AbortError") return;
         setError(
           err instanceof Error ? err.message : "Gagal memuat profil GitHub."
         );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        setLoading(false);
       });
 
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [enabled, c.enabled, username]);
+
+  const contributions = useMemo(
+    () => data?.contributions ?? [],
+    [data?.contributions]
+  );
 
   // Group 364 days into 52 columns of 7 days + extract month labels
   const { heatmapWeeks, monthMarkers } = useMemo(() => {
-    if (!data?.contributions?.length) {
+    if (!contributions.length) {
       return {
         heatmapWeeks: [] as Array<GithubPayload["contributions"]>,
         monthMarkers: [] as Array<{ weekIdx: number; label: string }>,
@@ -190,8 +221,8 @@ export function GithubSection({
     const markers: Array<{ weekIdx: number; label: string }> = [];
     let lastMonth = -1;
 
-    for (let i = 0; i < data.contributions.length; i += 7) {
-      const slice = data.contributions.slice(i, i + 7);
+    for (let i = 0; i < contributions.length; i += 7) {
+      const slice = contributions.slice(i, i + 7);
       const weekIdx = weeks.length;
       weeks.push(slice);
 
@@ -200,7 +231,8 @@ export function GithubSection({
         const month = new Date(firstDate).getUTCMonth();
         if (
           month !== lastMonth &&
-          (markers.length === 0 || weekIdx - markers[markers.length - 1].weekIdx >= 3)
+          (markers.length === 0 ||
+            weekIdx - markers[markers.length - 1].weekIdx >= 3)
         ) {
           markers.push({ weekIdx, label: MONTH_SHORT[month] });
           lastMonth = month;
@@ -208,480 +240,301 @@ export function GithubSection({
       }
     }
     return { heatmapWeeks: weeks, monthMarkers: markers };
-  }, [data?.contributions]);
+  }, [contributions]);
 
-  // Fluid GSAP ScrollTrigger choreography once GitHub data mounts
-  useEffect(() => {
-    const root = sectionRef.current;
-    if (!root || !data || reducedMotion || !gsapEnabled) return;
+  const allRepos = useMemo(() => data?.repos ?? [], [data?.repos]);
 
-    // Inside HorizontalShowcaseTrack on desktop, skip vertical ScrollTrigger traps so panels are never stuck invisible
-    if (
-      inHorizontalTrack &&
-      typeof window !== "undefined" &&
-      window.innerWidth >= 1024
-    ) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-    const mult =
-      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.2 : 1;
-
-    const ctx = gsap.context(() => {
-      // 1. Profile Sidebar smooth glide
-      const profileEl = root.querySelector<HTMLElement>("[data-gh-profile]");
-      if (profileEl) {
-        gsap.fromTo(
-          profileEl,
-          { y: 36 * mult, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.9,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: profileEl,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 2. Smooth numeric roll-up counters
-      const counterEls = root.querySelectorAll<HTMLElement>("[data-gh-counter]");
-      counterEls.forEach((el) => {
-        const target = Number(el.dataset.target || "0");
-        const useLocale = el.dataset.locale === "1";
-        if (!Number.isFinite(target) || target <= 0) return;
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: target,
-          duration: 1.25,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 90%",
-            once: true,
-          },
-          onUpdate: () => {
-            const rounded = Math.round(obj.val);
-            el.textContent = useLocale
-              ? rounded.toLocaleString("id-ID")
-              : String(rounded);
-          },
-        });
-      });
-
-      // 3. Language DNA bar wipe
-      const langBar = root.querySelector<HTMLElement>("[data-gh-lang-bar]");
-      if (langBar) {
-        gsap.fromTo(
-          langBar,
-          { scaleX: 0 },
-          {
-            scaleX: 1,
-            duration: 0.95,
-            ease: "expo.out",
-            transformOrigin: "left center",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: langBar,
-              start: "top 90%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 4. Heatmap container + 52-week left-to-right wave ripple
-      const heatmapEl = root.querySelector<HTMLElement>("[data-gh-heatmap]");
-      if (heatmapEl) {
-        gsap.fromTo(
-          heatmapEl,
-          { y: 30 * mult, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.85,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: heatmapEl,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-
-        const weekCols = heatmapEl.querySelectorAll<HTMLElement>("[data-gh-week]");
-        if (weekCols.length > 0) {
-          gsap.fromTo(
-            weekCols,
-            { opacity: 0, scaleY: 0.55 },
-            {
-              opacity: 1,
-              scaleY: 1,
-              duration: 0.45,
-              stagger: 0.011,
-              ease: "power2.out",
-              transformOrigin: "bottom center",
-              clearProps: "transform,opacity",
-              scrollTrigger: {
-                trigger: heatmapEl,
-                start: "top 86%",
-                once: true,
-              },
-            }
-          );
-        }
-      }
-
-      // 5. Repository cards staggered glide
-      const repoGrid = root.querySelector<HTMLElement>("[data-gh-repo-grid]");
-      const repoCards = root.querySelectorAll<HTMLElement>("[data-gh-repo]");
-      if (repoGrid && repoCards.length > 0) {
-        gsap.fromTo(
-          repoCards,
-          { y: 28 * mult, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.72,
-            stagger: 0.075,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: repoGrid,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 6. Recent activity rows smooth horizontal cascade
-      const activityBox = root.querySelector<HTMLElement>("[data-gh-activity-box]");
-      const activityRows = root.querySelectorAll<HTMLElement>("[data-gh-activity]");
-      if (activityBox && activityRows.length > 0) {
-        gsap.fromTo(
-          activityRows,
-          { x: -16 * mult, opacity: 0 },
-          {
-            x: 0,
-            opacity: 1,
-            duration: 0.55,
-            stagger: 0.06,
-            ease: "power2.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: activityBox,
-              start: "top 90%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 7. Subtle fluid scroll-linked depth drift on desktop
-      if (parallaxEnabled) {
-        const mm = gsap.matchMedia();
-        mm.add("(min-width: 1024px)", () => {
-          const stage = root.querySelector<HTMLElement>("[data-gh-stage]");
-          if (stage) {
-            gsap.fromTo(
-              stage,
-              { y: 18 * mult },
-              {
-                y: -14 * mult,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: root,
-                  start: "top bottom",
-                  end: "bottom top",
-                  scrub: 0.9,
-                  invalidateOnRefresh: true,
-                },
-              }
-            );
-          }
-        });
-      }
-    }, root);
-
-    const raf = window.requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => {
-      window.cancelAnimationFrame(raf);
-      ctx.revert();
-    };
-  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity, inHorizontalTrack]);
+  const filteredRepos = useMemo(() => {
+    const q = repoQuery.trim().toLowerCase();
+    if (!q) return allRepos;
+    return allRepos.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.description || "").toLowerCase().includes(q) ||
+        (r.language || "").toLowerCase().includes(q)
+    );
+  }, [allRepos, repoQuery]);
 
   if (!enabled || !c.enabled) return null;
 
-  const visibleRepos = data?.repos?.slice(0, maxRepos) ?? [];
+  const pinnedRepos = allRepos.slice(0, maxRepos);
   const joinedYear = data?.profile?.createdAt
     ? new Date(data.profile.createdAt).getFullYear()
     : null;
-
-  const levelCellClass = (level: 0 | 1 | 2 | 3 | 4) => {
-    switch (level) {
-      case 1:
-        return "bg-accent/25";
-      case 2:
-        return "bg-accent/50";
-      case 3:
-        return "bg-accent/75";
-      case 4:
-        return "bg-accent";
-      default:
-        return "bg-ink/[0.08] dark:bg-white/[0.07]";
-    }
-  };
 
   return (
     <section
       id="github"
       ref={sectionRef}
-      aria-label="GitHub Profile Showcase"
-      className={cn(
-        "bg-transparent overflow-x-clip w-full",
-        inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
-      )}
+      aria-label="GitHub Profile"
+      className="relative z-10 py-14 sm:py-20"
     >
       <div className="page-container">
-        {/* Section Header */}
-        <div
-          className={cn(
-            inHorizontalTrack ? "mb-5 lg:mb-6" : "mb-10 sm:mb-12"
+        {/* Clean Light-Zone Section Header */}
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+          <h2 className="font-display font-black tracking-[-0.03em] text-3xl sm:text-4xl text-zinc-950">
+            {c.title || "GitHub Profile"}
+          </h2>
+          {c.subtitle && (
+            <p className="mt-2.5 text-sm sm:text-base text-zinc-500 leading-relaxed">
+              {c.subtitle}
+            </p>
           )}
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                className={cn(
-                  "font-display tracking-[-0.02em] leading-[0.95] text-balance break-words",
-                  inHorizontalTrack
-                    ? "text-[clamp(1.85rem,3.4vw,2.85rem)]"
-                    : "text-[clamp(2.1rem,5.5vw,4.5rem)]"
-                )}
-              >
-                <MaskedTextReveal text={c.title} trigger="scroll" />
-              </h2>
-            </div>
-
-            {(c.annotation || c.subtitle) && (
-              <div className="md:text-right max-w-sm space-y-1">
-                {c.annotation && (
-                  <p className="font-editorial text-lg sm:text-xl text-accent leading-snug">
-                    {c.annotation}
-                  </p>
-                )}
-                {c.subtitle && !inHorizontalTrack && (
-                  <p className="text-sm text-muted leading-relaxed">
-                    {c.subtitle}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Loading State */}
-        {loading ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-pulse">
-            <div className="lg:col-span-4 h-96 rounded-[4px] border border-ink/10 bg-paper/50" />
-            <div className="lg:col-span-8 space-y-6">
-              <div className="h-44 rounded-[4px] border border-ink/10 bg-paper/50" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="h-36 rounded-[4px] border border-ink/10 bg-paper/50" />
-                <div className="h-36 rounded-[4px] border border-ink/10 bg-paper/50" />
+        {/* Loading Skeleton in Authentic GitHub Dark */}
+        {loading && username ? (
+          <div className="rounded-2xl overflow-hidden bg-[#0d1117] border border-[#30363d] shadow-[0_28px_70px_-24px_rgba(9,9,11,0.45)] animate-pulse">
+            <div className="h-14 bg-[#010409] border-b border-[#30363d]" />
+            <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-4 space-y-4">
+                <div className="w-44 h-44 rounded-full bg-[#161b22] mx-auto lg:mx-0" />
+                <div className="h-6 w-40 bg-[#161b22] rounded" />
+                <div className="h-9 w-full bg-[#21262d] rounded-md" />
+              </div>
+              <div className="lg:col-span-8 space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="h-28 bg-[#161b22] rounded-md" />
+                  <div className="h-28 bg-[#161b22] rounded-md" />
+                </div>
+                <div className="h-40 bg-[#161b22] rounded-md" />
               </div>
             </div>
           </div>
         ) : error || !data ? (
-          <div className="rounded-[4px] border border-dashed border-ink/25 bg-paper/50 p-8 sm:p-12 text-center space-y-3">
+          <div className="rounded-2xl bg-[#0d1117] border border-[#30363d] text-[#e6edf3] p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4 shadow-2xl">
             <SocialPlatformIcon
               presetKey="github"
-              className="w-7 h-7 mx-auto text-muted"
+              className="w-8 h-8 mx-auto text-[#8b949e]"
             />
-            <p className="font-display text-2xl text-ink">
+            <p className="font-display font-bold text-xl text-white">
               {error || "Profil GitHub belum dapat dimuat"}
             </p>
             <a
               href={`https://github.com/${username}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-[4px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:opacity-80 transition-opacity"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#238636] hover:bg-[#2ea043] text-white text-xs font-semibold transition-colors"
             >
-              <span>Buka github.com/{username}</span>
-              <ArrowUpRight className="w-4 h-4" />
+              <span>Open github.com/{username}</span>
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
         ) : (
-          <div
-            className={cn(
-              "grid grid-cols-1 lg:grid-cols-12 items-start",
-              inHorizontalTrack ? "gap-5 lg:gap-6" : "gap-8 lg:gap-10"
-            )}
-          >
-            {/* LEFT SIDEBAR (4 cols): Authentic GitHub Profile Rail */}
-            <aside data-gh-profile className="lg:col-span-4 space-y-5 will-change-transform">
-              <div
-                className={cn(
-                  "rounded-[6px] border border-ink/15 bg-paper",
-                  inHorizontalTrack ? "p-4 sm:p-5 space-y-4" : "p-6 space-y-6"
-                )}
-              >
-                {/* Identity */}
-                <div className="flex items-center gap-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={data.profile.avatarUrl}
-                    alt={data.profile.name}
-                    className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full object-cover border border-ink/20 bg-canvas shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <h3 className="font-display text-2xl sm:text-[1.75rem] leading-tight text-ink truncate">
-                      {data.profile.name}
-                    </h3>
-                    <a
-                      href={data.profile.htmlUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-muted hover:text-accent transition-colors mt-0.5"
-                    >
-                      <SocialPlatformIcon
-                        presetKey="github"
-                        className="w-3.5 h-3.5"
-                      />
-                      <span>@{data.profile.login}</span>
-                    </a>
-                  </div>
-                </div>
-
-                {data.profile.bio && (
-                  <p className="text-sm text-ink/85 leading-relaxed">
-                    {data.profile.bio}
-                  </p>
-                )}
-
-                {/* Primary Follow CTA */}
+          /* ===================================================================
+             AUTHENTIC GITHUB PRIMER DARK PROFILE SHELL (#010409 / #0d1117)
+             =================================================================== */
+          <div className="rounded-2xl overflow-hidden bg-[#0d1117] text-[#e6edf3] border border-[#30363d] shadow-[0_32px_80px_-24px_rgba(9,9,11,0.5)]">
+            {/* 1. AUTHENTIC GITHUB GLOBAL HEADER + PROFILE TABS (#010409) */}
+            <div className="bg-[#010409] border-b border-[#30363d] px-4 sm:px-6 pt-3.5">
+              {/* Top Row: Octocat + Username Breadcrumb + Open GitHub */}
+              <div className="flex items-center justify-between gap-3 pb-3">
                 <a
                   href={data.profile.htmlUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[4px] bg-ink text-canvas font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:opacity-80 transition-opacity"
+                  className="inline-flex items-center gap-2.5 text-[#e6edf3] hover:text-white transition-colors min-w-0"
                 >
-                  <SocialPlatformIcon presetKey="github" className="w-4 h-4" />
-                  <span>Follow on GitHub</span>
-                  <ArrowUpRight className="w-4 h-4" />
+                  <SocialPlatformIcon
+                    presetKey="github"
+                    className="w-7 h-7 text-white shrink-0"
+                  />
+                  <span className="text-sm font-semibold truncate">
+                    {data.profile.login}
+                  </span>
                 </a>
 
-                {/* Metadata List */}
-                <div className="space-y-2 text-xs font-mono text-muted pt-1">
-                  <div className="flex items-center gap-2">
-                    <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      <strong className="text-ink font-semibold">
-                        {data.profile.followers}
-                      </strong>{" "}
-                      followers ·{" "}
-                      <strong className="text-ink font-semibold">
-                        {data.profile.following}
-                      </strong>{" "}
-                      following
+                <a
+                  href={data.profile.htmlUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-xs font-medium text-[#e6edf3] transition-colors shrink-0"
+                >
+                  <span>github.com/{data.profile.login}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#8b949e]" aria-hidden="true" />
+                </a>
+              </div>
+
+              {/* Authentic GitHub Underline Nav Tabs */}
+              <div
+                role="tablist"
+                aria-label="GitHub profile views"
+                className="flex items-center gap-2 sm:gap-4 overflow-x-auto no-scrollbar -mb-px"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "overview"}
+                  onClick={() => setActiveTab("overview")}
+                  className={cn(
+                    "inline-flex items-center gap-2 px-2.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
+                    activeTab === "overview"
+                      ? "border-[#f78166] text-[#e6edf3] font-semibold"
+                      : "border-transparent text-[#8b949e] hover:text-[#e6edf3]"
+                  )}
+                >
+                  <BookOpen className="w-4 h-4 text-[#8b949e]" aria-hidden="true" />
+                  <span>Overview</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "repositories"}
+                  onClick={() => setActiveTab("repositories")}
+                  className={cn(
+                    "inline-flex items-center gap-2 px-2.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
+                    activeTab === "repositories"
+                      ? "border-[#f78166] text-[#e6edf3] font-semibold"
+                      : "border-transparent text-[#8b949e] hover:text-[#e6edf3]"
+                  )}
+                >
+                  <BookMarked className="w-4 h-4 text-[#8b949e]" aria-hidden="true" />
+                  <span>Repositories</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#6e7681]/40 text-[11px] font-medium text-[#e6edf3] tabular-nums">
+                    {data.profile.publicRepos}
+                  </span>
+                </button>
+
+                <a
+                  href={`${data.profile.htmlUrl}?tab=stars`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 px-2.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#8b949e] hover:text-[#e6edf3] transition-colors whitespace-nowrap"
+                >
+                  <Star className="w-4 h-4 text-[#8b949e]" aria-hidden="true" />
+                  <span>Stars</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#6e7681]/40 text-[11px] font-medium text-[#e6edf3] tabular-nums">
+                    {data.stats.totalStars}
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            {/* 2. AUTHENTIC GITHUB 2-COLUMN PROFILE BODY (#0d1117) */}
+            <div className="p-5 sm:p-7 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* LEFT SIDEBAR (4 cols): Authentic GitHub Profile Column */}
+              <aside className="lg:col-span-4 space-y-4">
+                <div className="flex flex-row lg:flex-col items-center lg:items-start gap-4 lg:gap-4">
+                  {/* Large Circular GitHub Avatar */}
+                  <div className="relative w-20 h-20 sm:w-28 sm:h-28 lg:w-56 lg:h-56 shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={data.profile.avatarUrl}
+                      alt={data.profile.name}
+                      className="w-full h-full rounded-full object-cover border-2 border-[#30363d] bg-[#161b22]"
+                    />
+                    <span
+                      title="Active on GitHub"
+                      aria-hidden="true"
+                      className="hidden lg:flex absolute bottom-3 right-3 w-9 h-9 rounded-full bg-[#0d1117] border border-[#30363d] items-center justify-center text-sm shadow-md"
+                    >
+                      💻
                     </span>
                   </div>
+
+                  {/* Full Name + @username */}
+                  <div className="min-w-0">
+                    <h3 className="text-xl sm:text-2xl font-semibold leading-tight text-[#e6edf3] truncate">
+                      {data.profile.name}
+                    </h3>
+                    <p className="text-base sm:text-lg font-light text-[#8b949e] truncate">
+                      {data.profile.login}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Classic GitHub Follow Button */}
+                <a
+                  href={data.profile.htmlUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-1.5 px-4 rounded-[6px] bg-[#21262d] hover:bg-[#30363d] border border-[#363b42] text-sm font-medium text-[#e6edf3] transition-colors"
+                >
+                  <span>Follow</span>
+                </a>
+
+                {/* Bio */}
+                {data.profile.bio && (
+                  <p className="text-sm text-[#e6edf3] leading-relaxed">
+                    {data.profile.bio}
+                  </p>
+                )}
+
+                {/* Followers · Following */}
+                <div className="flex items-center gap-1.5 text-xs text-[#8b949e]">
+                  <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <a
+                    href={`${data.profile.htmlUrl}?tab=followers`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#4493f8] transition-colors"
+                  >
+                    <strong className="text-[#e6edf3] font-semibold">
+                      {data.profile.followers}
+                    </strong>{" "}
+                    followers
+                  </a>
+                  <span>·</span>
+                  <a
+                    href={`${data.profile.htmlUrl}?tab=following`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-[#4493f8] transition-colors"
+                  >
+                    <strong className="text-[#e6edf3] font-semibold">
+                      {data.profile.following}
+                    </strong>{" "}
+                    following
+                  </a>
+                </div>
+
+                {/* Profile Metadata List */}
+                <div className="space-y-1.5 text-xs text-[#e6edf3] pt-1">
+                  {data.profile.company && (
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-[#8b949e] shrink-0" aria-hidden="true" />
+                      <span className="truncate">{data.profile.company}</span>
+                    </div>
+                  )}
                   {data.profile.location && (
                     <div className="flex items-center gap-2">
-                      <MapPin
-                        className="w-3.5 h-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
+                      <MapPin className="w-4 h-4 text-[#8b949e] shrink-0" aria-hidden="true" />
                       <span>{data.profile.location}</span>
                     </div>
                   )}
-                  {joinedYear && (
+                  {data.profile.blog && (
                     <div className="flex items-center gap-2">
-                      <Calendar
-                        className="w-3.5 h-3.5 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>Member since {joinedYear}</span>
+                      <Link2 className="w-4 h-4 text-[#8b949e] shrink-0" aria-hidden="true" />
+                      <a
+                        href={
+                          data.profile.blog.startsWith("http")
+                            ? data.profile.blog
+                            : `https://${data.profile.blog}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[#4493f8] hover:underline truncate"
+                      >
+                        {data.profile.blog.replace(/^https?:\/\//, "")}
+                      </a>
+                    </div>
+                  )}
+                  {joinedYear && (
+                    <div className="flex items-center gap-2 text-[#8b949e]">
+                      <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Joined GitHub in {joinedYear}</span>
                     </div>
                   )}
                 </div>
 
-                {/* Clean 2x2 Stats Grid */}
-                <div className="grid grid-cols-2 border-t border-ink/15 pt-5 gap-y-4 gap-x-4">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
-                      Repositories
-                    </span>
-                    <p
-                      data-gh-counter
-                      data-target={data.profile.publicRepos}
-                      className="font-display text-3xl text-ink tabular-nums mt-0.5"
-                    >
-                      {data.profile.publicRepos}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
-                      Total Stars
-                    </span>
-                    <p
-                      data-gh-counter
-                      data-target={data.stats.totalStars}
-                      className="font-display text-3xl text-ink tabular-nums mt-0.5"
-                    >
-                      {data.stats.totalStars}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
-                      Contributions
-                    </span>
-                    <p
-                      data-gh-counter
-                      data-target={data.stats.totalContributions}
-                      data-locale="1"
-                      className="font-display text-3xl text-accent tabular-nums mt-0.5"
-                    >
-                      {data.stats.totalContributions.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted block">
-                      Best Streak
-                    </span>
-                    <p className="font-display text-3xl text-ink tabular-nums mt-0.5">
-                      <span
-                        data-gh-counter
-                        data-target={data.stats.longestStreak}
-                      >
-                        {data.stats.longestStreak}
-                      </span>
-                      <span className="text-sm font-mono text-muted ml-1">
-                        d
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Top Languages inside Profile Rail */}
+                {/* Divider + Languages Breakdown */}
                 {data.languages.length > 0 && (
-                  <div className="border-t border-ink/15 pt-5 space-y-3">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted block">
+                  <div className="pt-4 border-t border-[#21262d] space-y-2.5">
+                    <h4 className="text-xs font-semibold text-[#e6edf3]">
                       Top Languages
-                    </span>
-
-                    <div
-                      data-gh-lang-bar
-                      className="h-[6px] w-full rounded-[2px] overflow-hidden flex bg-ink/10 gap-[2px] will-change-transform"
-                    >
+                    </h4>
+                    <div className="h-2 w-full rounded-full overflow-hidden flex bg-[#161b22] gap-[1.5px]">
                       {data.languages.map((lang) => (
                         <div
                           key={lang.name}
@@ -694,313 +547,397 @@ export function GithubSection({
                         />
                       ))}
                     </div>
-
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono text-[11px]">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px]">
                       {data.languages.map((lang) => (
-                        <div
+                        <span
                           key={lang.name}
-                          className="flex items-center justify-between gap-1.5 min-w-0"
+                          className="inline-flex items-center gap-1.5 text-[#e6edf3]"
                         >
-                          <span className="inline-flex items-center gap-1.5 min-w-0 text-ink/90">
-                            <span
-                              aria-hidden="true"
-                              style={{ backgroundColor: lang.color }}
-                              className="w-2 h-2 rounded-full shrink-0"
-                            />
-                            <span className="truncate">{lang.name}</span>
-                          </span>
-                          <span className="text-muted shrink-0 tabular-nums">
+                          <span
+                            aria-hidden="true"
+                            style={{ backgroundColor: lang.color }}
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                          />
+                          <span>{lang.name}</span>
+                          <span className="text-[#8b949e] tabular-nums">
                             {lang.percent}%
                           </span>
-                        </div>
+                        </span>
                       ))}
                     </div>
                   </div>
                 )}
-              </div>
-            </aside>
+              </aside>
 
-            {/* RIGHT MAIN STAGE (8 cols): Heatmap + Pinned Repos + Activity */}
-            <div
-              data-gh-stage
-              className={cn(
-                "lg:col-span-8 min-w-0 will-change-transform",
-                inHorizontalTrack ? "space-y-4" : "space-y-8"
-              )}
-            >
-              {/* 1. Full-Width Contribution Heatmap */}
-              {c.showHeatmap && heatmapWeeks.length > 0 && (
-                <div
-                  data-gh-heatmap
-                  className={cn(
-                    "rounded-[6px] border border-ink/15 bg-paper will-change-transform",
-                    inHorizontalTrack
-                      ? "p-4 space-y-2.5"
-                      : "p-5 sm:p-6 space-y-4"
-                  )}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-ink">
-                      {hoveredDay
-                        ? `${hoveredDay.count} kontribusi pada ${formatShortDate(hoveredDay.date)}`
-                        : `${data.stats.totalContributions.toLocaleString("id-ID")} kontribusi dalam 12 bulan terakhir`}
-                    </p>
-                    <div className="flex items-center gap-3 font-mono text-[11px] text-muted">
-                      <span className="inline-flex items-center gap-1 text-ink">
-                        <Flame className="w-3.5 h-3.5 text-accent" />
-                        <span>{data.stats.currentStreak}d streak</span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Responsive 52-week Grid (fills 100% width on desktop, horizontal scroll on mobile) */}
-                  <div className="overflow-x-auto overscroll-x-contain pb-1">
-                    <div className="min-w-[620px] space-y-1.5">
-                      {/* Month Axis */}
-                      <div
-                        className="grid gap-[3px] font-mono text-[10px] text-muted"
-                        style={{
-                          gridTemplateColumns: `repeat(${heatmapWeeks.length}, minmax(0, 1fr))`,
-                        }}
-                      >
-                        {heatmapWeeks.map((_, wIdx) => {
-                          const marker = monthMarkers.find(
-                            (m) => m.weekIdx === wIdx
-                          );
-                          return (
-                            <span key={wIdx} className="truncate leading-none">
-                              {marker ? marker.label : ""}
-                            </span>
-                          );
-                        })}
-                      </div>
-
-                      {/* Cells Grid */}
-                      <div
-                        className="grid gap-[3px]"
-                        style={{
-                          gridTemplateColumns: `repeat(${heatmapWeeks.length}, minmax(0, 1fr))`,
-                        }}
-                      >
-                        {heatmapWeeks.map((week, wIdx) => (
-                          <div
-                            key={wIdx}
-                            data-gh-week
-                            className="flex flex-col gap-[3px]"
+              {/* RIGHT MAIN COLUMN (8 cols): Overview OR Repositories Tab */}
+              <div className="lg:col-span-8 min-w-0 space-y-6">
+                {activeTab === "overview" ? (
+                  <>
+                    {/* 1. POPULAR / PINNED REPOSITORIES (Authentic 2-col GitHub Grid) */}
+                    {c.showRepos && pinnedRepos.length > 0 && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <h4 className="text-sm font-normal text-[#e6edf3]">
+                            Popular repositories
+                          </h4>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab("repositories")}
+                            className="text-xs text-[#4493f8] hover:underline"
                           >
-                            {week.map((day) => (
-                              <button
-                                key={day.date}
-                                type="button"
-                                onMouseEnter={() =>
-                                  setHoveredDay({
-                                    date: day.date,
-                                    count: day.count,
-                                  })
-                                }
-                                onFocus={() =>
-                                  setHoveredDay({
-                                    date: day.date,
-                                    count: day.count,
-                                  })
-                                }
-                                onClick={() =>
-                                  setHoveredDay({
-                                    date: day.date,
-                                    count: day.count,
-                                  })
-                                }
-                                aria-label={`${day.count} contributions on ${day.date}`}
-                                className={cn(
-                                  "w-full aspect-square rounded-[2px] transition-opacity hover:opacity-80 focus:outline-none focus:ring-1 focus:ring-accent",
-                                  levelCellClass(day.level)
+                            View all {data.profile.publicRepos}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {pinnedRepos.map((repo) => (
+                            <article
+                              key={repo.id}
+                              className="rounded-[6px] border border-[#30363d] bg-[#0d1117] p-4 flex flex-col justify-between gap-3 hover:border-[#8b949e]/60 transition-colors"
+                            >
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <a
+                                    href={repo.htmlUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1.5 min-w-0 text-sm font-semibold text-[#4493f8] hover:underline"
+                                  >
+                                    <BookMarked
+                                      className="w-4 h-4 text-[#8b949e] shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="truncate">{repo.name}</span>
+                                  </a>
+                                  <span className="px-2 py-0.5 rounded-full border border-[#30363d] text-[11px] font-medium text-[#8b949e] shrink-0">
+                                    Public
+                                  </span>
+                                </div>
+
+                                <p className="text-xs text-[#8b949e] leading-relaxed line-clamp-2">
+                                  {repo.description ||
+                                    "Public repository on GitHub."}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-4 text-xs text-[#8b949e]">
+                                {repo.language && (
+                                  <span className="inline-flex items-center gap-1.5 truncate">
+                                    <span
+                                      aria-hidden="true"
+                                      style={{
+                                        backgroundColor:
+                                          repo.languageColor || "#8b949e",
+                                      }}
+                                      className="w-3 h-3 rounded-full shrink-0"
+                                    />
+                                    <span className="truncate">
+                                      {repo.language}
+                                    </span>
+                                  </span>
                                 )}
-                              />
-                            ))}
-                          </div>
-                        ))}
+                                <span className="inline-flex items-center gap-1 shrink-0">
+                                  <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span className="tabular-nums">{repo.stars}</span>
+                                </span>
+                                {repo.forks > 0 && (
+                                  <span className="inline-flex items-center gap-1 shrink-0">
+                                    <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span className="tabular-nums">{repo.forks}</span>
+                                  </span>
+                                )}
+                              </div>
+                            </article>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Heatmap Footer Legend */}
-                  <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[10px] text-muted">
-                    <span>Hover atau tap kotak untuk detail harian</span>
-                    <div className="flex items-center gap-1 uppercase tracking-[0.1em]">
-                      <span>Less</span>
-                      {([0, 1, 2, 3, 4] as const).map((lvl) => (
-                        <span
-                          key={lvl}
-                          className={cn(
-                            "w-2.5 h-2.5 rounded-[2px]",
-                            levelCellClass(lvl)
-                          )}
-                        />
-                      ))}
-                      <span>More</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* 2. Pinned / Featured Repositories (Authentic 2-col GitHub Grid) */}
-              {c.showRepos && visibleRepos.length > 0 && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                      Selected Repositories
-                    </span>
-                    <a
-                      href={`${data.profile.htmlUrl}?tab=repositories`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted hover:text-accent transition-colors"
-                    >
-                      <span>View All ({data.profile.publicRepos})</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-
-                  <div
-                    data-gh-repo-grid
-                    className={cn(
-                      "grid grid-cols-1 sm:grid-cols-2",
-                      inHorizontalTrack ? "xl:grid-cols-3 gap-3" : "gap-4"
                     )}
-                  >
-                    {(inHorizontalTrack
-                      ? visibleRepos.slice(0, 6)
-                      : visibleRepos
-                    ).map((repo) => (
-                      <article
-                        key={repo.id}
-                        data-gh-repo
-                        className={cn(
-                          "group rounded-[6px] border border-ink/15 hover:border-ink/40 bg-paper flex flex-col justify-between transition-colors will-change-transform",
-                          inHorizontalTrack ? "p-3.5 gap-2.5" : "p-5 gap-4"
-                        )}
+
+                    {/* 2. AUTHENTIC GITHUB GREEN CONTRIBUTION GRAPH */}
+                    {c.showHeatmap && heatmapWeeks.length > 0 && (
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-sm font-normal text-[#e6edf3]">
+                            {hoveredDay
+                              ? `${hoveredDay.count} contributions on ${formatShortDate(hoveredDay.date)}`
+                              : `${data.stats.totalContributions.toLocaleString("en-US")} contributions in the last year`}
+                          </h4>
+                          <div className="flex items-center gap-3 text-xs text-[#8b949e]">
+                            <span className="inline-flex items-center gap-1 text-[#39d353]">
+                              <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span className="tabular-nums">
+                                {data.stats.longestStreak}d best streak
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-[6px] border border-[#30363d] bg-[#0d1117] p-4 space-y-3">
+                          <div className="overflow-x-auto overscroll-x-contain pb-1">
+                            <div className="min-w-[600px] flex gap-2">
+                              {/* Weekday Labels (Mon / Wed / Fri) */}
+                              <div className="flex flex-col justify-between pt-4 pb-0.5 text-[10px] text-[#8b949e] leading-none shrink-0 w-6">
+                                <span>Mon</span>
+                                <span>Wed</span>
+                                <span>Fri</span>
+                              </div>
+
+                              {/* Month Axis + 52x7 Green Grid */}
+                              <div className="flex-1 space-y-1.5">
+                                <div
+                                  className="grid gap-[3px] text-[10px] text-[#8b949e]"
+                                  style={{
+                                    gridTemplateColumns: `repeat(${heatmapWeeks.length}, minmax(0, 1fr))`,
+                                  }}
+                                >
+                                  {heatmapWeeks.map((_, wIdx) => {
+                                    const marker = monthMarkers.find(
+                                      (m) => m.weekIdx === wIdx
+                                    );
+                                    return (
+                                      <span
+                                        key={wIdx}
+                                        className="truncate leading-none"
+                                      >
+                                        {marker ? marker.label : ""}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+
+                                <div
+                                  className="grid gap-[3px]"
+                                  style={{
+                                    gridTemplateColumns: `repeat(${heatmapWeeks.length}, minmax(0, 1fr))`,
+                                  }}
+                                >
+                                  {heatmapWeeks.map((week, wIdx) => (
+                                    <div
+                                      key={wIdx}
+                                      className="flex flex-col gap-[3px]"
+                                    >
+                                      {week.map((day) => (
+                                        <button
+                                          key={day.date}
+                                          type="button"
+                                          onMouseEnter={() =>
+                                            setHoveredDay({
+                                              date: day.date,
+                                              count: day.count,
+                                            })
+                                          }
+                                          onFocus={() =>
+                                            setHoveredDay({
+                                              date: day.date,
+                                              count: day.count,
+                                            })
+                                          }
+                                          onClick={() =>
+                                            setHoveredDay({
+                                              date: day.date,
+                                              count: day.count,
+                                            })
+                                          }
+                                          aria-label={`${day.count} contributions on ${day.date}`}
+                                          className={cn(
+                                            "w-full aspect-square rounded-[2px] transition-transform hover:scale-125 focus:outline-none focus:ring-1 focus:ring-[#39d353]",
+                                            getGithubGreenCell(day.level)
+                                          )}
+                                        />
+                                      ))}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Authentic GitHub Less -> More Legend */}
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-[#8b949e]">
+                            <span>Hover any square for daily breakdown</span>
+                            <div className="flex items-center gap-1">
+                              <span>Less</span>
+                              {([0, 1, 2, 3, 4] as const).map((lvl) => (
+                                <span
+                                  key={lvl}
+                                  className={cn(
+                                    "w-2.5 h-2.5 rounded-[2px]",
+                                    getGithubGreenCell(lvl)
+                                  )}
+                                />
+                              ))}
+                              <span>More</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 3. AUTHENTIC GITHUB CONTRIBUTION ACTIVITY TIMELINE */}
+                    {c.showActivity && data.activity.length > 0 && (
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-normal text-[#e6edf3]">
+                          Contribution activity
+                        </h4>
+
+                        <ol className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-[#21262d]">
+                          {data.activity.slice(0, 6).map((ev) => {
+                            const repoShort = ev.repo.split("/")[1] || ev.repo;
+                            return (
+                              <li
+                                key={ev.id}
+                                className="relative flex flex-wrap items-center justify-between gap-2 text-xs"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute -left-6 w-6 h-6 rounded-full bg-[#21262d] border-2 border-[#0d1117] text-[#8b949e] flex items-center justify-center"
+                                >
+                                  <GitCommitHorizontal className="w-3.5 h-3.5" />
+                                </span>
+
+                                <div className="min-w-0 flex-1 pl-2">
+                                  <span className="text-[#e6edf3]">
+                                    {ev.summary}
+                                  </span>{" "}
+                                  <a
+                                    href={`https://github.com/${ev.repo}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-medium text-[#4493f8] hover:underline"
+                                  >
+                                    {repoShort}
+                                  </a>
+                                </div>
+
+                                <span className="text-[11px] text-[#8b949e] shrink-0">
+                                  {formatRelativeTime(ev.createdAt)}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  /* REPOSITORIES TAB: Authentic Searchable GitHub Repo Directory */
+                  <div className="space-y-4">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pb-4 border-b border-[#21262d]">
+                      <div className="relative flex-1">
+                        <Search className="w-4 h-4 text-[#8b949e] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="search"
+                          value={repoQuery}
+                          onChange={(e) => setRepoQuery(e.target.value)}
+                          placeholder="Find a repository..."
+                          className="w-full h-9 pl-9 pr-3 rounded-[6px] bg-[#0d1117] border border-[#30363d] text-sm text-[#e6edf3] placeholder:text-[#8b949e] focus:border-[#4493f8] focus:outline-none"
+                        />
+                      </div>
+                      <a
+                        href={`${data.profile.htmlUrl}?tab=repositories`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[6px] bg-[#238636] hover:bg-[#2ea043] text-white text-xs font-semibold shrink-0 transition-colors"
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-start justify-between gap-3">
+                        <span>All on GitHub</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </a>
+                    </div>
+
+                    <div
+                      data-lenis-prevent
+                      className="divide-y divide-[#21262d] max-h-[520px] overflow-y-auto overscroll-y-contain pr-1"
+                    >
+                      {filteredRepos.length === 0 ? (
+                        <p className="py-12 text-center text-sm text-[#8b949e]">
+                          {data.profile.login} doesn&apos;t have any repositories matching &ldquo;{repoQuery}&rdquo;.
+                        </p>
+                      ) : (
+                        filteredRepos.map((repo) => (
+                          <article
+                            key={`list-${repo.id}`}
+                            className="py-5 first:pt-1 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                          >
+                            <div className="space-y-2 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <a
+                                  href={repo.htmlUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-base font-semibold text-[#4493f8] hover:underline"
+                                >
+                                  {repo.name}
+                                </a>
+                                <span className="px-2 py-0.5 rounded-full border border-[#30363d] text-[11px] font-medium text-[#8b949e]">
+                                  Public
+                                </span>
+                              </div>
+
+                              {repo.description && (
+                                <p className="text-xs sm:text-sm text-[#8b949e] leading-relaxed max-w-xl">
+                                  {repo.description}
+                                </p>
+                              )}
+
+                              {repo.topics.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                                  {repo.topics.slice(0, 5).map((topic) => (
+                                    <span
+                                      key={topic}
+                                      className="px-2.5 py-0.5 rounded-full bg-[#388bfd]/15 text-[#4493f8] text-[11px] font-medium"
+                                    >
+                                      {topic}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#8b949e]">
+                                {repo.language && (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <span
+                                      aria-hidden="true"
+                                      style={{
+                                        backgroundColor:
+                                          repo.languageColor || "#8b949e",
+                                      }}
+                                      className="w-3 h-3 rounded-full"
+                                    />
+                                    <span>{repo.language}</span>
+                                  </span>
+                                )}
+                                <span className="inline-flex items-center gap-1">
+                                  <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span className="tabular-nums">{repo.stars}</span>
+                                </span>
+                                {repo.forks > 0 && (
+                                  <span className="inline-flex items-center gap-1">
+                                    <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span className="tabular-nums">{repo.forks}</span>
+                                  </span>
+                                )}
+                                <span>
+                                  Updated {formatRelativeTime(repo.pushedAt)}
+                                </span>
+                              </div>
+                            </div>
+
                             <a
                               href={repo.htmlUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-2 min-w-0 font-semibold text-[15px] text-ink group-hover:text-accent transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-xs font-medium text-[#e6edf3] shrink-0 self-start transition-colors"
                             >
-                              <BookMarked className="w-4 h-4 shrink-0 text-muted group-hover:text-accent transition-colors" />
-                              <span className="truncate">{repo.name}</span>
+                              <Star className="w-3.5 h-3.5 text-[#8b949e]" aria-hidden="true" />
+                              <span>Star</span>
                             </a>
-
-                            <div className="flex items-center gap-2 shrink-0">
-                              {repo.homepage && (
-                                <a
-                                  href={
-                                    repo.homepage.startsWith("http")
-                                      ? repo.homepage
-                                      : `https://${repo.homepage}`
-                                  }
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  aria-label={`Live demo for ${repo.name}`}
-                                  className="text-muted hover:text-accent transition-colors"
-                                >
-                                  <Globe className="w-3.5 h-3.5" />
-                                </a>
-                              )}
-                              <a
-                                href={repo.htmlUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={`Open ${repo.name} on GitHub`}
-                                className="text-muted hover:text-ink transition-colors"
-                              >
-                                <ArrowUpRight className="w-4 h-4" />
-                              </a>
-                            </div>
-                          </div>
-
-                          <p className="text-xs sm:text-[13px] text-muted leading-relaxed line-clamp-2">
-                            {repo.description ||
-                              "Public repository maintained on GitHub."}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-3 pt-2 border-t border-ink/10 font-mono text-[11px] text-muted">
-                          <div className="flex items-center gap-3 min-w-0">
-                            {repo.language && (
-                              <span className="inline-flex items-center gap-1.5 truncate">
-                                <span
-                                  aria-hidden="true"
-                                  style={{
-                                    backgroundColor:
-                                      repo.languageColor || "#8b8b96",
-                                  }}
-                                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                                />
-                                <span className="truncate">{repo.language}</span>
-                              </span>
-                            )}
-                            <span className="inline-flex items-center gap-1 shrink-0">
-                              <Star className="w-3 h-3" aria-hidden="true" />
-                              <span>{repo.stars}</span>
-                            </span>
-                            {repo.forks > 0 && (
-                              <span className="inline-flex items-center gap-1 shrink-0">
-                                <GitFork className="w-3 h-3" aria-hidden="true" />
-                                <span>{repo.forks}</span>
-                              </span>
-                            )}
-                          </div>
-
-                          <span className="text-[10px] shrink-0">
-                            {formatRelativeTime(repo.pushedAt)}
-                          </span>
-                        </div>
-                      </article>
-                    ))}
+                          </article>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-
-              {/* 3. Recent Public Activity (shown on vertical mobile or non-horizontal mode to keep desktop slide cleanly framed) */}
-              {c.showActivity && data.activity.length > 0 && (
-                <div
-                  className={cn(
-                    "space-y-3 pt-1",
-                    inHorizontalTrack && "lg:hidden"
-                  )}
-                >
-                  <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted block">
-                    Recent Activity
-                  </span>
-                  <div
-                    data-gh-activity-box
-                    className="rounded-[4px] border border-ink/15 bg-paper divide-y divide-ink/10"
-                  >
-                    {data.activity.map((ev) => (
-                      <div
-                        key={ev.id}
-                        data-gh-activity
-                        className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <GitCommitHorizontal className="w-4 h-4 text-accent shrink-0" />
-                          <span className="text-ink/90 truncate">
-                            {ev.summary}
-                          </span>
-                          <span className="font-mono text-[11px] text-muted shrink-0">
-                            {ev.repo.split("/")[1] || ev.repo}
-                          </span>
-                        </div>
-                        <span className="font-mono text-[11px] text-muted shrink-0">
-                          {formatRelativeTime(ev.createdAt)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         )}
