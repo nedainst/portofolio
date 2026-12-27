@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, ArrowRight, ImageIcon, Maximize2 } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { ScribbleUnderline, SketchFrame } from "../ui/HandDrawnPrimitives";
 import { PhotoLightbox } from "../ui/PhotoLightbox";
 import type { ParallaxPhotoAsset } from "./ParallaxVisuals";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { getWaifuPlacement } from "@/lib/works";
+import { cn } from "@/lib/utils";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -25,12 +26,18 @@ interface WaifuParallaxSectionProps {
   hasLandscapeBackdrop?: boolean;
 }
 
+const LANE_RATIOS: ReadonlyArray<ReadonlyArray<string>> = [
+  ["aspect-[3/4]", "aspect-[4/5]", "aspect-[10/13]"],
+  ["aspect-[4/5]", "aspect-[3/4]", "aspect-[4/5]"],
+  ["aspect-[10/13]", "aspect-[4/5]", "aspect-[3/4]"],
+];
+
 /**
- * DEDICATED WAIFU ANIME PARALLAX SHOWCASE (#waifu)
- * Engineered specifically for portrait & square anime character art (`object-top` framing so faces are never cropped):
- * - 3-lane counter-speed portrait parallax gallery
- * - Editorial spotlight band with counter-moving character frames
- * - Full-screen lightbox inspection
+ * Editorial Character Dossier & Asymmetric Parallax Exhibition (#waifu)
+ * - Interactive Featured Character Dossier (portrait stage + live roster switcher)
+ * - Counter-speed 3-lane exhibition wall respecting Studio lane placement
+ * - Strict `object-top` framing so character faces are never cropped
+ * - Full-screen portal lightbox inspection
  */
 export function WaifuParallaxSection({
   enabled = true,
@@ -39,28 +46,75 @@ export function WaifuParallaxSection({
   copy,
   hasLandscapeBackdrop = false,
 }: WaifuParallaxSectionProps) {
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.waifu;
   const rootRef = useRef<HTMLElement>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const { parallaxEnabled, gsapEnabled, intensity, reducedMotion } =
     useAnimationConfig();
 
-  useEffect(() => {
-    if (lightboxIdx === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxIdx(null);
-      else if (e.key === "ArrowRight") {
-        setLightboxIdx((i) => (i === null ? null : (i + 1) % images.length));
-      } else if (e.key === "ArrowLeft") {
-        setLightboxIdx((i) =>
-          i === null ? null : (i - 1 + images.length) % images.length
-        );
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [lightboxIdx, images.length]);
+  const count = images.length;
 
+  useEffect(() => {
+    if (activeIdx >= count && count > 0) {
+      setActiveIdx(0);
+    }
+  }, [activeIdx, count]);
+
+  const selectCharacter = useCallback(
+    (nextIndex: number) => {
+      if (count === 0) return;
+      const wrapped = ((nextIndex % count) + count) % count;
+      setDirection(wrapped >= activeIdx ? 1 : -1);
+      setActiveIdx(wrapped);
+    },
+    [activeIdx, count]
+  );
+
+  const stepCharacter = useCallback(
+    (dir: 1 | -1) => {
+      if (count <= 1) return;
+      setDirection(dir);
+      setActiveIdx((prev) => (prev + dir + count) % count);
+    },
+    [count]
+  );
+
+  // Respect Studio lane placement while keeping every photo in the Exhibition Wall
+  const lanes = useMemo(() => {
+    const cols: Array<Array<{ photo: ParallaxPhotoAsset; index: number }>> = [
+      [],
+      [],
+      [],
+    ];
+    const autoItems: Array<{ photo: ParallaxPhotoAsset; index: number }> = [];
+
+    images.forEach((photo, index) => {
+      const placement = getWaifuPlacement(photo.category);
+      if (placement === "left" || placement === "spot-left") {
+        cols[0].push({ photo, index });
+      } else if (placement === "center") {
+        cols[1].push({ photo, index });
+      } else if (placement === "right" || placement === "spot-right") {
+        cols[2].push({ photo, index });
+      } else {
+        autoItems.push({ photo, index });
+      }
+    });
+
+    autoItems.forEach((entry) => {
+      let shortest = 0;
+      if (cols[1].length < cols[shortest].length) shortest = 1;
+      if (cols[2].length < cols[shortest].length) shortest = 2;
+      cols[shortest].push(entry);
+    });
+
+    return cols;
+  }, [images]);
+
+  // Smooth counter-speed GSAP ScrollTrigger parallax on desktop/tablet exhibition lanes
   useEffect(() => {
     const root = rootRef.current;
     if (
@@ -69,34 +123,34 @@ export function WaifuParallaxSection({
       !root ||
       reducedMotion ||
       !gsapEnabled ||
-      !parallaxEnabled
+      !parallaxEnabled ||
+      count <= 1
     ) {
       return;
     }
 
     const mult =
-      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.2 : 1;
-
+      intensity === "subtle" ? 0.6 : intensity === "expressive" ? 1.15 : 0.9;
     const mm = gsap.matchMedia();
 
-    const bindWaifuParallax = (laneTravel: number, spotTravel: number) => {
+    const bindLanes = (travel: number) => {
       if (!root.isConnected) return;
+      const wall = root.querySelector<HTMLElement>("[data-waifu-wall]");
+      if (!wall) return;
 
-      const lane1 = root.querySelector<HTMLElement>("[data-waifu-lane='1']");
-      const lane2 = root.querySelector<HTMLElement>("[data-waifu-lane='2']");
-      const lane3 = root.querySelector<HTMLElement>("[data-waifu-lane='3']");
-      const galleryTrigger =
-        root.querySelector<HTMLElement>("[data-waifu-gallery]") || root;
+      const lane1 = wall.querySelector<HTMLElement>("[data-waifu-lane='1']");
+      const lane2 = wall.querySelector<HTMLElement>("[data-waifu-lane='2']");
+      const lane3 = wall.querySelector<HTMLElement>("[data-waifu-lane='3']");
 
       if (lane1) {
         gsap.fromTo(
           lane1,
-          { y: laneTravel * 0.5 * mult },
+          { y: travel * 0.45 * mult },
           {
-            y: -laneTravel * 0.6 * mult,
+            y: -travel * 0.55 * mult,
             ease: "none",
             scrollTrigger: {
-              trigger: galleryTrigger,
+              trigger: wall,
               start: "top bottom",
               end: "bottom top",
               scrub: 0.7,
@@ -109,56 +163,12 @@ export function WaifuParallaxSection({
       if (lane2) {
         gsap.fromTo(
           lane2,
-          { y: -laneTravel * 0.7 * mult },
+          { y: -travel * 0.65 * mult },
           {
-            y: laneTravel * 0.85 * mult,
+            y: travel * 0.75 * mult,
             ease: "none",
             scrollTrigger: {
-              trigger: galleryTrigger,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.6,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      if (lane3) {
-        gsap.fromTo(
-          lane3,
-          { y: laneTravel * 0.9 * mult },
-          {
-            y: -laneTravel * 0.9 * mult,
-            ease: "none",
-            scrollTrigger: {
-              trigger: galleryTrigger,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.55,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      const spotLeft = root.querySelector<HTMLElement>("[data-waifu-spot-left]");
-      const spotRight = root.querySelector<HTMLElement>(
-        "[data-waifu-spot-right]"
-      );
-      const spotTrigger =
-        root.querySelector<HTMLElement>("[data-waifu-spotlight]") || root;
-
-      if (spotLeft) {
-        gsap.fromTo(
-          spotLeft,
-          { y: spotTravel * mult, rotate: -1.2 },
-          {
-            y: -spotTravel * mult,
-            rotate: 0.8,
-            ease: "none",
-            scrollTrigger: {
-              trigger: spotTrigger,
+              trigger: wall,
               start: "top bottom",
               end: "bottom top",
               scrub: 0.65,
@@ -168,19 +178,18 @@ export function WaifuParallaxSection({
         );
       }
 
-      if (spotRight) {
+      if (lane3) {
         gsap.fromTo(
-          spotRight,
-          { y: -spotTravel * 0.8 * mult, rotate: 1.2 },
+          lane3,
+          { y: travel * 0.75 * mult },
           {
-            y: spotTravel * 1.1 * mult,
-            rotate: -0.8,
+            y: -travel * 0.75 * mult,
             ease: "none",
             scrollTrigger: {
-              trigger: spotTrigger,
+              trigger: wall,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.55,
+              scrub: 0.6,
               invalidateOnRefresh: true,
             },
           }
@@ -188,313 +197,478 @@ export function WaifuParallaxSection({
       }
     };
 
-    mm.add("(min-width: 1024px)", () => bindWaifuParallax(52, 46));
-    mm.add("(min-width: 768px) and (max-width: 1023px)", () =>
-      bindWaifuParallax(32, 28)
-    );
-    mm.add("(max-width: 767px)", () => bindWaifuParallax(26, 22));
+    mm.add("(min-width: 1024px)", () => bindLanes(44));
+    mm.add("(min-width: 768px) and (max-width: 1023px)", () => bindLanes(24));
 
     return () => mm.revert();
-  }, [enabled, c.enabled, reducedMotion, gsapEnabled, parallaxEnabled, intensity, images.length]);
+  }, [
+    enabled,
+    c.enabled,
+    reducedMotion,
+    gsapEnabled,
+    parallaxEnabled,
+    intensity,
+    count,
+  ]);
 
   if (!enabled || !c.enabled) return null;
 
-  // Distribute waifu images across the 3 parallax lanes + spotlight slots respecting Studio placement
-  const lanes: Array<Array<{ photo: ParallaxPhotoAsset; index: number }>> = [
-    [],
-    [],
-    [],
-  ];
-  const autoItems: Array<{ photo: ParallaxPhotoAsset; index: number }> = [];
-  let explicitSpotLeft: { photo: ParallaxPhotoAsset; index: number } | null = null;
-  let explicitSpotRight: { photo: ParallaxPhotoAsset; index: number } | null = null;
-
-  images.forEach((photo, index) => {
-    const placement = getWaifuPlacement(photo.category);
-    if (placement === "spot-left") {
-      if (!explicitSpotLeft) explicitSpotLeft = { photo, index };
-      else autoItems.push({ photo, index });
-    } else if (placement === "spot-right") {
-      if (!explicitSpotRight) explicitSpotRight = { photo, index };
-      else autoItems.push({ photo, index });
-    } else if (placement === "left") {
-      lanes[0].push({ photo, index });
-    } else if (placement === "center") {
-      lanes[1].push({ photo, index });
-    } else if (placement === "right") {
-      lanes[2].push({ photo, index });
-    } else {
-      autoItems.push({ photo, index });
-    }
-  });
-
-  // Balance "auto" photos across whichever lane currently has the fewest items
-  autoItems.forEach((entry) => {
-    let shortest = 0;
-    if (lanes[1].length < lanes[shortest].length) shortest = 1;
-    if (lanes[2].length < lanes[shortest].length) shortest = 2;
-    lanes[shortest].push(entry);
-  });
-
-  const spotlightLeftEntry: { photo: ParallaxPhotoAsset; index: number } | null =
-    explicitSpotLeft ?? (images[0] ? { photo: images[0], index: 0 } : null);
-  const spotlightRightEntry: { photo: ParallaxPhotoAsset; index: number } | null =
-    explicitSpotRight ??
-    (images[1]
-      ? { photo: images[1], index: 1 }
-      : images[0]
-        ? { photo: images[0], index: 0 }
-        : null);
-  const spotlightLeft = spotlightLeftEntry?.photo ?? null;
-  const spotlightRight = spotlightRightEntry?.photo ?? null;
+  const activePhoto = images[activeIdx] ?? images[0] ?? null;
+  const activeName =
+    activePhoto?.title && activePhoto.title !== "Untitled"
+      ? activePhoto.title
+      : `Character ${String(activeIdx + 1).padStart(2, "0")}`;
 
   return (
     <section
       id="waifu"
       ref={rootRef}
-      aria-label="Anime Waifu Showcase"
+      aria-label="Anime Character Showcase"
       className="section-pad overflow-x-clip bg-transparent"
     >
       <div className="page-container">
-        {/* Editorial Masthead */}
-        <div className="mb-10 sm:mb-14">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-end">
-            <div className="lg:col-span-8 min-w-0">
-              <h2 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(1.85rem,5.5vw,4.25rem)] text-balance break-words">
-                <MaskedTextReveal text={c.title} trigger="scroll" />
-              </h2>
-              {doodlesVisible && (
-                <ScribbleUnderline className="mt-3 w-28 sm:w-36 text-orange/80" />
-              )}
-            </div>
+        {/* Masthead */}
+        <div className="mb-10 sm:mb-14 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="min-w-0 max-w-3xl">
+            <h2 className="font-display font-bold tracking-[-0.03em] leading-[0.96] text-[clamp(2.1rem,5.2vw,4.35rem)] text-balance break-words">
+              <MaskedTextReveal text={c.title} trigger="scroll" />
+            </h2>
+            {c.subtitle && (
+              <p className="mt-3.5 text-sm sm:text-base text-muted leading-relaxed max-w-xl">
+                {c.subtitle}
+              </p>
+            )}
+          </div>
 
-            {(c.annotation || c.subtitle) && (
-              <div className="lg:col-span-4 lg:text-right">
-                {c.annotation && (
-                  <p className="font-hand text-xl sm:text-2xl text-accent leading-snug">
-                    {c.annotation}
-                  </p>
-                )}
-                {c.subtitle && (
-                  <p className="mt-2 text-sm text-muted leading-relaxed">
-                    {c.subtitle}
-                  </p>
-                )}
-              </div>
+          <div className="flex flex-wrap items-center gap-3 lg:flex-col lg:items-end lg:gap-1.5 shrink-0">
+            {count > 0 && (
+              <span className="font-mono text-xs tracking-[0.16em] uppercase text-ink/75">
+                {String(count).padStart(2, "0")} Portraits
+              </span>
+            )}
+            {c.annotation && (
+              <p className="text-sm text-muted lg:text-right">{c.annotation}</p>
             )}
           </div>
         </div>
 
-        {/* 1. Multi-Speed 3-Lane Portrait Parallax Gallery */}
-        {images.length === 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-16">
-            {[1, 2, 3].map((slot) => (
-              <div
-                key={slot}
-                className="aspect-[3/4] rounded-[4px] border border-dashed border-ink/25 bg-ink/[0.03] flex flex-col items-center justify-center gap-3 p-6 text-center"
-              >
-                <Sparkles className="w-6 h-6 text-muted/70" />
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink">
-                  WAIFU SLOT 0{slot}
-                </span>
-                <p className="text-xs text-muted leading-relaxed max-w-[200px]">
-                  Upload foto anime di <strong>/studio → Waifu Showcase</strong> untuk memajang karakter favoritmu.
-                </p>
-              </div>
-            ))}
+        {/* Empty State */}
+        {count === 0 ? (
+          <div className="rounded-[6px] border border-dashed border-ink/20 bg-paper/90 p-10 sm:p-14 text-center max-w-2xl mx-auto">
+            <ImageIcon
+              className="w-7 h-7 mx-auto text-muted mb-3"
+              aria-hidden="true"
+            />
+            <p className="font-display font-semibold text-xl text-ink">
+              Belum ada karakter yang ditampilkan
+            </p>
+            <p className="mt-2 text-sm text-muted leading-relaxed max-w-md mx-auto">
+              Tambahkan foto karakter favoritmu lewat{" "}
+              <span className="font-mono text-ink">/studio</span> pada tab Waifu
+              Showcase agar tampil di galeri ini.
+            </p>
           </div>
         ) : (
-          <>
-            {/* Mobile Horizontal Swipeable Editorial Reel (<640px) */}
-            <div className="sm:hidden mb-12">
-              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-                Geser untuk melihat galeri -&gt;
-              </p>
-              <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory overscroll-x-contain no-scrollbar -mx-5 px-5 pb-3">
-                {images.map((photo, index) => (
-                  <article
-                    key={`mobile-${photo.id}`}
-                    className="w-[74vw] max-w-[276px] shrink-0 snap-center"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIdx(index)}
-                      className="group relative block w-full aspect-[3/4] overflow-hidden rounded-2xl border border-ink/20 bg-paper shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)] active:scale-[0.98] transition-transform text-left"
-                    >
-                      <Image
-                        src={photo.url}
-                        alt={photo.title || `Waifu ${index + 1}`}
-                        fill
-                        sizes="76vw"
-                        className="object-cover object-top"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
-                      />
-                      <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-white font-mono text-[10px] tracking-[0.16em]">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      {(photo.title || photo.description) && (
-                        <div className="pointer-events-none absolute inset-x-3.5 bottom-3.5 text-white">
-                          {photo.title && (
-                            <p className="font-display font-bold text-base truncate">
-                              {photo.title}
+          <div className="space-y-16 sm:space-y-24">
+            {/* 1. FEATURED CHARACTER DOSSIER STAGE */}
+            {activePhoto && (
+              <div
+                className={cn(
+                  "rounded-[6px] border border-ink/15 overflow-hidden",
+                  hasLandscapeBackdrop
+                    ? "bg-paper/92 shadow-[0_24px_64px_-28px_rgba(0,0,0,0.45)]"
+                    : "bg-paper"
+                )}
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  {/* Left: Hero Character Portrait Frame */}
+                  <div className="lg:col-span-6 relative bg-canvas/60 border-b lg:border-b-0 lg:border-r border-ink/12">
+                    <div className="relative aspect-[4/5] sm:aspect-[5/6] lg:aspect-auto lg:h-full lg:min-h-[560px] w-full overflow-hidden">
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.button
+                          key={activePhoto.id}
+                          type="button"
+                          onClick={() => setLightboxIdx(activeIdx)}
+                          aria-label={`Inspect ${activeName} fullscreen`}
+                          initial={
+                            reducedMotion
+                              ? false
+                              : { opacity: 0, x: direction * 20, scale: 1.02 }
+                          }
+                          animate={{ opacity: 1, x: 0, scale: 1 }}
+                          exit={
+                            reducedMotion
+                              ? { opacity: 0 }
+                              : { opacity: 0, x: direction * -16, scale: 0.99 }
+                          }
+                          transition={{
+                            duration: reducedMotion ? 0 : 0.34,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="group relative block w-full h-full cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                        >
+                          <Image
+                            src={activePhoto.url}
+                            alt={activeName}
+                            fill
+                            sizes="(max-width: 1024px) 94vw, 48vw"
+                            className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                          />
+
+                          {/* Subtle bottom edge gradient strictly for corner controls legibility */}
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/65 via-black/15 to-transparent"
+                          />
+
+                          {/* Top-left exposure index */}
+                          <span className="pointer-events-none absolute top-4 left-4 px-2.5 py-1 rounded-[3px] bg-black/65 text-white font-mono text-[11px] tracking-[0.16em]">
+                            {String(activeIdx + 1).padStart(2, "0")} /{" "}
+                            {String(count).padStart(2, "0")}
+                          </span>
+
+                          {/* Bottom-right inspect cue */}
+                          <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-2 px-3 py-2 rounded-[4px] bg-black/70 text-white font-mono text-[11px] uppercase tracking-[0.14em] transition-colors group-hover:bg-accent">
+                            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Inspect</span>
+                          </span>
+                        </motion.button>
+                      </AnimatePresence>
+                    </div>
+                  </div>
+
+                  {/* Right: Dossier Info & Interactive Roster Switcher */}
+                  <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-7 min-w-0">
+                    {/* Top: Active Character Details */}
+                    <div className="space-y-5">
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="font-mono text-xs tracking-[0.18em] uppercase text-muted">
+                          Selected Plate {String(activeIdx + 1).padStart(2, "0")}
+                        </span>
+
+                        {count > 1 && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => stepCharacter(-1)}
+                              aria-label="Karakter sebelumnya"
+                              className="w-11 h-11 inline-flex items-center justify-center rounded-[4px] border border-ink/20 bg-canvas/50 text-ink hover:bg-ink hover:text-canvas active:scale-95 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => stepCharacter(1)}
+                              aria-label="Karakter berikutnya"
+                              className="w-11 h-11 inline-flex items-center justify-center rounded-[4px] border border-ink/20 bg-canvas/50 text-ink hover:bg-ink hover:text-canvas active:scale-95 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={`meta-${activePhoto.id}`}
+                          initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                          transition={{ duration: reducedMotion ? 0 : 0.24 }}
+                          className="space-y-3"
+                        >
+                          <h3 className="font-display font-bold tracking-[-0.025em] leading-[1.02] text-[clamp(1.75rem,3.4vw,2.85rem)] text-ink break-words">
+                            {activeName}
+                          </h3>
+
+                          {(activePhoto.description || c.spotlightBody) && (
+                            <p className="text-sm sm:text-base text-muted leading-relaxed max-w-lg">
+                              {activePhoto.description || c.spotlightBody}
                             </p>
                           )}
-                          {photo.description && (
-                            <p className="text-[11px] text-white/80 truncate mt-0.5">
-                              {photo.description}
+                        </motion.div>
+                      </AnimatePresence>
+
+                      {/* Editorial Spotlight Note from Studio (only if distinct from photo description) */}
+                      {c.spotlightTitle && (
+                        <div className="pt-4 border-t border-ink/10">
+                          <p className="font-display font-medium text-sm sm:text-base text-ink/85 leading-snug">
+                            {c.spotlightTitle}
+                          </p>
+                          {activePhoto.description && c.spotlightBody && (
+                            <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed">
+                              {c.spotlightBody}
                             </p>
                           )}
                         </div>
                       )}
-                    </button>
-                  </article>
-                ))}
-              </div>
-            </div>
+                    </div>
 
-            {/* Tablet & Desktop 2/3-Lane Multi-Speed Parallax Grid */}
-            <div
-              data-waifu-gallery
-              className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 lg:gap-8 items-start mb-14 sm:mb-20 lg:mb-28"
-            >
-              {lanes.map((laneItems, laneIdx) => (
-                <div
-                  key={laneIdx}
-                  data-waifu-lane={String(laneIdx + 1)}
-                  className={`space-y-8 will-change-transform ${
-                    laneIdx === 1 ? "lg:mt-14" : laneIdx === 2 ? "lg:mt-6" : ""
-                  }`}
-                >
-                  {laneItems.map(({ photo, index }) => (
-                    <article key={photo.id} className="group">
-                      <SketchFrame
-                        showFrame={doodlesVisible}
-                        className="p-2 bg-ink/[0.03]"
+                    {/* Bottom: Character Roster Switcher */}
+                    {count > 1 && (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-xs font-mono text-muted">
+                          <span>ROSTER</span>
+                          <span>
+                            {String(activeIdx + 1).padStart(2, "0")} /{" "}
+                            {String(count).padStart(2, "0")}
+                          </span>
+                        </div>
+
+                        {/* Mobile/Tablet Horizontal Portrait Strip */}
+                        <div
+                          data-lenis-prevent
+                          className="flex lg:hidden gap-2.5 overflow-x-auto overscroll-x-contain pb-1 no-scrollbar"
+                        >
+                          {images.map((photo, idx) => {
+                            const isSelected = idx === activeIdx;
+                            const label =
+                              photo.title && photo.title !== "Untitled"
+                                ? photo.title
+                                : `Character ${idx + 1}`;
+                            return (
+                              <button
+                                key={`mob-roster-${photo.id}`}
+                                type="button"
+                                onClick={() => selectCharacter(idx)}
+                                aria-label={`Pilih ${label}`}
+                                aria-pressed={isSelected}
+                                className={cn(
+                                  "relative shrink-0 w-16 h-20 rounded-[4px] overflow-hidden border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                                  isSelected
+                                    ? "border-accent ring-1 ring-accent opacity-100"
+                                    : "border-ink/15 opacity-60 hover:opacity-100"
+                                )}
+                              >
+                                <Image
+                                  src={photo.url}
+                                  alt={label}
+                                  fill
+                                  sizes="64px"
+                                  className="object-cover object-top"
+                                />
+                                <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded-[2px] bg-black/70 text-white font-mono text-[9px] leading-none">
+                                  {String(idx + 1).padStart(2, "0")}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Desktop Tactile Vertical Roster */}
+                        <div
+                          data-lenis-prevent
+                          className="hidden lg:flex flex-col divide-y divide-ink/10 border border-ink/12 rounded-[4px] max-h-[256px] overflow-y-auto overscroll-y-contain bg-canvas/35"
+                        >
+                          {images.map((photo, idx) => {
+                            const isSelected = idx === activeIdx;
+                            const label =
+                              photo.title && photo.title !== "Untitled"
+                                ? photo.title
+                                : `Character ${String(idx + 1).padStart(2, "0")}`;
+                            return (
+                              <button
+                                key={`desk-roster-${photo.id}`}
+                                type="button"
+                                onClick={() => selectCharacter(idx)}
+                                aria-pressed={isSelected}
+                                className={cn(
+                                  "group relative w-full flex items-center gap-3.5 px-3.5 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+                                  isSelected
+                                    ? "bg-ink text-canvas"
+                                    : "hover:bg-ink/[0.05] text-ink"
+                                )}
+                              >
+                                {/* Active state edge marker */}
+                                {isSelected && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute left-0 top-0 bottom-0 w-[3px] bg-accent"
+                                  />
+                                )}
+                                <span
+                                  className={cn(
+                                    "font-mono text-[11px] w-6 shrink-0",
+                                    isSelected ? "text-canvas/70" : "text-muted"
+                                  )}
+                                >
+                                  {String(idx + 1).padStart(2, "0")}
+                                </span>
+                                <span className="relative w-9 h-11 rounded-[2px] overflow-hidden shrink-0 border border-current/15 bg-paper">
+                                  <Image
+                                    src={photo.url}
+                                    alt=""
+                                    fill
+                                    sizes="40px"
+                                    className="object-cover object-top"
+                                  />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block font-display font-semibold text-sm truncate">
+                                    {label}
+                                  </span>
+                                  {photo.description && (
+                                    <span
+                                      className={cn(
+                                        "block text-xs truncate mt-0.5",
+                                        isSelected
+                                          ? "text-canvas/75"
+                                          : "text-muted"
+                                      )}
+                                    >
+                                      {photo.description}
+                                    </span>
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 2. ASYMMETRIC EXHIBITION PARALLAX WALL (When 2+ portraits exist) */}
+            {count > 1 && (
+              <div>
+                {/* Mobile Staggered 2-Column Editorial Spread */}
+                <div className="grid grid-cols-2 gap-3.5 sm:hidden">
+                  {images.map((photo, index) => {
+                    const label =
+                      photo.title && photo.title !== "Untitled"
+                        ? photo.title
+                        : `Plate ${String(index + 1).padStart(2, "0")}`;
+                    return (
+                      <article
+                        key={`mob-wall-${photo.id}`}
+                        className={cn(index % 2 === 1 && "mt-7")}
                       >
                         <button
                           type="button"
-                          onClick={() => setLightboxIdx(index)}
-                          className="relative block w-full aspect-[3/4] overflow-hidden rounded-[2px] cursor-zoom-in bg-paper"
+                          onClick={() => {
+                            selectCharacter(index);
+                            setLightboxIdx(index);
+                          }}
+                          className="group block w-full text-left rounded-[5px] border border-ink/15 bg-paper/92 overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
-                          <Image
-                            src={photo.url}
-                            alt={photo.title || `Waifu ${index + 1}`}
-                            fill
-                            sizes="(max-width: 1024px) 46vw, 30vw"
-                            className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.04] group-active:scale-[0.98]"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                          />
-                          {photo.title && (
-                            <div className="pointer-events-none absolute inset-x-3.5 bottom-3 text-left">
-                              <p className="font-display font-bold text-base text-white truncate">
-                                {photo.title}
+                          <div className="relative aspect-[3/4] w-full overflow-hidden bg-canvas/60">
+                            <Image
+                              src={photo.url}
+                              alt={label}
+                              fill
+                              sizes="46vw"
+                              className="object-cover object-top transition-transform duration-500 group-active:scale-[0.98]"
+                            />
+                            <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-[2px] bg-black/70 text-white font-mono text-[10px] leading-none">
+                              {String(index + 1).padStart(2, "0")}
+                            </span>
+                          </div>
+                          <div className="px-2.5 py-2 border-t border-ink/10">
+                            <p className="font-display font-semibold text-sm text-ink truncate">
+                              {label}
+                            </p>
+                            {photo.description && (
+                              <p className="text-[11px] text-muted truncate mt-0.5">
+                                {photo.description}
                               </p>
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </button>
-                      </SketchFrame>
-                      {photo.description && (
-                        <p className="mt-2.5 text-xs text-muted leading-relaxed px-1">
-                          {photo.description}
-                        </p>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Tablet & Desktop 3-Lane Counter-Speed Parallax Exhibition */}
+                <div
+                  data-waifu-wall
+                  className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-start"
+                >
+                  {lanes.map((laneItems, laneIdx) => (
+                    <div
+                      key={laneIdx}
+                      data-waifu-lane={String(laneIdx + 1)}
+                      className={cn(
+                        "space-y-8 will-change-transform",
+                        laneIdx === 1 && "lg:mt-16",
+                        laneIdx === 2 && "lg:mt-8"
                       )}
-                    </article>
+                    >
+                      {laneItems.map(({ photo, index }, itemOrder) => {
+                        const label =
+                          photo.title && photo.title !== "Untitled"
+                            ? photo.title
+                            : `Plate ${String(index + 1).padStart(2, "0")}`;
+                        const ratioClass =
+                          LANE_RATIOS[laneIdx][itemOrder % LANE_RATIOS[laneIdx].length];
+                        const isActive = index === activeIdx;
+
+                        return (
+                          <article key={photo.id} className="group">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                selectCharacter(index);
+                                setLightboxIdx(index);
+                              }}
+                              className={cn(
+                                "block w-full text-left cursor-zoom-in rounded-[5px] border bg-paper/92 overflow-hidden transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                                isActive
+                                  ? "border-accent"
+                                  : "border-ink/15 hover:border-ink/35"
+                              )}
+                            >
+                              <div
+                                className={cn(
+                                  "relative w-full overflow-hidden bg-canvas/60",
+                                  ratioClass
+                                )}
+                              >
+                                <Image
+                                  src={photo.url}
+                                  alt={label}
+                                  fill
+                                  sizes="(max-width: 1024px) 46vw, 30vw"
+                                  className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                                />
+                                <span className="absolute top-3 left-3 px-2 py-0.5 rounded-[2px] bg-black/70 text-white font-mono text-[10px] tracking-[0.14em]">
+                                  {String(index + 1).padStart(2, "0")}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute top-3 right-3 w-8 h-8 rounded-[3px] bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <Maximize2 className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+
+                              <div className="px-3.5 py-3 border-t border-ink/10">
+                                <div className="flex items-baseline justify-between gap-3">
+                                  <p className="font-display font-semibold text-base text-ink truncate group-hover:text-accent transition-colors">
+                                    {label}
+                                  </p>
+                                  <span className="font-mono text-[11px] text-muted shrink-0">
+                                    #{String(index + 1).padStart(2, "0")}
+                                  </span>
+                                </div>
+                                {photo.description && (
+                                  <p className="mt-1 text-xs sm:text-sm text-muted leading-relaxed line-clamp-2">
+                                    {photo.description}
+                                  </p>
+                                )}
+                              </div>
+                            </button>
+                          </article>
+                        );
+                      })}
+                    </div>
                   ))}
                 </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* 2. Counter-Moving Spotlight Band */}
-        {images.length > 0 && (
-          <div
-            data-waifu-spotlight
-            className="pt-14 sm:pt-20 border-t border-ink/15"
-          >
-            <div className="grid grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10 items-center">
-              <div
-                data-waifu-spot-left
-                className="col-span-1 lg:col-span-3 order-2 lg:order-1 will-change-transform"
-              >
-                {spotlightLeft && (
-                  <SketchFrame
-                    showFrame={doodlesVisible}
-                    className="p-2 bg-ink/[0.03]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLightboxIdx(spotlightLeftEntry?.index ?? 0)
-                      }
-                      className="relative block w-full aspect-[4/5] overflow-hidden rounded-[2px] cursor-zoom-in"
-                    >
-                      <Image
-                        src={spotlightLeft.url}
-                        alt={spotlightLeft.title || "Waifu spotlight A"}
-                        fill
-                        sizes="(max-width: 1024px) 85vw, 24vw"
-                        className="object-cover object-top"
-                      />
-                    </button>
-                  </SketchFrame>
-                )}
               </div>
-
-              <div className="col-span-2 lg:col-span-6 order-1 lg:order-2 lg:px-4 space-y-4 sm:space-y-5 text-left lg:text-center min-w-0">
-                <h3 className="font-display font-extrabold tracking-tight leading-[1.02] text-[clamp(1.65rem,3.8vw,3rem)] text-balance">
-                  {c.spotlightTitle}
-                </h3>
-                {doodlesVisible && (
-                  <div className="lg:flex lg:justify-center">
-                    <ScribbleUnderline
-                      className="w-32 sm:w-40 text-orange/80"
-                      animated={false}
-                    />
-                  </div>
-                )}
-                <p className="text-base sm:text-lg text-ink/80 leading-relaxed max-w-lg lg:mx-auto">
-                  {c.spotlightBody}
-                </p>
-              </div>
-
-              <div
-                data-waifu-spot-right
-                className="col-span-1 lg:col-span-3 order-3 will-change-transform"
-              >
-                {spotlightRight && (
-                  <SketchFrame
-                    showFrame={doodlesVisible}
-                    className="p-2 bg-ink/[0.03]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLightboxIdx(
-                          spotlightRightEntry?.index ??
-                            (images.length > 1 ? 1 : 0)
-                        )
-                      }
-                      className="relative block w-full aspect-[3/4] overflow-hidden rounded-[2px] cursor-zoom-in"
-                    >
-                      <Image
-                        src={spotlightRight.url}
-                        alt={spotlightRight.title || "Waifu spotlight B"}
-                        fill
-                        sizes="(max-width: 1024px) 60vw, 24vw"
-                        className="object-cover object-top"
-                      />
-                    </button>
-                  </SketchFrame>
-                )}
-              </div>
-            </div>
+            )}
           </div>
         )}
       </div>
@@ -502,7 +676,10 @@ export function WaifuParallaxSection({
       <PhotoLightbox
         images={images}
         index={lightboxIdx}
-        onIndexChange={setLightboxIdx}
+        onIndexChange={(next) => {
+          setLightboxIdx(next);
+          setActiveIdx(next);
+        }}
         onClose={() => setLightboxIdx(null)}
       />
     </section>

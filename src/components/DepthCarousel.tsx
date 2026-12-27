@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface DepthCarouselItem {
@@ -24,10 +24,11 @@ interface DepthCarouselProps {
 }
 
 /**
- * React Bits-style 3D Depth Carousel:
- * - Active photo sits front-and-center; neighbors recede in 3D perspective depth
- * - Supports pointer drag / touch swipe, click side card to focus, click center card to zoom
- * - Keyboard ArrowLeft / ArrowRight + Prev/Next controls
+ * Interactive 3D Perspective Stack Carousel:
+ * - Active frame sits front-and-center; adjacent frames recede along Z-axis
+ * - Balanced near-square card geometry accommodates both landscape and portrait photography
+ * - Supports drag/swipe, non-passive horizontal wheel/touch lock (never triggers browser Back/Forward),
+ *   keyboard ArrowLeft/ArrowRight, and click-to-inspect lightbox
  */
 export function DepthCarousel({
   items,
@@ -49,9 +50,10 @@ export function DepthCarousel({
     },
     [active, activeIndex, onActiveChange]
   );
+
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [cardMetrics, setCardMetrics] = useState({ width: 320, spread: 210 });
+  const [cardMetrics, setCardMetrics] = useState({ width: 380, spread: 235 });
   const stageRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<{
     x: number;
@@ -68,11 +70,11 @@ export function DepthCarousel({
   useEffect(() => {
     const update = () => {
       if (window.innerWidth < 640) {
-        setCardMetrics({ width: 230, spread: 118 });
+        setCardMetrics({ width: 256, spread: 132 });
       } else if (window.innerWidth < 1024) {
-        setCardMetrics({ width: 290, spread: 175 });
+        setCardMetrics({ width: 340, spread: 195 });
       } else {
-        setCardMetrics({ width: 340, spread: 225 });
+        setCardMetrics({ width: 420, spread: 255 });
       }
     };
     update();
@@ -94,7 +96,6 @@ export function DepthCarousel({
     [count, setActive]
   );
 
-  // Shortest circular signed offset from active index
   const getOffset = (idx: number) => {
     let diff = idx - active;
     if (diff > count / 2) diff -= count;
@@ -121,7 +122,6 @@ export function DepthCarousel({
     const dx = e.clientX - st.x;
     const dy = e.clientY - st.y;
 
-    // If user is clearly scrolling vertically on touch, yield to page scroll
     if (!st.captured && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
       dragStartRef.current = null;
       setIsDragging(false);
@@ -167,7 +167,7 @@ export function DepthCarousel({
     setDragX(0);
   };
 
-  // Prevent browser history back/forward navigation on trackpad wheel & touch swipe
+  // Non-passive listeners stop horizontal trackpad/touch swipe from triggering browser Back/Forward
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || count <= 1) return;
@@ -177,7 +177,6 @@ export function DepthCarousel({
       const isShiftWheel = e.shiftKey && Math.abs(e.deltaY) > 0;
       if (!isHorizontal && !isShiftWheel) return;
 
-      // Must be non-passive preventDefault to stop browser two-finger Back/Forward swipe
       e.preventDefault();
       e.stopPropagation();
 
@@ -241,14 +240,14 @@ export function DepthCarousel({
   if (count === 0) return null;
 
   const activeItem = items[active];
-  const cardHeight = Math.round(cardMetrics.width * 1.22);
+  const cardHeight = Math.round(cardMetrics.width * 0.86);
 
   return (
     <div
       tabIndex={0}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Documentation Depth Carousel"
+      aria-label="Documentation 3D Stack"
       onKeyDown={onKeyDown}
       className={cn(
         "relative w-full select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[6px]",
@@ -263,8 +262,8 @@ export function DepthCarousel({
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         style={{
-          height: cardHeight + 48,
-          perspective: "1200px",
+          height: cardHeight + 56,
+          perspective: "1300px",
           touchAction: "pan-y",
           overscrollBehaviorX: "contain",
         }}
@@ -276,9 +275,7 @@ export function DepthCarousel({
         {items.map((item, idx) => {
           const offset = getOffset(idx);
           const abs = Math.abs(offset);
-          const isVisible = abs <= 2;
-
-          if (!isVisible) return null;
+          if (abs > 2) return null;
 
           const dragFraction = isDragging
             ? Math.max(-0.5, Math.min(0.5, dragX / cardMetrics.spread))
@@ -287,10 +284,10 @@ export function DepthCarousel({
           const effAbs = Math.abs(effOffset);
 
           const translateX = effOffset * cardMetrics.spread;
-          const translateZ = -effAbs * 145;
-          const rotateY = -effOffset * 16;
-          const scale = Math.max(0.68, 1 - effAbs * 0.14);
-          const opacity = Math.max(0.28, 1 - effAbs * 0.32);
+          const translateZ = -effAbs * 155;
+          const rotateY = -effOffset * 15;
+          const scale = Math.max(0.7, 1 - effAbs * 0.14);
+          const opacity = Math.max(0.3, 1 - effAbs * 0.34);
           const zIndex = 30 - Math.round(effAbs * 10);
           const isCenter = offset === 0;
 
@@ -299,9 +296,7 @@ export function DepthCarousel({
               key={item.id}
               type="button"
               aria-label={
-                isCenter
-                  ? `Inspect ${item.alt}`
-                  : `Focus ${item.alt}`
+                isCenter ? `Inspect ${item.alt}` : `Focus ${item.alt}`
               }
               onClick={() => {
                 if (suppressClickRef.current) return;
@@ -330,10 +325,10 @@ export function DepthCarousel({
                 transformStyle: "preserve-3d",
               }}
               className={cn(
-                "absolute rounded-[8px] overflow-hidden border bg-paper transition-shadow",
+                "group absolute rounded-[6px] overflow-hidden border bg-paper transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 isCenter
-                  ? "border-ink/35 shadow-[0_26px_60px_-20px_rgba(0,0,0,0.65)] cursor-zoom-in"
-                  : "border-ink/15 shadow-[0_14px_32px_-16px_rgba(0,0,0,0.45)] cursor-pointer"
+                  ? "border-ink/35 shadow-[0_28px_64px_-22px_rgba(0,0,0,0.65)] cursor-zoom-in"
+                  : "border-ink/15 shadow-[0_14px_30px_-16px_rgba(0,0,0,0.45)] cursor-pointer"
               )}
             >
               <Image
@@ -341,14 +336,23 @@ export function DepthCarousel({
                 alt={item.alt}
                 fill
                 draggable={false}
-                sizes="(max-width: 640px) 230px, (max-width: 1024px) 290px, 340px"
+                sizes="(max-width: 640px) 256px, (max-width: 1024px) 340px, 420px"
                 className="object-cover pointer-events-none"
               />
-              {/* Subtle vignette on recessed cards so center card pops */}
-              {!isCenter && (
+              <span className="pointer-events-none absolute top-3 left-3 px-2 py-0.5 rounded-[2px] bg-black/65 text-white font-mono text-[10px] tracking-[0.14em]">
+                {String(idx + 1).padStart(2, "0")}
+              </span>
+              {isCenter ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-3 w-8 h-8 rounded-[3px] bg-black/65 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </span>
+              ) : (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-black/25"
+                  className="pointer-events-none absolute inset-0 bg-black/30"
                 />
               )}
             </motion.button>
@@ -356,49 +360,37 @@ export function DepthCarousel({
         })}
       </div>
 
-      {/* Controls & Active Caption */}
-      <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Caption & Stepper Bar */}
+      <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4 px-1">
         <div className="min-w-0 text-center sm:text-left">
-          {activeItem?.title && (
-            <p className="font-display font-bold text-base sm:text-lg text-ink truncate">
-              {activeItem.title}
-            </p>
-          )}
+          <p className="font-display font-semibold text-base sm:text-lg text-ink truncate">
+            {activeItem?.title || `Frame ${String(active + 1).padStart(2, "0")}`}
+          </p>
           {activeItem?.subtitle && (
-            <p className="text-xs sm:text-sm text-muted truncate max-w-md">
+            <p className="text-xs sm:text-sm text-muted truncate max-w-lg mt-0.5">
               {activeItem.subtitle}
             </p>
           )}
         </div>
 
         {count > 1 && (
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => step(-1)}
-              aria-label="Previous photo"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-[3px] border border-ink/25 bg-paper text-ink hover:bg-ink hover:text-canvas active:scale-95 transition-all"
+              aria-label="Foto sebelumnya"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-[4px] border border-ink/20 bg-paper text-ink hover:bg-ink hover:text-canvas active:scale-95 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             </button>
-
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-              {items.map((it, i) => (
-                <span
-                  key={it.id}
-                  className={cn(
-                    "h-1.5 rounded-full transition-all duration-300",
-                    i === active ? "w-6 bg-accent" : "w-1.5 bg-ink/25"
-                  )}
-                />
-              ))}
-            </div>
-
+            <span className="font-mono text-xs tracking-[0.16em] text-muted px-2 tabular-nums">
+              {String(active + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            </span>
             <button
               type="button"
               onClick={() => step(1)}
-              aria-label="Next photo"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-[3px] border border-ink/25 bg-paper text-ink hover:bg-ink hover:text-canvas active:scale-95 transition-all"
+              aria-label="Foto berikutnya"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-[4px] border border-ink/20 bg-paper text-ink hover:bg-ink hover:text-canvas active:scale-95 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
