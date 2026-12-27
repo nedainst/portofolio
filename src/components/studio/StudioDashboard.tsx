@@ -1704,7 +1704,7 @@ export function StudioDashboard({
                       <input
                         type="range"
                         min={60}
-                        max={160}
+                        max={220}
                         step={2}
                         value={photoScale}
                         onChange={(e) =>

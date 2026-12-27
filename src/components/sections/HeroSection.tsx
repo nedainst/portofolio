@@ -134,8 +134,8 @@ export function HeroSection({
       if (titleRef.current) {
         tl.fromTo(
           titleRef.current,
-          { yPercent: 58, opacity: 0.2, scale: 0.94 },
-          { yPercent: -10, opacity: 1, scale: 1 },
+          { yPercent: 42, opacity: 0.45, scale: 0.94 },
+          { yPercent: -8, opacity: 1, scale: 1 },
           0
         );
       }
@@ -173,7 +173,7 @@ export function HeroSection({
     copy?.heroOutlineText?.trim() || "WELCOME TO MY PORTOFOLIO";
   const photoScale = Math.max(
     60,
-    Math.min(160, Number(copy?.heroPhotoScale) || 100)
+    Math.min(220, Number(copy?.heroPhotoScale) || 100)
   );
   const photoOffsetY = Math.max(
     -120,
@@ -307,10 +307,10 @@ export function HeroSection({
           </div>
 
           {/* LAYER 3: GIANT SANDWICHED HERO TYPOGRAPHY (Rises between mountain & portrait) */}
-          <div className="pointer-events-none absolute inset-x-0 top-[29%] sm:top-[27%] md:top-[25%] z-[8] flex justify-center px-4 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-[20%] sm:top-[18%] md:top-[16%] z-[8] flex justify-center px-4 text-center">
             <h1
               ref={titleRef}
-              className="font-display font-black uppercase text-white tracking-[-0.025em] leading-[0.98] text-[clamp(1.85rem,6.8vw,6rem)] max-w-[16ch] drop-shadow-[0_12px_36px_rgba(3,7,18,0.85)] will-change-transform select-none"
+              className="font-display font-black uppercase text-white tracking-[-0.03em] leading-[0.94] text-[clamp(2.4rem,8.4vw,8.25rem)] max-w-[14ch] drop-shadow-[0_14px_40px_rgba(3,7,18,0.88)] will-change-transform select-none"
             >
               {heroTitle}
             </h1>
@@ -327,19 +327,19 @@ export function HeroSection({
                   transform: `translateY(${photoOffsetY}px) scale(${photoScale / 100})`,
                   transformOrigin: "bottom center",
                 }}
-                className="relative w-[78vw] max-w-[340px] sm:max-w-[430px] md:max-w-[490px] h-[54vh] sm:h-[62vh] md:h-[66vh] -mb-6"
+                className="relative w-[94vw] max-w-[540px] sm:max-w-[680px] md:max-w-[780px] lg:max-w-[860px] h-[74vh] sm:h-[80vh] md:h-[84vh] lg:h-[88vh] -mb-4"
               >
                 <Image
                   src={portraitSrc}
                   alt={ownerName}
                   fill
                   priority
-                  sizes="(max-width: 640px) 78vw, 490px"
+                  sizes="(max-width: 640px) 94vw, (max-width: 1024px) 780px, 860px"
                   style={{
                     WebkitMaskImage:
-                      "linear-gradient(to bottom, black 72%, transparent 100%)",
+                      "linear-gradient(to bottom, black 78%, transparent 100%)",
                     maskImage:
-                      "linear-gradient(to bottom, black 72%, transparent 100%)",
+                      "linear-gradient(to bottom, black 78%, transparent 100%)",
                   }}
                   className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(3,7,18,0.9)]"
                 />
