@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HalftoneReveal } from "../HalftoneReveal";
 import { type LanyardSettingsConfig } from "../3d/SceneLoader";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
+import { usePortfolioTheme } from "../layout/ThemeProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
@@ -76,6 +77,7 @@ export function HeroSection({
     scrollTo,
   } = useAnimationConfig();
   const { introRevealed } = useWelcomeIntroState();
+  const { theme } = usePortfolioTheme();
 
   // Clean one-shot entrance on Scroll Down rail (portrait uses HalftoneReveal)
   useEffect(() => {
@@ -229,11 +231,14 @@ export function HeroSection({
             <HalftoneReveal
               src={portraitSrc}
               alt={ownerName}
-              ready={introRevealed}
+              theme={theme}
+              fit="contain"
+              cellSize={6.5}
+              angle={45}
+              dotScale={1.08}
+              revealRadius={180}
+              softness={0.62}
               reducedMotion={reducedMotion}
-              dotGrid={11}
-              durationMs={1550}
-              direction="bottom-up"
               sizes="(max-width: 640px) 96vw, (max-width: 1024px) 820px, 980px"
               imgClassName="drop-shadow-[0_24px_48px_rgba(0,0,0,0.35)]"
             />
