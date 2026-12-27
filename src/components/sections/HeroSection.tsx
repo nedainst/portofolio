@@ -92,7 +92,7 @@ export function HeroSection({
 
     if (!introRevealed) {
       gsap.set(root.querySelectorAll(".hero-reveal, .hero-portrait-wrap"), {
-        y: 22,
+        y: 28,
         opacity: 0,
       });
       return;
@@ -103,11 +103,10 @@ export function HeroSection({
       if (portrait) {
         gsap.fromTo(
           portrait,
-          { y: 32, opacity: 0, scale: 0.96 },
+          { y: 36, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            scale: 1,
             duration: 0.9,
             delay: 0.08,
             ease: "power3.out",
@@ -136,7 +135,7 @@ export function HeroSection({
     return () => ctx.revert();
   }, [gsapEnabled, introRevealed]);
 
-  // Layered scroll parallax: outline text drifts horizontally, portrait drifts smoothly vertically
+  // Layered scroll parallax: outline text drifts horizontally, portrait anchors cleanly
   useEffect(() => {
     const root = containerRef.current;
     if (!root || !gsapEnabled || !parallaxEnabled || reducedMotion) return;
@@ -152,7 +151,7 @@ export function HeroSection({
           strokeBand,
           { xPercent: 0 },
           {
-            xPercent: -8 * mult,
+            xPercent: -9 * mult,
             ease: "none",
             scrollTrigger: {
               trigger: root,
@@ -170,7 +169,7 @@ export function HeroSection({
       );
       if (portraitLayer) {
         gsap.to(portraitLayer, {
-          y: 36 * mult,
+          y: 28 * mult,
           ease: "none",
           scrollTrigger: {
             trigger: root,
@@ -193,72 +192,67 @@ export function HeroSection({
     <section
       id="home"
       ref={containerRef}
-      className="relative min-h-[100dvh] pt-20 pb-10 sm:pt-24 sm:pb-12 flex items-center justify-center overflow-hidden"
+      className="relative h-[100dvh] min-h-[580px] max-h-[1080px] pt-16 pb-0 flex flex-col justify-end items-center overflow-hidden"
     >
       {/* Semantic H1 for SEO & accessibility */}
       <h1 className="sr-only">
         {ownerName} - {mainRole}
       </h1>
 
-      {/* CENTERED STAGE: Outline Typography & Portrait share the exact same vertical center */}
-      <div className="relative w-full flex items-center justify-center">
-        {/* LAYER 1: MONUMENTAL HOLLOW OUTLINE NAME (Locked symmetrically behind portrait center) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 overflow-hidden"
-        >
-          <div data-hero-stroke className="will-change-transform">
-            <div
-              className="flex items-center w-max animate-marquee"
-              style={
-                {
-                  "--duration": reducedMotion ? "0s" : "28s",
-                  "--gap": "0rem",
-                } as React.CSSProperties
-              }
-            >
-              {Array.from({ length: 6 }).map((_, i) => (
-                <span
-                  key={i}
-                  style={{
-                    WebkitTextStroke:
-                      "1.6px color-mix(in srgb, var(--fg-primary) 48%, transparent)",
-                    color: "transparent",
-                  }}
-                  className="font-display font-bold uppercase tracking-[-0.02em] leading-[0.9] text-[clamp(4.75rem,15vw,13.5rem)] whitespace-nowrap pr-12 sm:pr-16"
-                >
-                  {giantName}
-                </span>
-              ))}
-            </div>
+      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY (Exact mid-frame behind portrait) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-x-0 top-[50%] -translate-y-1/2 z-10 overflow-hidden"
+      >
+        <div data-hero-stroke className="will-change-transform">
+          <div
+            className="flex items-center w-max animate-marquee"
+            style={
+              {
+                "--duration": reducedMotion ? "0s" : "30s",
+                "--gap": "0rem",
+              } as React.CSSProperties
+            }
+          >
+            {Array.from({ length: 6 }).map((_, i) => (
+              <span
+                key={i}
+                style={{
+                  WebkitTextStroke:
+                    "1.5px color-mix(in srgb, var(--fg-primary) 55%, transparent)",
+                  color: "transparent",
+                }}
+                className="font-display font-bold uppercase tracking-[0.02em] leading-[0.86] text-[clamp(6rem,20vw,18.5rem)] whitespace-nowrap pr-14 sm:pr-20"
+              >
+                {giantName}
+              </span>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* LAYER 2: PROPORTIONAL CENTERED 4:5 PORTRAIT */}
-        <div
-          data-hero-portrait
-          className="hero-portrait-wrap relative z-20 w-[74vw] max-w-[300px] sm:max-w-[350px] lg:max-w-[390px] aspect-[4/5] will-change-transform"
-        >
-          {portraitSrc ? (
-            <div className="relative w-full h-full rounded-[12px] overflow-hidden ring-1 ring-ink/15 bg-paper shadow-[0_32px_80px_-24px_rgba(0,0,0,0.65)]">
-              <Image
-                src={portraitSrc}
-                alt={ownerName}
-                fill
-                priority
-                fetchPriority="high"
-                sizes="(max-width: 640px) 300px, (max-width: 1024px) 350px, 390px"
-                className="object-cover object-center"
-              />
-            </div>
-          ) : (
-            <div className="w-full h-full rounded-[12px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                {ac.emptyPortraitLabel}
-              </span>
-            </div>
-          )}
-        </div>
+      {/* LAYER 2: FRAMELESS BOTTOM-ANCHORED PORTRAIT (No box, no border, flush to bottom edge) */}
+      <div
+        data-hero-portrait
+        className="hero-portrait-wrap relative z-20 w-[92vw] max-w-[460px] sm:max-w-[540px] lg:max-w-[620px] h-[78vh] sm:h-[82vh] lg:h-[85vh] flex items-end justify-center pointer-events-none will-change-transform"
+      >
+        {portraitSrc ? (
+          <Image
+            src={portraitSrc}
+            alt={ownerName}
+            fill
+            priority
+            fetchPriority="high"
+            sizes="(max-width: 640px) 92vw, (max-width: 1024px) 540px, 620px"
+            className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
+          />
+        ) : (
+          <div className="w-72 h-96 mb-8 rounded-[10px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+              {ac.emptyPortraitLabel}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* LAYER 3: VERTICAL SCROLL DOWN RAIL (Bottom-Right) */}
