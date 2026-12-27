@@ -1731,7 +1731,7 @@ export function StudioDashboard({
                       <input
                         type="range"
                         min={50}
-                        max={160}
+                        max={220}
                         step={2}
                         value={photoScale}
                         onChange={(e) =>
@@ -1752,8 +1752,8 @@ export function StudioDashboard({
                       </div>
                       <input
                         type="range"
-                        min={-150}
-                        max={150}
+                        min={-200}
+                        max={200}
                         step={5}
                         value={photoOffsetY}
                         onChange={(e) =>
@@ -1775,7 +1775,7 @@ export function StudioDashboard({
                       <input
                         type="range"
                         min={50}
-                        max={160}
+                        max={220}
                         step={2}
                         value={textScale}
                         onChange={(e) =>
@@ -1796,8 +1796,8 @@ export function StudioDashboard({
                       </div>
                       <input
                         type="range"
-                        min={-150}
-                        max={150}
+                        min={-200}
+                        max={200}
                         step={5}
                         value={textOffsetY}
                         onChange={(e) =>

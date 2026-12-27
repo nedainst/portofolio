@@ -176,23 +176,23 @@ export function HeroSection({
     "THIEYY"
   ).toUpperCase();
 
-  const photoScale = Math.max(50, Math.min(160, Number(c.heroPhotoScale) || 100));
-  const photoOffsetY = Math.max(-150, Math.min(150, Number(c.heroPhotoOffsetY) || 0));
-  const textScale = Math.max(50, Math.min(160, Number(c.heroTextScale) || 100));
-  const textOffsetY = Math.max(-150, Math.min(150, Number(c.heroTextOffsetY) || 0));
+  const photoScale = Math.max(50, Math.min(220, Number(c.heroPhotoScale) || 100));
+  const photoOffsetY = Math.max(-200, Math.min(200, Number(c.heroPhotoOffsetY) || 0));
+  const textScale = Math.max(50, Math.min(220, Number(c.heroTextScale) || 100));
+  const textOffsetY = Math.max(-200, Math.min(200, Number(c.heroTextOffsetY) || 0));
 
   return (
     <section
       id="home"
       ref={containerRef}
-      className="relative h-[100dvh] min-h-[580px] max-h-[1080px] pt-16 pb-0 flex flex-col justify-end items-center overflow-hidden"
+      className="relative h-[100dvh] min-h-[580px] max-h-[1120px] pt-16 pb-0 flex flex-col justify-end items-center overflow-hidden"
     >
       {/* Semantic H1 for SEO & accessibility */}
       <h1 className="sr-only">
         {ownerName} - {mainRole}
       </h1>
 
-      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY (Customizable size & vertical position) */}
+      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY (Seamless dual-track loop, zero gaps on ultrawide) */}
       <div
         aria-hidden="true"
         style={{
@@ -201,40 +201,45 @@ export function HeroSection({
         className="pointer-events-none select-none absolute inset-x-0 -translate-y-1/2 z-10 overflow-hidden"
       >
         <div data-hero-stroke className="will-change-transform">
-          <div
-            className="flex items-center w-max animate-marquee"
-            style={
-              {
-                "--duration": reducedMotion ? "0s" : "30s",
-                "--gap": "0rem",
-              } as React.CSSProperties
-            }
-          >
-            {Array.from({ length: 6 }).map((_, i) => (
-              <span
-                key={i}
-                style={{
-                  WebkitTextStroke:
-                    "1.5px color-mix(in srgb, var(--fg-primary) 55%, transparent)",
-                  color: "transparent",
-                  fontSize: `calc(clamp(5.25rem, 17vw, 15.5rem) * ${textScale / 100})`,
-                }}
-                className="font-display font-bold uppercase tracking-[0.02em] leading-[0.86] whitespace-nowrap pr-14 sm:pr-20"
+          <div className="flex w-max">
+            {[0, 1].map((trackIdx) => (
+              <div
+                key={trackIdx}
+                className="flex shrink-0 items-center animate-marquee"
+                style={
+                  {
+                    "--duration": reducedMotion ? "0s" : "34s",
+                    "--gap": "0rem",
+                  } as React.CSSProperties
+                }
               >
-                {giantName}
-              </span>
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      WebkitTextStroke:
+                        "1.75px color-mix(in srgb, var(--fg-primary) 52%, transparent)",
+                      color: "transparent",
+                      fontSize: `calc(clamp(7.5rem, 22vw, 22rem) * ${textScale / 100})`,
+                    }}
+                    className="font-display font-bold uppercase tracking-[0.02em] leading-[0.84] whitespace-nowrap pr-14 sm:pr-24"
+                  >
+                    {giantName}
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* LAYER 2: ROCK-STEADY FRAMELESS BOTTOM-ANCHORED PORTRAIT (Customizable scale & vertical offset) */}
+      {/* LAYER 2: LARGE FRAMELESS BOTTOM-ANCHORED CUTOUT PORTRAIT */}
       <div
         style={{
-          transform: `translateY(${photoOffsetY}px) scale(${photoScale / 100})`,
+          transform: `translateY(${photoOffsetY}px) scale(${(photoScale / 100) * 1.25})`,
           transformOrigin: "bottom center",
         }}
-        className="relative z-20 w-[92vw] max-w-[520px] sm:max-w-[620px] lg:max-w-[740px] h-[74vh] sm:h-[78vh] lg:h-[82vh] flex items-end justify-center pointer-events-none"
+        className="relative z-20 w-[96vw] max-w-[680px] sm:max-w-[820px] lg:max-w-[980px] h-[84vh] sm:h-[88vh] lg:h-[92vh] flex items-end justify-center pointer-events-none"
       >
         <div className="hero-portrait-inner relative w-full h-full">
           {portraitSrc ? (
@@ -244,8 +249,8 @@ export function HeroSection({
               fill
               priority
               fetchPriority="high"
-              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 620px, 740px"
-              className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
+              sizes="(max-width: 640px) 96vw, (max-width: 1024px) 820px, 980px"
+              className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.35)]"
             />
           ) : (
             <div className="w-72 h-96 mx-auto mb-8 rounded-[10px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
