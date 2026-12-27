@@ -95,7 +95,6 @@ export function HeroSection({
   void doodlesVisible;
   void lightAccent;
   void darkAccent;
-  void copy;
   void aboutCopy;
 
   const runwayRef = useRef<HTMLDivElement>(null);
@@ -170,6 +169,16 @@ export function HeroSection({
   }, [shouldParallax]);
 
   const portraitSrc = portraitImage || hero.profileImage || "";
+  const heroTitle =
+    copy?.heroOutlineText?.trim() || "WELCOME TO MY PORTOFOLIO";
+  const photoScale = Math.max(
+    60,
+    Math.min(160, Number(copy?.heroPhotoScale) || 100)
+  );
+  const photoOffsetY = Math.max(
+    -120,
+    Math.min(120, Number(copy?.heroPhotoOffsetY) || 0)
+  );
 
   return (
     <section
@@ -303,7 +312,7 @@ export function HeroSection({
               ref={titleRef}
               className="font-display font-black uppercase text-white tracking-[-0.025em] leading-[0.98] text-[clamp(1.85rem,6.8vw,6rem)] max-w-[16ch] drop-shadow-[0_12px_36px_rgba(3,7,18,0.85)] will-change-transform select-none"
             >
-              WELCOME TO MY PORTOFOLIO
+              {heroTitle}
             </h1>
           </div>
 
@@ -313,7 +322,13 @@ export function HeroSection({
             className="relative z-[12] w-full flex flex-col items-center justify-end will-change-transform pointer-events-none"
           >
             {portraitSrc && (
-              <div className="relative w-[78vw] max-w-[340px] sm:max-w-[430px] md:max-w-[490px] h-[54vh] sm:h-[62vh] md:h-[66vh] -mb-6">
+              <div
+                style={{
+                  transform: `translateY(${photoOffsetY}px) scale(${photoScale / 100})`,
+                  transformOrigin: "bottom center",
+                }}
+                className="relative w-[78vw] max-w-[340px] sm:max-w-[430px] md:max-w-[490px] h-[54vh] sm:h-[62vh] md:h-[66vh] -mb-6"
+              >
                 <Image
                   src={portraitSrc}
                   alt={ownerName}

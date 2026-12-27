@@ -24,8 +24,23 @@ const useIsomorphicLayoutEffect =
  *   completely eliminating Chrome GPU texture-tile clipping glitches!
  * - 100% reversible on scroll up, native CSS sticky (zero GSAP pin jitter)
  */
-export function PortfolioPortalSection() {
+export function PortfolioPortalSection({
+  word = "PORTOFOLIO",
+}: {
+  word?: string;
+}) {
+  const letters = React.useMemo(() => {
+    const clean = (word || "PORTOFOLIO")
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "")
+      .slice(0, 14);
+    const chars = Array.from(clean || "PORTOFOLIO");
+    return chars.length > 0 ? chars : [...PORTAL_LETTERS];
+  }, [word]);
+
   const [selectedIdx, setSelectedIdx] = useState<number>(2); // "R" default
+  const safeSelectedIdx = Math.min(selectedIdx, Math.max(0, letters.length - 1));
   const [originPct, setOriginPct] = useState<number>(25);
   const [stageOriginPct, setStageOriginPct] = useState<number>(30);
 
@@ -44,7 +59,7 @@ export function PortfolioPortalSection() {
   // Scale-invariant center measurement using layout offsetLeft / offsetWidth
   useIsomorphicLayoutEffect(() => {
     const wordEl = wordRef.current;
-    const letterEl = letterRefs.current[selectedIdx];
+    const letterEl = letterRefs.current[safeSelectedIdx];
     if (!wordEl || !letterEl) return;
 
     const measureOrigin = () => {
@@ -64,7 +79,7 @@ export function PortfolioPortalSection() {
     measureOrigin();
     window.addEventListener("resize", measureOrigin, { passive: true });
     return () => window.removeEventListener("resize", measureOrigin);
-  }, [selectedIdx]);
+  }, [safeSelectedIdx, letters.length]);
 
   // Glitch-free scrubbed letter-zoom + centered light-portal handoff
   useEffect(() => {
@@ -156,8 +171,8 @@ export function PortfolioPortalSection() {
             style={{ transformOrigin: `${originPct}% 50%` }}
             className="relative z-10 inline-flex items-center justify-center px-3 sm:px-6 select-none"
           >
-            {PORTAL_LETTERS.map((char, idx) => {
-              const isSelected = selectedIdx === idx;
+            {letters.map((char, idx) => {
+              const isSelected = safeSelectedIdx === idx;
               return (
                 <button
                   key={`${char}-${idx}`}
@@ -167,7 +182,7 @@ export function PortfolioPortalSection() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={`Letter ${char} (${idx + 1} of ${PORTAL_LETTERS.length})`}
+                  aria-label={`Letter ${char} (${idx + 1} of ${letters.length})`}
                   onClick={() => setSelectedIdx(idx)}
                   className="relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] text-white hover:text-[#60a5fa] transition-colors duration-200 focus:outline-none focus-visible:text-[#2c67ed]"
                 >

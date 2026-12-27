@@ -251,7 +251,7 @@ export function PortfolioShell({
             />
 
             {/* 04. SCROLL-ZOOM PORTOFOLIO LETTER PORTAL (Dark #030712 -> Light #fafafa) */}
-            <PortfolioPortalSection />
+            <PortfolioPortalSection word={sectionCopy.hero.portalWord} />
           </div>
 
           {/* =================================================================

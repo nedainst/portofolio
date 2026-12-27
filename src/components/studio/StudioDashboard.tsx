@@ -7,16 +7,13 @@ import {
   Settings,
   Sparkles,
   User,
-  Wrench,
   FolderKanban,
   Briefcase,
   GraduationCap,
   Image as ImageIcon,
   Share2,
-  Palette,
   Sliders,
   Globe,
-  Mail,
   Eye,
   Monitor,
   Smartphone,
@@ -33,7 +30,6 @@ import {
   Search,
   CheckCircle2,
   Zap,
-  ArrowRight,
   ExternalLink,
   Mountain,
   Camera,
@@ -130,7 +126,7 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "overview",
         label: "Overview",
-        description: "Ringkasan statistik website dan peta cepat untuk mengedit tiap section homepage.",
+        description: "Ringkasan statistik website dan peta cepat untuk mengedit tiap section Two-Zone homepage.",
         saveMode: "none",
         icon: LayoutDashboard,
         keywords: "dashboard home ringkasan cepat",
@@ -138,7 +134,7 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "feedback",
         label: "Saran & Kritik",
-        description: "Kelola saran, kritik, dan upvote dari pengunjung website.",
+        description: "Kelola saran, kritik privat, dan upvote website dari pengunjung.",
         saveMode: "instant",
         icon: Sparkles,
         keywords: "saran kritik feedback upvote balasan komentar",
@@ -146,49 +142,57 @@ const SIDEBAR_GROUPS: Array<{
     ],
   },
   {
-    group: "Profile & Identity",
+    group: "Dark Zone (Atas)",
     items: [
       {
         id: "hero",
-        label: "Hero & Intro",
-        description: "Atur greeting, judul utama, subjudul, deskripsi, dan tombol CTA di bagian atas homepage.",
+        label: "Hero & Portal",
+        description: "Atur teks raksasa Hero Parallax, ukuran foto portrait, dan kata zoom portal PORTOFOLIO.",
         saveMode: "draft",
         icon: Sparkles,
-        keywords: "hero banner atas greeting heading cta",
+        keywords: "hero banner atas parallax gunung bulan portal portofolio zoom",
       },
       {
         id: "about",
         label: "About & Discord",
-        description: "Edit bio, foto profil, filosofi, minat, dan profil Discord live di section About Me.",
+        description: "Edit bio, foto portrait, filosofi, minat, dan kartu profil Discord live di Dark Zone.",
         saveMode: "draft",
         icon: User,
         keywords: "tentang saya bio profil foto discord",
       },
       {
-        id: "socials",
-        label: "Social Links",
-        description: "Kelola tautan media sosial dan profil eksternal di Hero & Contact.",
+        id: "education",
+        label: "Education",
+        description: "Kelola riwayat pendidikan, logo institusi, jurusan, dan tahun pada Spotlight Timeline.",
         saveMode: "instant",
-        icon: Share2,
-        keywords: "sosial media github linkedin instagram discord link",
+        icon: GraduationCap,
+        keywords: "pendidikan kuliah sekolah timeline spotlight",
+      },
+      {
+        id: "experience",
+        label: "Experience",
+        description: "Kelola riwayat pengalaman kerja, peran, dan organisasi pada Spotlight Timeline.",
+        saveMode: "instant",
+        icon: Briefcase,
+        keywords: "pengalaman kerja karir timeline spotlight",
       },
     ],
   },
   {
-    group: "Showcase & Media",
+    group: "Light Zone (Showcase)",
     items: [
       {
         id: "projects",
         label: "Projects",
-        description: "Tambah, edit, dan urutkan proyek web/aplikasi di folder Projects.",
+        description: "Kelola proyek web/aplikasi untuk 3D Glass Folder & carousel Portofolio.",
         saveMode: "instant",
         icon: FolderKanban,
-        keywords: "proyek karya portfolio works web app",
+        keywords: "proyek karya portfolio works web app folder carousel",
       },
       {
         id: "photography",
         label: "Photography",
-        description: "Kelola folder & galeri foto halaman Photography.",
+        description: "Kelola foto untuk 3D Glass Folder, tab Photography, dan halaman /works/photography.",
         saveMode: "instant",
         icon: Camera,
         keywords: "photography fotografi foto galeri folder",
@@ -196,18 +200,26 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "films",
         label: "Short Films",
-        description: "Kelola poster, detail, dan video embed untuk halaman Short Films.",
+        description: "Kelola poster, detail, dan video embed untuk 3D Glass Folder & tab Short Films.",
         saveMode: "instant",
         icon: Film,
         keywords: "short film video cinema reel youtube vimeo",
       },
       {
+        id: "gallery",
+        label: "Memory Archive",
+        description: "Kelola foto untuk terowongan 3D Z-Axis Fly-Through & mosaik Memory Archive.",
+        saveMode: "instant",
+        icon: ImageIcon,
+        keywords: "galeri foto archive 3d tunnel memory documentation",
+      },
+      {
         id: "github",
-        label: "GitHub Profile",
-        description: "Atur username GitHub, heatmap kontribusi, Language DNA, dan repositori unggulan.",
+        label: "GitHub & Tech Stack",
+        description: "Atur username GitHub untuk Tech Stack otomatis (byte API), heatmap, dan repositori.",
         saveMode: "draft",
         icon: Globe,
-        keywords: "github profile repo commit heatmap open source code",
+        keywords: "github profile repo commit heatmap tech stack bahasa pemrograman",
       },
       {
         id: "steam",
@@ -224,27 +236,6 @@ const SIDEBAR_GROUPS: Array<{
         saveMode: "draft",
         icon: Music,
         keywords: "lagu musik favorite songs spotify youtube mp3 vinyl audio",
-      },
-    ],
-  },
-  {
-    group: "Background & Galleries",
-    items: [
-      {
-        id: "experience",
-        label: "Experience",
-        description: "Kelola riwayat pengalaman kerja, peran, dan organisasi untuk Flow Diagram.",
-        saveMode: "instant",
-        icon: Briefcase,
-        keywords: "pengalaman kerja karir flow diagram background",
-      },
-      {
-        id: "education",
-        label: "Education",
-        description: "Kelola riwayat pendidikan, logo institusi, jurusan, dan tahun.",
-        saveMode: "instant",
-        icon: GraduationCap,
-        keywords: "pendidikan kuliah sekolah flow diagram background",
       },
       {
         id: "landscape",
@@ -263,65 +254,41 @@ const SIDEBAR_GROUPS: Array<{
         keywords: "waifu anime character portrait showcase parallax",
       },
       {
-        id: "gallery",
-        label: "My Documentation",
-        description: "Kelola foto Depth Carousel dokumentasi dan landscape backdrop-nya.",
+        id: "socials",
+        label: "Social Links",
+        description: "Kelola daftar tautan sosial media pada kartu Find Me di Hubungi Saya.",
         saveMode: "instant",
-        icon: ImageIcon,
-        keywords: "galeri foto gambar carousel archive documentation",
-      },
-      {
-        id: "languages",
-        label: "Stack & Languages",
-        description: "Kelola daftar bahasa pemrograman & tech stack untuk pita marquee dan filter.",
-        saveMode: "instant",
-        icon: Wrench,
-        keywords: "bahasa pemrograman stack icon skill filter",
+        icon: Share2,
+        keywords: "sosial media github linkedin instagram discord link find me",
       },
     ],
   },
   {
-    group: "Appearance & Settings",
+    group: "Settings",
     items: [
       {
         id: "sections",
         label: "All Page Texts",
-        description: "Edit seluruh teks halaman, Discord live ID, Scroll Velocity, dan label navigasi.",
+        description: "Edit seluruh teks halaman, Discord live ID, label navbar pill, dan copywriting tiap section.",
         saveMode: "draft",
         icon: Type,
-        keywords: "teks text copywriting tulisan label welcome intro discord scroll velocity",
-      },
-      {
-        id: "intro",
-        label: "Welcome Intro",
-        description: "Atur layar pembuka (aktif/nonaktif, tema, durasi, tombol Skip, dan teks intro).",
-        saveMode: "draft",
-        icon: Zap,
-        keywords: "welcome intro loading curtain pembuka tema dark light durasi skip",
+        keywords: "teks text copywriting tulisan label discord navbar",
       },
       {
         id: "general",
         label: "General & Branding",
-        description: "Atur nama brand, teks logo, email kontak, dan status ketersediaan.",
+        description: "Atur nama brand, nama pemilik, role utama, dan email kontak.",
         saveMode: "draft",
         icon: Settings,
-        keywords: "umum brand logo email available",
-      },
-      {
-        id: "theme",
-        label: "Theme & Colors",
-        description: "Pilih preset palet warna atau sesuaikan warna Light & Dark mode.",
-        saveMode: "draft",
-        icon: Palette,
-        keywords: "tema warna light dark palette",
+        keywords: "umum brand logo email owner",
       },
       {
         id: "animation",
-        label: "Motion & Effects",
-        description: "Atur animasi scroll GSAP, smooth scroll, TechText, dan kursor kustom.",
+        label: "Motion & Scroll",
+        description: "Atur intensitas animasi GSAP ScrollTrigger, Lenis smooth scroll, parallax, dan page transition.",
         saveMode: "draft",
         icon: Sliders,
-        keywords: "animasi gsap scroll motion cursor",
+        keywords: "animasi gsap scroll motion lenis parallax",
       },
       {
         id: "seo",
@@ -918,7 +885,7 @@ export function StudioDashboard({
               onClick={() => selectTab("overview")}
               className="flex items-center gap-2.5 min-w-0 text-left"
             >
-              <span className="w-7 h-7 rounded-[6px] bg-ink text-canvas font-mono text-xs font-bold flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-[6px] bg-[#2c67ed] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                 S
               </span>
               <div className="min-w-0">
@@ -974,7 +941,7 @@ export function StudioDashboard({
                       className={cn(
                         "w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[13px] transition-colors text-left",
                         active
-                          ? "bg-ink text-canvas font-medium"
+                          ? "bg-[#2c67ed] text-white font-medium"
                           : "text-muted hover:text-ink hover:bg-canvas/70"
                       )}
                     >
@@ -1092,7 +1059,7 @@ export function StudioDashboard({
               type="button"
               disabled={saving}
               onClick={() => handleSaveOrPublish("publish")}
-              className="h-8 px-3.5 rounded-[6px] bg-ink hover:opacity-85 text-canvas text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
+              className="h-8 px-3.5 rounded-[6px] bg-[#2c67ed] hover:bg-[#1d4ed8] text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
             >
               <Rocket className="w-3.5 h-3.5" />
               <span>{saving ? "Publishing..." : "Publish Live"}</span>
@@ -1206,17 +1173,17 @@ export function StudioDashboard({
                   {[
                     {
                       num: "01",
-                      title: "Hero & Scroll Velocity",
-                      desc: "Judul utama, greeting, CTA, dan teks berjalan.",
+                      title: "Hero Parallax & Portal",
+                      desc: "Langit malam, gunung, foto portrait, teks Hero & kata zoom PORTOFOLIO.",
                       actions: [
-                        { label: "Edit Hero", tab: "hero" as TabId },
-                        { label: "Velocity", tab: "sections" as TabId },
+                        { label: "Hero & Portal", tab: "hero" as TabId },
+                        { label: "Motion", tab: "animation" as TabId },
                       ],
                     },
                     {
                       num: "02",
                       title: "About Me & Discord",
-                      desc: "Bio, foto profil, dan Discord live status card.",
+                      desc: "3 kolom intro, foto portrait, bio, filosofi & kartu Discord live.",
                       actions: [
                         { label: "About", tab: "about" as TabId },
                         { label: "Discord ID", tab: "sections" as TabId },
@@ -1224,8 +1191,17 @@ export function StudioDashboard({
                     },
                     {
                       num: "03",
-                      title: "Works (3 Folders)",
-                      desc: "Projects, Photography, dan Short Films.",
+                      title: "Timelines & 3D Folders",
+                      desc: "Spotlight Education & Experience + 3 Folder Kaca 3D interaktif.",
+                      actions: [
+                        { label: "Education", tab: "education" as TabId },
+                        { label: "Experience", tab: "experience" as TabId },
+                      ],
+                    },
+                    {
+                      num: "04",
+                      title: "Portofolio Showcase",
+                      desc: "Carousel kartu putih Light Zone: Projects, Photography & Short Films.",
                       actions: [
                         { label: "Projects", tab: "projects" as TabId },
                         { label: "Photos", tab: "photography" as TabId },
@@ -1233,55 +1209,47 @@ export function StudioDashboard({
                       ],
                     },
                     {
-                      num: "04",
-                      title: "GitHub & Steam",
-                      desc: "Heatmap GitHub, repo, Steam profile & My Games.",
+                      num: "05",
+                      title: "3D Memory Archive",
+                      desc: "Terowongan foto 3D fly-through & mosaik bingkai putih + Lightbox.",
+                      actions: [
+                        { label: "Memory Archive", tab: "gallery" as TabId },
+                      ],
+                    },
+                    {
+                      num: "06",
+                      title: "Tech Stack, GitHub & Steam",
+                      desc: "Bahasa pemrograman live GitHub API, heatmap, repo & Steam library.",
                       actions: [
                         { label: "GitHub", tab: "github" as TabId },
                         { label: "Steam", tab: "steam" as TabId },
                       ],
                     },
                     {
-                      num: "05",
-                      title: "My Backgrounds",
-                      desc: "Flow diagram riwayat Experience & Education.",
-                      actions: [
-                        { label: "Experience", tab: "experience" as TabId },
-                        { label: "Education", tab: "education" as TabId },
-                      ],
-                    },
-                    {
-                      num: "06",
-                      title: "Favorite Songs",
-                      desc: "Pemutar vinyl interaktif, MP3, Spotify & YouTube.",
-                      actions: [
-                        { label: "Kelola Lagu", tab: "music" as TabId },
-                      ],
-                    },
-                    {
                       num: "07",
-                      title: "Landscape & Waifu",
-                      desc: "ScrollExpand widescreen & Waifu parallax showcase.",
+                      title: "Favorite Songs & Showcase",
+                      desc: "Pemutar musik vinyl, Landscape ScrollExpand & Waifu parallax.",
                       actions: [
+                        { label: "Songs", tab: "music" as TabId },
                         { label: "Landscape", tab: "landscape" as TabId },
                         { label: "Waifu", tab: "waifu" as TabId },
                       ],
                     },
                     {
                       num: "08",
-                      title: "My Documentation",
-                      desc: "Depth Carousel foto dokumentasi & backdrop-nya.",
+                      title: "Hubungi Saya & Upvote",
+                      desc: "Bento kontak putih, Find Me sosmed, upvote & kotak saran privat.",
                       actions: [
-                        { label: "Dokumentasi", tab: "gallery" as TabId },
+                        { label: "Saran & Kritik", tab: "feedback" as TabId },
+                        { label: "Social Links", tab: "socials" as TabId },
                       ],
                     },
                     {
                       num: "09",
-                      title: "Upvote, Socials & SEO",
-                      desc: "Saran & kritik, link sosmed, tema, dan favicon.",
+                      title: "Branding & SEO",
+                      desc: "Nama pemilik, email, teks halaman, judul tab & favicon browser.",
                       actions: [
-                        { label: "Feedback", tab: "feedback" as TabId },
-                        { label: "Socials", tab: "socials" as TabId },
+                        { label: "Branding", tab: "general" as TabId },
                         { label: "SEO", tab: "seo" as TabId },
                       ],
                     },
@@ -1680,30 +1648,28 @@ export function StudioDashboard({
             };
             const photoScale = Number(hc.heroPhotoScale) || 100;
             const photoOffsetY = Number(hc.heroPhotoOffsetY) || 0;
-            const textScale = Number(hc.heroTextScale) || 100;
-            const textOffsetY = Number(hc.heroTextOffsetY) || 0;
 
             return (
               <div className="space-y-6">
-                {/* Hero Photo & Outline Typography Live Size/Position Controls */}
+                {/* Hero Parallax Heading & Portal Zoom Controls */}
                 <div className="rounded-[8px] border border-ink/12 bg-paper p-6 space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-display font-bold text-base">
-                        Ukuran &amp; Posisi Foto + Teks Outline Hero
+                        Hero Parallax &amp; Portal Zoom
                       </h3>
                       <p className="text-xs text-muted mt-0.5">
-                        Geser slider di bawah lalu klik <strong>Preview</strong> di kanan atas untuk langsung melihat proporsinya.
+                        Atur teks raksasa di belakang foto Hero, kata portal transisi Dark ke Light Zone, serta posisi foto portrait.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() =>
                         patchHeroCopy({
+                          heroOutlineText: "WELCOME TO MY PORTOFOLIO",
+                          portalWord: "PORTOFOLIO",
                           heroPhotoScale: 100,
                           heroPhotoOffsetY: 0,
-                          heroTextScale: 100,
-                          heroTextOffsetY: 0,
                         })
                       }
                       className="h-8 px-3 rounded-[6px] border border-ink/15 bg-canvas hover:border-ink/40 font-mono text-[11px] text-muted hover:text-ink transition-colors"
@@ -1712,13 +1678,20 @@ export function StudioDashboard({
                     </button>
                   </div>
 
-                  <Field
-                    label="Teks Outline Raksasa (kosongkan = pakai Owner Name)"
-                    value={hc.heroOutlineText || ""}
-                    onChange={(v) => patchHeroCopy({ heroOutlineText: v })}
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field
+                      label="Judul Raksasa Hero Parallax"
+                      value={hc.heroOutlineText ?? "WELCOME TO MY PORTOFOLIO"}
+                      onChange={(v) => patchHeroCopy({ heroOutlineText: v })}
+                    />
+                    <Field
+                      label="Kata Portal Zoom (Dark -> Light)"
+                      value={hc.portalWord ?? "PORTOFOLIO"}
+                      onChange={(v) => patchHeroCopy({ portalWord: v })}
+                    />
+                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2 border-t border-ink/10">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between font-mono text-[11px]">
                         <span className="text-muted uppercase tracking-wider">
@@ -1730,14 +1703,14 @@ export function StudioDashboard({
                       </div>
                       <input
                         type="range"
-                        min={50}
-                        max={220}
+                        min={60}
+                        max={160}
                         step={2}
                         value={photoScale}
                         onChange={(e) =>
                           patchHeroCopy({ heroPhotoScale: Number(e.target.value) })
                         }
-                        className="w-full accent-accent cursor-pointer"
+                        className="w-full accent-[#2c67ed] cursor-pointer"
                       />
                     </div>
 
@@ -1752,186 +1725,38 @@ export function StudioDashboard({
                       </div>
                       <input
                         type="range"
-                        min={-200}
-                        max={200}
-                        step={5}
+                        min={-120}
+                        max={120}
+                        step={4}
                         value={photoOffsetY}
                         onChange={(e) =>
                           patchHeroCopy({ heroPhotoOffsetY: Number(e.target.value) })
                         }
-                        className="w-full accent-accent cursor-pointer"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between font-mono text-[11px]">
-                        <span className="text-muted uppercase tracking-wider">
-                          Ukuran Teks Outline
-                        </span>
-                        <span className="text-ink font-semibold tabular-nums">
-                          {textScale}%
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={50}
-                        max={220}
-                        step={2}
-                        value={textScale}
-                        onChange={(e) =>
-                          patchHeroCopy({ heroTextScale: Number(e.target.value) })
-                        }
-                        className="w-full accent-accent cursor-pointer"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between font-mono text-[11px]">
-                        <span className="text-muted uppercase tracking-wider">
-                          Posisi Naik/Turun Teks
-                        </span>
-                        <span className="text-ink font-semibold tabular-nums">
-                          {textOffsetY > 0 ? `+${textOffsetY}px` : `${textOffsetY}px`}
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={-200}
-                        max={200}
-                        step={5}
-                        value={textOffsetY}
-                        onChange={(e) =>
-                          patchHeroCopy({ heroTextOffsetY: Number(e.target.value) })
-                        }
-                        className="w-full accent-accent cursor-pointer"
+                        className="w-full accent-[#2c67ed] cursor-pointer"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="sketch-box bg-paper p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field
-                  label="Greeting"
-                  value={draft.heroContent.greeting}
-                  onChange={(v) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: { ...draft.heroContent, greeting: v },
-                    });
-                  }}
-                />
-                <Field
-                  label="Availability Badge"
-                  value={draft.heroContent.availabilityStatus}
-                  onChange={(v) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: { ...draft.heroContent, availabilityStatus: v },
-                    });
-                  }}
-                />
-              </div>
-              <Field
-                label="Hero Heading"
-                value={draft.heroContent.heading}
-                onChange={(v) => {
-                  setDirty(true);
-                  setDraft({
-                    ...draft,
-                    heroContent: { ...draft.heroContent, heading: v },
-                  });
-                }}
-              />
-              <Field
-                label="Subheading"
-                value={draft.heroContent.subheading}
-                onChange={(v) => {
-                  setDirty(true);
-                  setDraft({
-                    ...draft,
-                    heroContent: { ...draft.heroContent, subheading: v },
-                  });
-                }}
-              />
-              <TextArea
-                label="Description"
-                value={draft.heroContent.description}
-                onChange={(v) => {
-                  setDirty(true);
-                  setDraft({
-                    ...draft,
-                    heroContent: { ...draft.heroContent, description: v },
-                  });
-                }}
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field
-                  label="Primary CTA Label"
-                  value={draft.heroContent.primaryCtaLabel}
-                  onChange={(v) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: { ...draft.heroContent, primaryCtaLabel: v },
-                    });
-                  }}
-                />
-                <Field
-                  label="Primary CTA URL"
-                  value={draft.heroContent.primaryCtaUrl}
-                  onChange={(v) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: { ...draft.heroContent, primaryCtaUrl: v },
-                    });
-                  }}
-                />
-                <Field
-                  label="Secondary CTA Label"
-                  value={draft.heroContent.secondaryCtaLabel}
-                  onChange={(v) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: { ...draft.heroContent, secondaryCtaLabel: v },
-                    });
-                  }}
-                />
-                <Field
-                  label="Secondary CTA URL"
-                  value={draft.heroContent.secondaryCtaUrl}
-                  onChange={(v) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: { ...draft.heroContent, secondaryCtaUrl: v },
-                    });
-                  }}
-                />
-              </div>
-              <div className="pt-2 border-t border-ink/15 space-y-2">
-                <ImageUploader
-                  label="Hero Parallax Background Image"
-                  value={draft.heroContent.profileImage || ""}
-                  onChange={(url) => {
-                    setDirty(true);
-                    setDraft({
-                      ...draft,
-                      heroContent: {
-                        ...draft.heroContent,
-                        profileImage: url || null,
-                      },
-                    });
-                  }}
-                />
-                <p className="text-xs text-muted">
-                  Upload foto alternatif Hero (jika Profile Photo di About &amp; Discord belum diisi).
-                </p>
-              </div>
+                {/* Optional Fallback Cutout Portrait */}
+                <div className="sketch-box bg-paper p-6 space-y-2">
+                  <ImageUploader
+                    label="Foto Cutout Hero (Opsional / Fallback)"
+                    value={draft.heroContent.profileImage || ""}
+                    onChange={(url) => {
+                      setDirty(true);
+                      setDraft({
+                        ...draft,
+                        heroContent: {
+                          ...draft.heroContent,
+                          profileImage: url || null,
+                        },
+                      });
+                    }}
+                  />
+                  <p className="text-xs text-muted">
+                    Hero otomatis memakai foto portrait dari tab <strong>About &amp; Discord</strong>. Upload di sini hanya jika ingin foto fallback terpisah.
+                  </p>
                 </div>
               </div>
             );
@@ -5176,18 +5001,13 @@ export function StudioDashboard({
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-ink/10">
                 {(
                   [
-                    ["gsapEnabled", "GSAP Scroll Animations"],
+                    ["gsapEnabled", "GSAP Scroll Animations (Hero, Portal, 3D Archive)"],
                     ["smoothScrollEnabled", "Lenis Smooth Scroll"],
-                    ["scenes3dEnabled", "3D Scenes (WebGL)"],
-                    ["cards3dEnabled", "3D Tilt Cards"],
-                    ["parallaxEnabled", "Parallax Images"],
-                    ["customCursorEnabled", "Custom Cursor"],
-                    ["particlesEnabled", "3D Particles"],
-                    ["doodleAnimationsEnabled", "Doodle Animations"],
-                    ["pageTransitionsEnabled", "Page Transitions"],
+                    ["parallaxEnabled", "Hero & Landscape Parallax"],
+                    ["pageTransitionsEnabled", "Page Transitions (Project / Folder Routes)"],
                   ] as const
                 ).map(([key, label]) => (
                   <Toggle
@@ -5206,209 +5026,6 @@ export function StudioDashboard({
                     }}
                   />
                 ))}
-              </div>
-
-              {/* React Bits Stroke Text Controls */}
-              <div className="pt-5 border-t border-ink/15 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h3 className="font-display font-bold text-base">
-                      Stroke Text Effect (React Bits)
-                    </h3>
-                    <p className="text-xs text-muted">
-                      Controls outlined vector typography across Hero, About, Projects, and Contact.
-                    </p>
-                  </div>
-                  <Toggle
-                    label="Enable Stroke Text"
-                    checked={draft.animationSettings.strokeTextEnabled}
-                    onChange={(v) => {
-                      setDirty(true);
-                      setDraft({
-                        ...draft,
-                        animationSettings: {
-                          ...draft.animationSettings,
-                          strokeTextEnabled: v,
-                        },
-                      });
-                    }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field
-                    label="Decorative Text Content"
-                    value={draft.animationSettings.strokeTextContent}
-                    onChange={(v) => {
-                      setDirty(true);
-                      setDraft({
-                        ...draft,
-                        animationSettings: {
-                          ...draft.animationSettings,
-                          strokeTextContent: v,
-                        },
-                      });
-                    }}
-                  />
-
-                  <div>
-                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
-                      Placement Scope
-                    </label>
-                    <select
-                      value={draft.animationSettings.strokeTextPlacement}
-                      onChange={(e) => {
-                        setDirty(true);
-                        setDraft({
-                          ...draft,
-                          animationSettings: {
-                            ...draft.animationSettings,
-                            strokeTextPlacement: e.target.value,
-                          },
-                        });
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-ink/25 bg-canvas text-sm"
-                    >
-                      <option value="hero">Hero Backdrop Only</option>
-                      <option value="hero-about">Hero + About Backdrop</option>
-                      <option value="hero-about-projects">
-                        Hero + About + Projects Heading (Default)
-                      </option>
-                      <option value="all">
-                        Hero + About + Projects + Contact Label
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
-                      Desktop Base Size ({draft.animationSettings.strokeTextSize}px)
-                    </label>
-                    <input
-                      type="range"
-                      min={64}
-                      max={180}
-                      step={4}
-                      value={draft.animationSettings.strokeTextSize}
-                      onChange={(e) => {
-                        setDirty(true);
-                        setDraft({
-                          ...draft,
-                          animationSettings: {
-                            ...draft.animationSettings,
-                            strokeTextSize: Number(e.target.value),
-                          },
-                        });
-                      }}
-                      className="w-full accent-accent"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
-                      Stroke Width ({draft.animationSettings.strokeTextWidth}px)
-                    </label>
-                    <input
-                      type="range"
-                      min={0.6}
-                      max={3}
-                      step={0.1}
-                      value={draft.animationSettings.strokeTextWidth}
-                      onChange={(e) => {
-                        setDirty(true);
-                        setDraft({
-                          ...draft,
-                          animationSettings: {
-                            ...draft.animationSettings,
-                            strokeTextWidth: Number(e.target.value),
-                          },
-                        });
-                      }}
-                      className="w-full accent-accent"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
-                      Backdrop Opacity ({Math.round(draft.animationSettings.strokeTextOpacity * 100)}%)
-                    </label>
-                    <input
-                      type="range"
-                      min={0.08}
-                      max={0.65}
-                      step={0.02}
-                      value={draft.animationSettings.strokeTextOpacity}
-                      onChange={(e) => {
-                        setDirty(true);
-                        setDraft({
-                          ...draft,
-                          animationSettings: {
-                            ...draft.animationSettings,
-                            strokeTextOpacity: Number(e.target.value),
-                          },
-                        });
-                      }}
-                      className="w-full accent-accent"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-mono text-xs uppercase tracking-wider mb-1.5">
-                      Stroke Color Override (Blank = Theme Auto)
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={draft.animationSettings.strokeTextColor || "#2B59FF"}
-                        onChange={(e) => {
-                          setDirty(true);
-                          setDraft({
-                            ...draft,
-                            animationSettings: {
-                              ...draft.animationSettings,
-                              strokeTextColor: e.target.value,
-                            },
-                          });
-                        }}
-                        className="w-11 h-10 rounded-lg border border-ink/25 bg-canvas cursor-pointer p-0.5 shrink-0"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Auto (theme ink / accent)"
-                        value={draft.animationSettings.strokeTextColor}
-                        onChange={(e) => {
-                          setDirty(true);
-                          setDraft({
-                            ...draft,
-                            animationSettings: {
-                              ...draft.animationSettings,
-                              strokeTextColor: e.target.value,
-                            },
-                          });
-                        }}
-                        className="flex-1 min-w-0 px-3 py-2 rounded-xl border-2 border-ink/25 bg-canvas text-xs font-mono"
-                      />
-                      {draft.animationSettings.strokeTextColor && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDirty(true);
-                            setDraft({
-                              ...draft,
-                              animationSettings: {
-                                ...draft.animationSettings,
-                                strokeTextColor: "",
-                              },
-                            });
-                          }}
-                          className="px-2.5 py-2 rounded-lg border border-ink/25 text-[11px] font-mono"
-                        >
-                          Auto
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           )}

@@ -46,6 +46,7 @@ export interface SectionCopyConfig {
     scrollVelocityRow1?: string;
     scrollVelocityRow2?: string;
     heroOutlineText?: string;
+    portalWord?: string;
     heroPhotoScale?: number;
     heroPhotoOffsetY?: number;
     heroTextScale?: number;
@@ -265,7 +266,8 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     scrollLabel: "Scroll down",
     scrollVelocityRow1: "",
     scrollVelocityRow2: "WEB EXPERIENCES · VISUAL STORYTELLING · CREATIVE CODE",
-    heroOutlineText: "",
+    heroOutlineText: "WELCOME TO MY PORTOFOLIO",
+    portalWord: "PORTOFOLIO",
     heroPhotoScale: 100,
     heroPhotoOffsetY: 0,
     heroTextScale: 100,

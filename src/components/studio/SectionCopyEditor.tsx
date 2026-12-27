@@ -130,46 +130,25 @@ const SECTION_GROUPS: Array<{
   fields: CopyFieldDef[];
 }> = [
   {
-    key: "welcome",
-    tabLabel: "Welcome Intro",
-    title: "Welcome Loading Intro",
-    description:
-      "Customize the fullscreen animated opening curtain typography, greeting, annotation, and progress label.",
-    fields: [
-      { field: "headline", label: "Main Display Headline (e.g. WELCOME)" },
-      { field: "eyebrow", label: "Top Right Edition Label" },
-      { field: "greeting", label: "Short Welcome Greeting" },
-      { field: "annotation", label: "Handwritten Note" },
-      { field: "loadingLabel", label: "Bottom Progress Label" },
-      { field: "skipLabel", label: "Skip Button Label" },
-    ],
-  },
-  {
     key: "nav",
-    tabLabel: "Header & Nav",
-    title: "Navigation Bar Links",
-    description: "Ubah label menu navigasi di Navbar desktop dan mobile dock.",
+    tabLabel: "Navbar Pill",
+    title: "Floating Pill Navigation Labels",
+    description: "Ubah label link pada floating pill navbar adaptif di bagian atas layar.",
     fields: [
       { field: "home", label: "Home Link" },
       { field: "about", label: "About Link" },
-      { field: "works", label: "Works Link" },
-      { field: "github", label: "GitHub Link" },
-      { field: "steam", label: "Steam Link" },
-      { field: "experience", label: "Experience Link" },
-      { field: "music", label: "Music Link" },
-      { field: "archive", label: "Archive Link" },
-      { field: "contact", label: "Contact / Feedback Link" },
+      { field: "contact", label: "Contact Link" },
     ],
   },
   {
     key: "hero",
-    tabLabel: "Hero & Velocity",
-    title: "Scroll Velocity Text (antara Hero & About)",
+    tabLabel: "Hero & Portal",
+    title: "Hero Parallax & PORTOFOLIO Portal",
     description:
-      "Atur 2 baris teks berjalan Scroll Velocity yang tampil di antara Hero dan About Me.",
+      "Atur judul besar di belakang foto Hero dan teks portal zoom transisi Dark ke Light Zone.",
     fields: [
-      { field: "scrollVelocityRow1", label: "Scroll Velocity Baris 1" },
-      { field: "scrollVelocityRow2", label: "Scroll Velocity Baris 2" },
+      { field: "heroOutlineText", label: "Hero Parallax Heading (default: WELCOME TO MY PORTOFOLIO)" },
+      { field: "portalWord", label: "Portal Zoom Wordmark (default: PORTOFOLIO)" },
     ],
   },
   {
@@ -179,9 +158,8 @@ const SECTION_GROUPS: Array<{
     description:
       "Atur judul kolom About Me dan hubungkan kartu Discord live (isi Discord User ID 17-20 digit).",
     fields: [
-      { field: "philosophyTitle", label: "Philosophy Column Title" },
-      { field: "focusTitle", label: "Current Focus Title" },
-      { field: "interestsTitle", label: "Interests Heading" },
+      { field: "philosophyTitle", label: "Philosophy Card Title" },
+      { field: "focusTitle", label: "Current Focus Card Title" },
       { field: "emptyPortraitLabel", label: "Empty Portrait Text" },
       { field: "discordUserId", label: "Discord User ID Live (17-20 digit, via Lanyard)" },
       { field: "discordUsername", label: "Discord Username (@handle, fallback)" },
@@ -197,30 +175,23 @@ const SECTION_GROUPS: Array<{
   },
   {
     key: "works",
-    tabLabel: "Works (Folders)",
-    title: "Works — 3 Interactive Folders",
+    tabLabel: "Portofolio Showcase",
+    title: "Portofolio Carousel & Empty State",
     description:
-      "Atur judul utama, subtitle, dan label tombol untuk 3 folder karya (Projects, Photography, Short Films).",
+      "Atur subjudul dan teks saat kosong untuk section Portofolio di Light Zone.",
     fields: [
-      { field: "title", label: "Main Heading (H2)" },
-      { field: "subtitle", label: "Right Hint Subtitle" },
-      { field: "primaryCtaLabel", label: "Project Case Study Button" },
-      { field: "liveLabel", label: "Live URL Label" },
-      { field: "sourceLabel", label: "Source URL Label" },
-      { field: "featuredBadge", label: "Featured Tag Label" },
+      { field: "subtitle", label: "Section Subtitle" },
       { field: "emptyMessage", label: "Empty State Text", multiline: true },
     ],
   },
   {
     key: "experience",
-    tabLabel: "Backgrounds",
-    title: "My Backgrounds Flow Diagram",
-    description: "Atur judul section, heading cabang Experience & Education, serta label Present.",
+    tabLabel: "Timelines",
+    title: "Education & Experience Spotlight Timelines",
+    description: "Atur heading kolom Education & Experience serta label Present.",
     fields: [
-      { field: "title", label: "Section Title" },
-      { field: "annotation", label: "Right Subtitle Note" },
-      { field: "workHeading", label: "Experience Branch Heading" },
-      { field: "educationHeading", label: "Education Branch Heading" },
+      { field: "educationHeading", label: "Education Column Heading" },
+      { field: "workHeading", label: "Experience Column Heading" },
       { field: "presentLabel", label: "Current Role Label" },
     ],
   },
@@ -289,17 +260,14 @@ const SECTION_GROUPS: Array<{
   },
   {
     key: "archive",
-    tabLabel: "My Documentation",
-    title: "My Documentation Carousel & Landscape 2",
-    description: "Atur judul dokumentasi, foto landscape 2 di atasnya, dan pesan saat kosong.",
+    tabLabel: "Memory Archive",
+    title: "3D Fly-Through Memory Archive",
+    description: "Atur judul, subjudul, dan pesan saat galeri Archive kosong.",
     fields: [
       { field: "title", label: "Section Title" },
-      { field: "annotation", label: "Subtitle / Swipe Hint" },
+      { field: "annotation", label: "Subtitle Description" },
       { field: "emptyTitle", label: "Empty Gallery Title" },
       { field: "emptyBody", label: "Empty Gallery Body", multiline: true },
-      { field: "backdropImage", label: "Landscape 2 Photo URL (di atas My Documentation)" },
-      { field: "backdropTitle", label: "Landscape 2 Overlay Title (Opsional)" },
-      { field: "backdropSubtitle", label: "Landscape 2 Overlay Subtitle (Opsional)" },
     ],
   },
   {
@@ -489,53 +457,7 @@ export function SectionCopyEditor({
     }
 
     if (groupKey === "hero") {
-      return (
-        <div className="border-b border-dashed border-ink/20 pb-5 mb-5 space-y-4">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-accent">
-            Main Hero Copy &amp; TechText Wordmark
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InputRow
-              label="Greeting Line"
-              value={core.heroContent.greeting}
-              onChange={(v) => core.onUpdateHero({ greeting: v })}
-            />
-            <InputRow
-              label="Hero Headline"
-              value={core.heroContent.heading}
-              onChange={(v) => core.onUpdateHero({ heading: v })}
-            />
-            <InputRow
-              label="Hero Subheading"
-              value={core.heroContent.subheading}
-              onChange={(v) => core.onUpdateHero({ subheading: v })}
-            />
-            <InputRow
-              label="Hero TechText Wordmark"
-              value={core.strokeTextContent}
-              onChange={core.onUpdateStrokeContent}
-            />
-            <InputRow
-              label="Primary Button Text"
-              value={core.heroContent.primaryCtaLabel}
-              onChange={(v) => core.onUpdateHero({ primaryCtaLabel: v })}
-            />
-            <InputRow
-              label="Secondary Button Text"
-              value={core.heroContent.secondaryCtaLabel}
-              onChange={(v) => core.onUpdateHero({ secondaryCtaLabel: v })}
-            />
-            <div className="sm:col-span-2">
-              <InputRow
-                label="Hero Description"
-                multiline
-                value={core.heroContent.description}
-                onChange={(v) => core.onUpdateHero({ description: v })}
-              />
-            </div>
-          </div>
-        </div>
-      );
+      return null;
     }
 
     if (groupKey === "about") {
