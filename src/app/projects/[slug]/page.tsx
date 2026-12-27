@@ -5,10 +5,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ExternalLink, GitBranch } from "lucide-react";
 import { getPortfolioData, getProjectBySlug } from "@/lib/portfolio";
 import { SiteShell } from "@/components/layout/SiteShell";
-import {
-  ScribbleUnderline,
-  SketchFrame,
-} from "@/components/ui/HandDrawnPrimitives";
 
 async function ProjectDetailContent({
   params,
@@ -26,7 +22,6 @@ async function ProjectDetailContent({
   }
 
   const { project, prevProject, nextProject, projectDetailCopy: pd } = result;
-  const doodlesVisible = portfolioData.themeSettings.doodleVisibility;
   const accent = project.accentColor || "var(--accent-primary)";
 
   return (
@@ -57,22 +52,18 @@ async function ProjectDetailContent({
               {project.completionDate && (
                 <>
                   <span className="text-muted">/</span>
-                  <span className="font-hand text-xl text-muted normal-case tracking-normal">
+                  <span className="font-editorial text-xl text-muted normal-case tracking-normal">
                     {project.completionDate}
                   </span>
                 </>
               )}
             </div>
 
-            <h1 className="font-display text-[clamp(2rem,6vw,4.5rem)] font-extrabold tracking-[-0.03em] leading-[0.96] mb-4 break-words max-w-4xl">
+            <h1 className="font-display text-[clamp(2.1rem,6vw,4.75rem)] font-bold tracking-[-0.035em] leading-[0.94] mb-6 break-words max-w-4xl">
               {project.title}
             </h1>
 
-            {doodlesVisible && (
-              <ScribbleUnderline className="w-32 sm:w-44 text-orange/80 mb-6" />
-            )}
-
-            <p className="text-lg sm:text-xl text-ink/80 leading-relaxed max-w-3xl mb-8">
+            <p className="text-base sm:text-xl text-muted leading-relaxed max-w-3xl mb-8">
               {project.shortDescription}
             </p>
 
@@ -102,10 +93,9 @@ async function ProjectDetailContent({
             </div>
           </header>
 
-          {/* Lead Visual in SketchFrame */}
+          {/* Lead Editorial Visual */}
           <div className="mb-14 sm:mb-20">
-            <SketchFrame showFrame={doodlesVisible}>
-              <div className="relative aspect-[16/9] overflow-hidden border border-ink/15 bg-paper rounded-[2px]">
+            <div className="relative aspect-[16/9] overflow-hidden border border-ink/12 bg-paper rounded-[3px]">
                 {project.thumbnail ? (
                   <Image
                     src={project.thumbnail}
@@ -140,8 +130,7 @@ async function ProjectDetailContent({
                     </div>
                   </div>
                 )}
-              </div>
-            </SketchFrame>
+            </div>
           </div>
 
           {/* Editorial Case Study Body */}
@@ -198,7 +187,7 @@ async function ProjectDetailContent({
                           />
                         </div>
                         {img.caption && (
-                          <figcaption className="font-hand text-lg text-muted">
+                          <figcaption className="font-editorial text-lg text-muted">
                             {img.caption}
                           </figcaption>
                         )}

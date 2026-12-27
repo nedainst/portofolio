@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft, ArrowRight, ExternalLink, Film, Play } from "lucide-react";
 import { usePageTransition } from "../layout/PageTransition";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { ScribbleUnderline } from "../ui/HandDrawnPrimitives";
 import type { ProjectItem } from "../sections/ProjectsSection";
 
 function extractYouTubeId(url: string | null): string | null {
@@ -59,13 +58,19 @@ export function FilmDetailClient({
   nextFilm: { slug: string; title: string } | null;
   doodlesVisible: boolean;
 }) {
+  void doodlesVisible;
   const { navigateWithTransition, prefetchRoute, signalPageReady, isTransitioning } =
     usePageTransition();
   const pathname = usePathname();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [playing, setPlaying] = useState(false);
 
-  const stopVideo = useCallback(() => {
+  const expectedPath = `/works/films/${film.slug}`;
+  const isRouteActive =
+    !isTransitioning && (!pathname || pathname === expectedPath);
+  const showPlayer = playing && isRouteActive;
+
+  const stopIframeDom = useCallback(() => {
     const iframe = iframeRef.current;
     if (iframe) {
       try {
@@ -82,27 +87,23 @@ export function FilmDetailClient({
       }
       iframe.src = "about:blank";
     }
-    setPlaying(false);
   }, []);
+
+  const stopVideo = useCallback(() => {
+    stopIframeDom();
+    setPlaying(false);
+  }, [stopIframeDom]);
 
   useEffect(() => {
     signalPageReady();
   }, [film.slug, signalPageReady]);
 
-  // Immediately stop playback when any page transition starts
+  // Immediately silence iframe DOM whenever page transition starts or route leaves film page
   useEffect(() => {
-    if (isTransitioning && playing) {
-      stopVideo();
+    if (!isRouteActive) {
+      stopIframeDom();
     }
-  }, [isTransitioning, playing, stopVideo]);
-
-  // Stop playback if route changes away from this film page
-  useEffect(() => {
-    const expectedPath = `/works/films/${film.slug}`;
-    if (pathname && pathname !== expectedPath) {
-      stopVideo();
-    }
-  }, [pathname, film.slug, stopVideo]);
+  }, [isRouteActive, stopIframeDom]);
 
   // Stop playback on browser Back/Forward, pagehide, or unmount
   useEffect(() => {
@@ -114,9 +115,9 @@ export function FilmDetailClient({
       window.removeEventListener("popstate", handleExit);
       window.removeEventListener("pagehide", handleExit);
       window.removeEventListener("beforeunload", handleExit);
-      stopVideo();
+      stopIframeDom();
     };
-  }, [stopVideo]);
+  }, [stopVideo, stopIframeDom]);
 
   const handleNavigate = (href: string, label: string) => {
     stopVideo();
@@ -157,17 +158,14 @@ export function FilmDetailClient({
 
         {/* Title Header */}
         <header className="mb-8 sm:mb-10">
-          <h1 className="font-display font-extrabold tracking-tight leading-[1.04] text-[clamp(1.8rem,4.5vw,3.4rem)] text-ink">
+          <h1 className="font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(2rem,4.8vw,3.6rem)] text-ink">
             <MaskedTextReveal text={film.title} trigger="mount" />
           </h1>
-          {doodlesVisible && (
-            <ScribbleUnderline className="mt-3 w-32 text-orange/80" />
-          )}
         </header>
 
         {/* 16:9 Video Player / Poster Stage */}
-        <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-ink/20 bg-ink mb-10 shadow-lg">
-          {playing && embedUrl ? (
+        <div className="relative aspect-video w-full rounded-[3px] overflow-hidden border border-ink/15 bg-black mb-10">
+          {showPlayer && embedUrl ? (
             <iframe
               ref={iframeRef}
               src={`${embedUrl}&autoplay=1`}
@@ -242,7 +240,7 @@ export function FilmDetailClient({
             )}
           </div>
 
-          <aside className="lg:col-span-4 min-w-0 p-5 sm:p-6 rounded-xl border border-ink/15 bg-paper space-y-5">
+          <aside className="lg:col-span-4 min-w-0 p-5 sm:p-6 rounded-[3px] border border-ink/12 bg-paper space-y-5">
             <div>
               <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1">
                 RELEASE

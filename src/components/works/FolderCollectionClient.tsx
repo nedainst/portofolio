@@ -10,14 +10,9 @@ import {
   Film,
   FolderCode,
   Play,
-  X,
 } from "lucide-react";
 import { usePageTransition } from "../layout/PageTransition";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import {
-  ScribbleUnderline,
-  SketchFrame,
-} from "../ui/HandDrawnPrimitives";
 import { PhotoLightbox } from "../ui/PhotoLightbox";
 import type {
   FolderPhotoItem,
@@ -129,6 +124,7 @@ export function ProjectsFolderView({
   counts: { projects: number; photography: number; films: number };
   doodlesVisible: boolean;
 }) {
+  void doodlesVisible;
   const { navigateWithTransition, prefetchRoute } = usePageTransition();
 
   return (
@@ -137,42 +133,39 @@ export function ProjectsFolderView({
         <FolderTopBar active="projects" counts={counts} />
 
         <header className="mb-10 sm:mb-12 max-w-3xl">
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
-            FOLDER 01 / CODE &amp; INTERACTIVE BUILDS
+          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent block mb-3">
+            01 / CODE &amp; INTERACTIVE BUILDS
           </span>
-          <h1 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(2.1rem,6vw,4.5rem)]">
+          <h1 className="font-display font-bold tracking-[-0.035em] leading-[0.94] text-[clamp(2.2rem,6vw,4.5rem)]">
             <MaskedTextReveal text="Selected Projects" trigger="mount" />
           </h1>
-          {doodlesVisible && (
-            <ScribbleUnderline className="mt-3 w-36 text-orange/80" />
-          )}
-          <p className="font-hand text-xl sm:text-2xl text-muted mt-4">
+          <p className="font-editorial text-xl sm:text-2xl text-muted mt-3">
             web apps, interfaces &amp; interactive builds
           </p>
         </header>
 
         {projects.length === 0 ? (
-          <div className="border border-dashed border-ink/25 bg-ink/[0.04] p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3 rounded-[4px]">
+          <div className="border border-dashed border-ink/20 bg-paper p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3 rounded-[3px]">
             <FolderCode className="w-8 h-8 mx-auto text-muted" />
             <h2 className="font-display text-xl font-bold text-ink">
               Belum ada Project yang ditambahkan
             </h2>
             <p className="text-sm text-muted leading-relaxed">
-              Buka /studio → Projects untuk menambahkan proyek pertamamu.
+              Buka /studio -&gt; Projects untuk menambahkan proyek pertamamu.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
             {projects.map((project, idx) => {
               const indexStr = String(idx + 1).padStart(2, "0");
-              const accent = project.accentColor || "#B84416";
+              const accent = project.accentColor || "#A58B69";
               const detailHref = `/projects/${project.slug}`;
 
               return (
                 <article
                   key={project.id}
                   onMouseEnter={() => prefetchRoute(detailHref)}
-                  className="group flex flex-col border border-ink/15 hover:border-accent/60 bg-paper rounded-xl overflow-hidden transition-colors duration-300"
+                  className="group flex flex-col border border-ink/12 hover:border-accent/60 bg-paper rounded-[3px] overflow-hidden transition-colors duration-300"
                 >
                   {/* 16:9 Card Thumbnail -> morphs into dedicated project detail page */}
                   <button
@@ -319,6 +312,7 @@ export function PhotographyFolderView({
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["photography"];
 }) {
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.photography;
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -355,25 +349,19 @@ export function PhotographyFolderView({
     return () => window.removeEventListener("keydown", onKey);
   }, [lightboxIdx, visible.length]);
 
-  const btnCls =
-    "w-11 h-11 inline-flex items-center justify-center border border-ink/30 rounded-[2px] hover:bg-ink hover:text-canvas transition-colors";
-
   return (
     <section className="section-pad">
       <div className="page-container">
         <FolderTopBar active="photography" counts={counts} />
 
         <header className="mb-10 sm:mb-14">
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
+          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent block mb-3">
             {c.eyebrow}
           </span>
-          <h1 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(2.1rem,6vw,4.5rem)]">
+          <h1 className="font-display font-bold tracking-[-0.035em] leading-[0.94] text-[clamp(2.2rem,6vw,4.5rem)]">
             <MaskedTextReveal text={c.title} trigger="mount" />
           </h1>
-          {doodlesVisible && (
-            <ScribbleUnderline className="mt-3 w-36 text-orange/80" />
-          )}
-          <p className="font-hand text-xl sm:text-2xl text-muted mt-4">
+          <p className="font-editorial text-xl sm:text-2xl text-muted mt-3">
             {c.subtitle}
           </p>
         </header>
@@ -428,31 +416,29 @@ export function PhotographyFolderView({
                   : `Frame ${String(idx + 1).padStart(2, "0")}`;
               return (
                 <figure key={photo.id} className="group">
-                  <SketchFrame showFrame={doodlesVisible}>
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIdx(idx)}
-                      className="block relative aspect-[4/5] w-full overflow-hidden border border-ink/15 bg-paper rounded-[2px] cursor-zoom-in"
-                    >
-                      <Image
-                        src={photo.url}
-                        alt={title}
-                        fill
-                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    </button>
-                  </SketchFrame>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx(idx)}
+                    className="block relative aspect-[4/5] w-full overflow-hidden border border-ink/12 bg-paper rounded-[3px] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Image
+                      src={photo.url}
+                      alt={title}
+                      fill
+                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </button>
                   <figcaption className="mt-3.5 flex items-baseline justify-between gap-3">
                     <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink truncate">
                       {title}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted shrink-0">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent shrink-0">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
                   </figcaption>
                   {(photo.description || photo.category) && (
-                    <p className="font-hand text-lg text-muted truncate mt-0.5">
+                    <p className="font-editorial text-lg text-muted truncate mt-0.5">
                       {photo.description || photo.category}
                     </p>
                   )}
@@ -485,6 +471,7 @@ export function ShortFilmsFolderView({
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["films"];
 }) {
+  void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.films;
   const { navigateWithTransition, prefetchRoute } = usePageTransition();
 
@@ -494,22 +481,19 @@ export function ShortFilmsFolderView({
         <FolderTopBar active="films" counts={counts} />
 
         <header className="mb-10 sm:mb-12 max-w-3xl">
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted block mb-3">
+          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent block mb-3">
             {c.eyebrow}
           </span>
-          <h1 className="font-display font-extrabold tracking-tight leading-[0.95] text-[clamp(2.1rem,6vw,4.5rem)]">
+          <h1 className="font-display font-bold tracking-[-0.035em] leading-[0.94] text-[clamp(2.2rem,6vw,4.5rem)]">
             <MaskedTextReveal text={c.title} trigger="mount" />
           </h1>
-          {doodlesVisible && (
-            <ScribbleUnderline className="mt-3 w-36 text-orange/80" />
-          )}
-          <p className="font-hand text-xl sm:text-2xl text-muted mt-4">
+          <p className="font-editorial text-xl sm:text-2xl text-muted mt-3">
             {c.subtitle}
           </p>
         </header>
 
         {films.length === 0 ? (
-          <div className="border border-dashed border-ink/25 bg-ink/[0.04] p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3 rounded-[4px]">
+          <div className="border border-dashed border-ink/20 bg-paper p-10 sm:p-14 text-center max-w-2xl mx-auto space-y-3 rounded-[3px]">
             <Film className="w-8 h-8 mx-auto text-muted" />
             <h2 className="font-display text-xl font-bold text-ink">
               {c.emptyTitle}
@@ -532,7 +516,7 @@ export function ShortFilmsFolderView({
                 <article
                   key={film.id}
                   onMouseEnter={() => prefetchRoute(detailHref)}
-                  className="group flex flex-col border border-ink/15 hover:border-accent/60 bg-paper rounded-xl overflow-hidden transition-colors duration-300"
+                  className="group flex flex-col border border-ink/12 hover:border-accent/60 bg-paper rounded-[3px] overflow-hidden transition-colors duration-300"
                 >
                   {/* 16:9 Card Thumbnail -> morphs into dedicated film detail page */}
                   <button
