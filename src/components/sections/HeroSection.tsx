@@ -103,12 +103,12 @@ export function HeroSection({
       if (portrait) {
         gsap.fromTo(
           portrait,
-          { y: 38, opacity: 0, scale: 0.97 },
+          { y: 32, opacity: 0, scale: 0.96 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            duration: 0.95,
+            duration: 0.9,
             delay: 0.08,
             ease: "power3.out",
             clearProps: "transform,opacity",
@@ -120,12 +120,12 @@ export function HeroSection({
       if (reveals.length > 0) {
         gsap.fromTo(
           reveals,
-          { y: 16, opacity: 0 },
+          { y: 14, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.72,
-            delay: 0.25,
+            duration: 0.7,
+            delay: 0.22,
             ease: "power3.out",
             clearProps: "transform,opacity",
           }
@@ -152,7 +152,7 @@ export function HeroSection({
           strokeBand,
           { xPercent: 0 },
           {
-            xPercent: -10 * mult,
+            xPercent: -8 * mult,
             ease: "none",
             scrollTrigger: {
               trigger: root,
@@ -170,7 +170,7 @@ export function HeroSection({
       );
       if (portraitLayer) {
         gsap.to(portraitLayer, {
-          y: 44 * mult,
+          y: 36 * mult,
           ease: "none",
           scrollTrigger: {
             trigger: root,
@@ -187,80 +187,72 @@ export function HeroSection({
   }, [gsapEnabled, parallaxEnabled, intensity, reducedMotion]);
 
   const portraitSrc = portraitImage || hero.profileImage || "";
-  const giantDisplayPhrase = (ownerName || hero.heading || "THIEYY").toUpperCase();
-  const marqueeSegment = `${giantDisplayPhrase}  ·  ${mainRole.toUpperCase()}  ·  `;
+  const giantName = (ownerName || hero.heading || "THIEYY").toUpperCase();
 
   return (
     <section
       id="home"
       ref={containerRef}
-      className="relative min-h-[100dvh] pt-20 flex flex-col justify-end overflow-hidden"
+      className="relative min-h-[100dvh] pt-20 pb-10 sm:pt-24 sm:pb-12 flex items-center justify-center overflow-hidden"
     >
-      {/* Semantic H1 for SEO & accessibility without visual clutter */}
+      {/* Semantic H1 for SEO & accessibility */}
       <h1 className="sr-only">
         {ownerName} - {mainRole}
       </h1>
 
-      {/* LAYER 1: MONUMENTAL HOLLOW OUTLINE TYPOGRAPHY BEHIND PORTRAIT */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 overflow-hidden"
-      >
-        <div data-hero-stroke className="will-change-transform">
-          <div
-            className="flex items-center w-max animate-marquee"
-            style={
-              {
-                "--duration": reducedMotion ? "0s" : "34s",
-                "--gap": "0rem",
-              } as React.CSSProperties
-            }
-          >
-            {Array.from({ length: 4 }).map((_, i) => (
-              <span
-                key={i}
-                style={{
-                  WebkitTextStroke:
-                    "1.5px color-mix(in srgb, var(--fg-primary) 42%, transparent)",
-                  color: "transparent",
-                }}
-                className="font-display font-bold uppercase tracking-[-0.03em] leading-[0.88] text-[clamp(5.5rem,18vw,17rem)] whitespace-nowrap pr-6"
-              >
-                {marqueeSegment}
-              </span>
-            ))}
+      {/* CENTERED STAGE: Outline Typography & Portrait share the exact same vertical center */}
+      <div className="relative w-full flex items-center justify-center">
+        {/* LAYER 1: MONUMENTAL HOLLOW OUTLINE NAME (Locked symmetrically behind portrait center) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 overflow-hidden"
+        >
+          <div data-hero-stroke className="will-change-transform">
+            <div
+              className="flex items-center w-max animate-marquee"
+              style={
+                {
+                  "--duration": reducedMotion ? "0s" : "28s",
+                  "--gap": "0rem",
+                } as React.CSSProperties
+              }
+            >
+              {Array.from({ length: 6 }).map((_, i) => (
+                <span
+                  key={i}
+                  style={{
+                    WebkitTextStroke:
+                      "1.6px color-mix(in srgb, var(--fg-primary) 48%, transparent)",
+                    color: "transparent",
+                  }}
+                  className="font-display font-bold uppercase tracking-[-0.02em] leading-[0.9] text-[clamp(4.75rem,15vw,13.5rem)] whitespace-nowrap pr-12 sm:pr-16"
+                >
+                  {giantName}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* LAYER 2: CENTERED MONUMENTAL PORTRAIT */}
-      <div className="relative z-20 flex-1 flex flex-col justify-end items-center w-full pointer-events-none">
+        {/* LAYER 2: PROPORTIONAL CENTERED 4:5 PORTRAIT */}
         <div
           data-hero-portrait
-          className="hero-portrait-wrap relative w-[86vw] max-w-[360px] sm:max-w-[430px] lg:max-w-[500px] h-[68vh] sm:h-[74vh] lg:h-[82vh] max-h-[760px] flex items-end justify-center will-change-transform"
+          className="hero-portrait-wrap relative z-20 w-[74vw] max-w-[300px] sm:max-w-[350px] lg:max-w-[390px] aspect-[4/5] will-change-transform"
         >
           {portraitSrc ? (
-            <div
-              className="relative w-full h-full overflow-hidden rounded-t-[200px] sm:rounded-t-[240px]"
-              style={{
-                maskImage:
-                  "linear-gradient(to bottom, black 74%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, black 74%, transparent 100%)",
-              }}
-            >
+            <div className="relative w-full h-full rounded-[12px] overflow-hidden ring-1 ring-ink/15 bg-paper shadow-[0_32px_80px_-24px_rgba(0,0,0,0.65)]">
               <Image
                 src={portraitSrc}
                 alt={ownerName}
                 fill
                 priority
                 fetchPriority="high"
-                sizes="(max-width: 640px) 360px, (max-width: 1024px) 430px, 500px"
-                className="object-cover object-top"
+                sizes="(max-width: 640px) 300px, (max-width: 1024px) 350px, 390px"
+                className="object-cover object-center"
               />
             </div>
           ) : (
-            <div className="w-full h-full rounded-t-[220px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
+            <div className="w-full h-full rounded-[12px] border border-dashed border-ink/20 bg-paper/40 flex items-center justify-center">
               <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
                 {ac.emptyPortraitLabel}
               </span>
