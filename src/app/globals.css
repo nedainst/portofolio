@@ -562,7 +562,7 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
 }
 
 .cinema-archive-backdrop {
-  background-color: color-mix(in srgb, var(--cinema-bg) 88%, transparent);
+  background-color: var(--cinema-bg);
 }
 
 .cinema-grain {
