@@ -64,8 +64,8 @@ export function HeroSection({
   void doodlesVisible;
   void lightAccent;
   void darkAccent;
-  void copy;
 
+  const c = copy ?? DEFAULT_SECTION_COPY.hero;
   const ac = aboutCopy ?? DEFAULT_SECTION_COPY.about;
   const containerRef = useRef<HTMLElement>(null);
   const {
@@ -169,7 +169,17 @@ export function HeroSection({
   }, [gsapEnabled, parallaxEnabled, intensity, reducedMotion]);
 
   const portraitSrc = portraitImage || hero.profileImage || "";
-  const giantName = (ownerName || hero.heading || "THIEYY").toUpperCase();
+  const giantName = (
+    c.heroOutlineText?.trim() ||
+    ownerName ||
+    hero.heading ||
+    "THIEYY"
+  ).toUpperCase();
+
+  const photoScale = Math.max(50, Math.min(160, Number(c.heroPhotoScale) || 100));
+  const photoOffsetY = Math.max(-150, Math.min(150, Number(c.heroPhotoOffsetY) || 0));
+  const textScale = Math.max(50, Math.min(160, Number(c.heroTextScale) || 100));
+  const textOffsetY = Math.max(-150, Math.min(150, Number(c.heroTextOffsetY) || 0));
 
   return (
     <section
@@ -182,10 +192,13 @@ export function HeroSection({
         {ownerName} - {mainRole}
       </h1>
 
-      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY (Exact mid-frame behind portrait) */}
+      {/* LAYER 1: WALL-TO-WALL HOLLOW OUTLINE TYPOGRAPHY (Customizable size & vertical position) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute inset-x-0 top-[50%] -translate-y-1/2 z-10 overflow-hidden"
+        style={{
+          top: `calc(50% + ${textOffsetY}px)`,
+        }}
+        className="pointer-events-none select-none absolute inset-x-0 -translate-y-1/2 z-10 overflow-hidden"
       >
         <div data-hero-stroke className="will-change-transform">
           <div
@@ -204,8 +217,9 @@ export function HeroSection({
                   WebkitTextStroke:
                     "1.5px color-mix(in srgb, var(--fg-primary) 55%, transparent)",
                   color: "transparent",
+                  fontSize: `calc(clamp(5.25rem, 17vw, 15.5rem) * ${textScale / 100})`,
                 }}
-                className="font-display font-bold uppercase tracking-[0.02em] leading-[0.86] text-[clamp(6rem,20vw,18.5rem)] whitespace-nowrap pr-14 sm:pr-20"
+                className="font-display font-bold uppercase tracking-[0.02em] leading-[0.86] whitespace-nowrap pr-14 sm:pr-20"
               >
                 {giantName}
               </span>
@@ -214,8 +228,14 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* LAYER 2: ROCK-STEADY FRAMELESS BOTTOM-ANCHORED PORTRAIT */}
-      <div className="relative z-20 w-[92vw] max-w-[460px] sm:max-w-[540px] lg:max-w-[620px] h-[78vh] sm:h-[82vh] lg:h-[85vh] flex items-end justify-center pointer-events-none">
+      {/* LAYER 2: ROCK-STEADY FRAMELESS BOTTOM-ANCHORED PORTRAIT (Customizable scale & vertical offset) */}
+      <div
+        style={{
+          transform: `translateY(${photoOffsetY}px) scale(${photoScale / 100})`,
+          transformOrigin: "bottom center",
+        }}
+        className="relative z-20 w-[92vw] max-w-[520px] sm:max-w-[620px] lg:max-w-[740px] h-[74vh] sm:h-[78vh] lg:h-[82vh] flex items-end justify-center pointer-events-none"
+      >
         <div className="hero-portrait-inner relative w-full h-full">
           {portraitSrc ? (
             <Image
@@ -224,7 +244,7 @@ export function HeroSection({
               fill
               priority
               fetchPriority="high"
-              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 540px, 620px"
+              sizes="(max-width: 640px) 92vw, (max-width: 1024px) 620px, 740px"
               className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
             />
           ) : (

@@ -45,6 +45,11 @@ export interface SectionCopyConfig {
     scrollLabel: string;
     scrollVelocityRow1?: string;
     scrollVelocityRow2?: string;
+    heroOutlineText?: string;
+    heroPhotoScale?: number;
+    heroPhotoOffsetY?: number;
+    heroTextScale?: number;
+    heroTextOffsetY?: number;
   };
   about: {
     number: string;
@@ -260,6 +265,11 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     scrollLabel: "Scroll down",
     scrollVelocityRow1: "",
     scrollVelocityRow2: "WEB EXPERIENCES · VISUAL STORYTELLING · CREATIVE CODE",
+    heroOutlineText: "",
+    heroPhotoScale: 100,
+    heroPhotoOffsetY: 0,
+    heroTextScale: 100,
+    heroTextOffsetY: 0,
   },
   about: {
     number: "01",

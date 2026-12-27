@@ -1661,8 +1661,155 @@ export function StudioDashboard({
             );
           })()}
 
-          {activeTab === "hero" && (
-            <div className="sketch-box bg-paper p-6 space-y-4">
+          {activeTab === "hero" && (() => {
+            const hc = draft.siteSettings.sectionCopyConfig.hero;
+            const patchHeroCopy = (patch: Partial<typeof hc>) => {
+              const nextCopy = {
+                ...draft.siteSettings.sectionCopyConfig,
+                hero: { ...hc, ...patch },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+            const photoScale = Number(hc.heroPhotoScale) || 100;
+            const photoOffsetY = Number(hc.heroPhotoOffsetY) || 0;
+            const textScale = Number(hc.heroTextScale) || 100;
+            const textOffsetY = Number(hc.heroTextOffsetY) || 0;
+
+            return (
+              <div className="space-y-6">
+                {/* Hero Photo & Outline Typography Live Size/Position Controls */}
+                <div className="rounded-[8px] border border-ink/12 bg-paper p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display font-bold text-base">
+                        Ukuran &amp; Posisi Foto + Teks Outline Hero
+                      </h3>
+                      <p className="text-xs text-muted mt-0.5">
+                        Geser slider di bawah lalu klik <strong>Preview</strong> di kanan atas untuk langsung melihat proporsinya.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchHeroCopy({
+                          heroPhotoScale: 100,
+                          heroPhotoOffsetY: 0,
+                          heroTextScale: 100,
+                          heroTextOffsetY: 0,
+                        })
+                      }
+                      className="h-8 px-3 rounded-[6px] border border-ink/15 bg-canvas hover:border-ink/40 font-mono text-[11px] text-muted hover:text-ink transition-colors"
+                    >
+                      Reset Default
+                    </button>
+                  </div>
+
+                  <Field
+                    label="Teks Outline Raksasa (kosongkan = pakai Owner Name)"
+                    value={hc.heroOutlineText || ""}
+                    onChange={(v) => patchHeroCopy({ heroOutlineText: v })}
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between font-mono text-[11px]">
+                        <span className="text-muted uppercase tracking-wider">
+                          Ukuran Foto Hero
+                        </span>
+                        <span className="text-ink font-semibold tabular-nums">
+                          {photoScale}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={50}
+                        max={160}
+                        step={2}
+                        value={photoScale}
+                        onChange={(e) =>
+                          patchHeroCopy({ heroPhotoScale: Number(e.target.value) })
+                        }
+                        className="w-full accent-accent cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between font-mono text-[11px]">
+                        <span className="text-muted uppercase tracking-wider">
+                          Posisi Naik/Turun Foto
+                        </span>
+                        <span className="text-ink font-semibold tabular-nums">
+                          {photoOffsetY > 0 ? `+${photoOffsetY}px` : `${photoOffsetY}px`}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-150}
+                        max={150}
+                        step={5}
+                        value={photoOffsetY}
+                        onChange={(e) =>
+                          patchHeroCopy({ heroPhotoOffsetY: Number(e.target.value) })
+                        }
+                        className="w-full accent-accent cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between font-mono text-[11px]">
+                        <span className="text-muted uppercase tracking-wider">
+                          Ukuran Teks Outline
+                        </span>
+                        <span className="text-ink font-semibold tabular-nums">
+                          {textScale}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={50}
+                        max={160}
+                        step={2}
+                        value={textScale}
+                        onChange={(e) =>
+                          patchHeroCopy({ heroTextScale: Number(e.target.value) })
+                        }
+                        className="w-full accent-accent cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between font-mono text-[11px]">
+                        <span className="text-muted uppercase tracking-wider">
+                          Posisi Naik/Turun Teks
+                        </span>
+                        <span className="text-ink font-semibold tabular-nums">
+                          {textOffsetY > 0 ? `+${textOffsetY}px` : `${textOffsetY}px`}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={-150}
+                        max={150}
+                        step={5}
+                        value={textOffsetY}
+                        onChange={(e) =>
+                          patchHeroCopy({ heroTextOffsetY: Number(e.target.value) })
+                        }
+                        className="w-full accent-accent cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sketch-box bg-paper p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field
                   label="Greeting"
@@ -1782,14 +1929,13 @@ export function StudioDashboard({
                   }}
                 />
                 <p className="text-xs text-muted">
-                  Upload foto untuk latar parallax di bagian Hero. Jika kosong, Hero otomatis memakai foto pertama dari <strong>Visual Archive</strong>.
+                  Upload foto alternatif Hero (jika Profile Photo di About &amp; Discord belum diisi).
                 </p>
               </div>
-              <div className="p-4 rounded-xl border border-ink/20 bg-canvas text-xs text-muted">
-                The Hero 3D centerpiece is now the interactive 3D Lanyard. Customize its strap, ID card, photo, and physics in the <strong>3D Lanyard</strong> tab.
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {activeTab === "lanyard" && (
             <div className="sketch-box bg-paper p-6 space-y-6">
