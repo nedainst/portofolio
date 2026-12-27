@@ -1,25 +1,20 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowUpRight,
+  Award,
   Clock,
   Gamepad2,
   KeyRound,
   Library,
   Search,
-  Trophy,
 } from "lucide-react";
-import { MaskedTextReveal } from "../animations/MaskedTextReveal";
-import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { usePageTransition } from "../layout/PageTransition";
 import {
   DEFAULT_SECTION_COPY,
   type SectionCopyConfig,
 } from "@/lib/section-copy";
-import { cn } from "@/lib/utils";
 
 interface SteamPayload {
   configured: boolean;
@@ -74,6 +69,16 @@ interface SteamPayload {
   }>;
 }
 
+/** Authentic Valve Steam Level Circle Ring Color */
+function getSteamLevelRingColor(level: number): string {
+  if (level >= 50) return "#4e8ddb";
+  if (level >= 40) return "#467a3c";
+  if (level >= 30) return "#fecc23";
+  if (level >= 20) return "#d95b43";
+  if (level >= 10) return "#c02942";
+  return "#9b9b9b";
+}
+
 function SteamGameThumb({
   appid,
   name,
@@ -102,19 +107,19 @@ function SteamGameThumb({
 
   if (exhausted) {
     return (
-      <div className="w-full h-full flex items-center justify-center gap-2.5 bg-gradient-to-br from-[#1b2838] via-[#171a21] to-[#2a475e] px-3 text-center">
+      <div className="w-full h-full flex items-center justify-center gap-2 bg-gradient-to-br from-[#1b2838] via-[#171a21] to-[#2a475e] px-3 text-center">
         {iconUrl ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={iconUrl}
             alt={name}
             loading="lazy"
-            className="w-9 h-9 rounded-[4px] object-cover border border-white/15 shrink-0"
+            className="w-8 h-8 rounded-[2px] object-cover border border-white/15 shrink-0"
           />
         ) : (
           <Gamepad2 className="w-5 h-5 text-[#66c0f4]/80 shrink-0" />
         )}
-        <span className="font-mono text-[11px] text-[#c7d5e0] line-clamp-2 leading-snug">
+        <span className="text-[11px] text-[#c7d5e0] line-clamp-2 leading-snug">
           {name}
         </span>
       </div>
@@ -146,6 +151,15 @@ function SteamLogo({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Authentic Valve Steam Community Profile UI (#steam):
+ * - Top Steam Client Header Bar (#171a21) with STORE / COMMUNITY / PROFILE / LIBRARY tabs
+ * - Full Steam Profile Background (live animated video or artwork) spanning the profile shell
+ * - Authentic Profile Header: Square Avatar + Steam Avatar Frame + Persona Name + Level Ring + Badges
+ * - Classic 2-Column Steam Community Layout:
+ *   Left (8 cols): Game Collector Showcase, Recent Activity, and interactive My Games Library
+ *   Right (4 cols): Live Status Sidebar, Steam Count Links, and Top Played Games
+ */
 export function SteamSection({
   enabled = true,
   copy,
@@ -155,12 +169,71 @@ export function SteamSection({
   copy?: SectionCopyConfig["steam"];
   inHorizontalTrack?: boolean;
 }) {
+  void inHorizontalTrack;
   const c = copy ?? DEFAULT_SECTION_COPY.steam;
   const steamId = (c.steamId || "").trim();
-  const { reducedMotion, gsapEnabled, parallaxEnabled, intensity } =
-    useAnimationConfig();
   const { navigateWithTransition, prefetchRoute } = usePageTransition();
   const sectionRef = useRef<HTMLElement>(null);
+
+  const [data, setData] = useState<SteamPayload | null>(null);
+  const [loading, setLoading] = useState(Boolean(steamId));
+  const [error, setError] = useState("");
+  const [needsApiKey, setNeedsApiKey] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"hours" | "name">("hours");
+
+  useEffect(() => {
+    if (!enabled || !c.enabled || !steamId) return;
+
+    const controller = new AbortController();
+    fetch(`/api/steam?steamId=${encodeURIComponent(steamId)}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        const json = (await res.json()) as SteamPayload;
+        if (!res.ok) {
+          if (json.needsApiKey) {
+            setNeedsApiKey(true);
+          }
+          throw new Error(json.error || "Gagal memuat profil Steam.");
+        }
+        return json;
+      })
+      .then((payload) => {
+        if (controller.signal.aborted) return;
+        setData(payload);
+        setError("");
+        setNeedsApiKey(false);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.name === "AbortError") return;
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat profil Steam."
+        );
+        setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [enabled, c.enabled, steamId]);
+
+  const allLibraryGames = useMemo(
+    () => data?.libraryGames ?? [],
+    [data?.libraryGames]
+  );
+
+  const filteredLibrary = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = q
+      ? allLibraryGames.filter((g) => g.name.toLowerCase().includes(q))
+      : allLibraryGames;
+    if (sortBy === "name") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return list;
+  }, [allLibraryGames, searchQuery, sortBy]);
+
+  if (!enabled || !c.enabled) return null;
 
   const openGameDetail = (
     e: React.MouseEvent<HTMLElement>,
@@ -175,275 +248,10 @@ export function SteamSection({
     );
   };
 
-  const [data, setData] = useState<SteamPayload | null>(null);
-  const [loading, setLoading] = useState(Boolean(steamId));
-  const [error, setError] = useState("");
-  const [needsApiKey, setNeedsApiKey] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"hours" | "name">("hours");
-
-  useEffect(() => {
-    if (!enabled || !c.enabled) return;
-    if (!steamId) {
-      setLoading(false);
-      setData(null);
-      setError("");
-      setNeedsApiKey(false);
-      return;
-    }
-
-    let active = true;
-    setLoading(true);
-    setError("");
-    setNeedsApiKey(false);
-
-    fetch(`/api/steam?steamId=${encodeURIComponent(steamId)}`)
-      .then(async (res) => {
-        const json = (await res.json()) as SteamPayload;
-        if (!res.ok) {
-          if (active && json.needsApiKey) {
-            setNeedsApiKey(true);
-          }
-          throw new Error(json.error || "Gagal memuat profil Steam.");
-        }
-        return json;
-      })
-      .then((payload) => {
-        if (!active) return;
-        setData(payload);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(
-          err instanceof Error ? err.message : "Gagal memuat profil Steam."
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [enabled, c.enabled, steamId]);
-
-  const allLibraryGames = data?.libraryGames ?? [];
-
-  const filteredLibrary = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = q
-      ? allLibraryGames.filter((g) => g.name.toLowerCase().includes(q))
-      : allLibraryGames;
-    if (sortBy === "name") {
-      return [...list].sort((a, b) => a.name.localeCompare(b.name));
-    }
-    return list;
-  }, [allLibraryGames, searchQuery, sortBy]);
-
-  // Fluid GSAP ScrollTrigger choreography once Steam data mounts
-  useEffect(() => {
-    const root = sectionRef.current;
-    if (!root || !data?.profile || reducedMotion || !gsapEnabled) return;
-
-    // Inside HorizontalShowcaseTrack on desktop, skip vertical ScrollTrigger traps so panels are never stuck invisible
-    if (
-      inHorizontalTrack &&
-      typeof window !== "undefined" &&
-      window.innerWidth >= 1024
-    ) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-    const mult =
-      intensity === "subtle" ? 0.65 : intensity === "expressive" ? 1.2 : 1;
-
-    const ctx = gsap.context(() => {
-      // 1. Cinematic Steam Hero Banner glide-in
-      const bannerEl = root.querySelector<HTMLElement>("[data-steam-banner]");
-      if (bannerEl) {
-        gsap.fromTo(
-          bannerEl,
-          { y: 34 * mult, scale: 0.985, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.9,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: bannerEl,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-
-        // Subtle scroll-linked artwork parallax inside the banner
-        if (parallaxEnabled) {
-          const backdropEl = bannerEl.querySelector<HTMLElement>(
-            "[data-steam-backdrop]"
-          );
-          if (backdropEl) {
-            gsap.fromTo(
-              backdropEl,
-              { y: -16 * mult },
-              {
-                y: 16 * mult,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: bannerEl,
-                  start: "top bottom",
-                  end: "bottom top",
-                  scrub: 0.9,
-                  invalidateOnRefresh: true,
-                },
-              }
-            );
-          }
-        }
-      }
-
-      // 2. Smooth numeric roll-up counters (Games, Hours, Badges, Past 2W)
-      const counterEls = root.querySelectorAll<HTMLElement>(
-        "[data-steam-counter]"
-      );
-      counterEls.forEach((el) => {
-        const target = Number(el.dataset.target || "0");
-        const useLocale = el.dataset.locale === "1";
-        const decimals = Number(el.dataset.decimals || "0");
-        if (!Number.isFinite(target) || target <= 0) return;
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: target,
-          duration: 1.25,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 90%",
-            once: true,
-          },
-          onUpdate: () => {
-            if (decimals > 0) {
-              el.textContent = obj.val.toFixed(decimals).replace(/\.0$/, "");
-            } else {
-              const rounded = Math.round(obj.val);
-              el.textContent = useLocale
-                ? rounded.toLocaleString("id-ID")
-                : String(rounded);
-            }
-          },
-        });
-      });
-
-      // 3. Spotlight Feature Card glide-in
-      const spotlightEl = root.querySelector<HTMLElement>(
-        "[data-steam-spotlight]"
-      );
-      if (spotlightEl) {
-        gsap.fromTo(
-          spotlightEl,
-          { y: 32 * mult, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.85,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: spotlightEl,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 4. Recently Played rows fluid cascade
-      const recentList = root.querySelector<HTMLElement>("[data-steam-recent]");
-      const recentRows = root.querySelectorAll<HTMLElement>(
-        "[data-steam-recent-row]"
-      );
-      if (recentList && recentRows.length > 0) {
-        gsap.fromTo(
-          recentRows,
-          { x: 20 * mult, opacity: 0 },
-          {
-            x: 0,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: recentList,
-              start: "top 88%",
-              once: true,
-            },
-          }
-        );
-      }
-
-      // 5. My Games Library shelf + crisp wave for initial visible cards
-      const libraryWrap = root.querySelector<HTMLElement>(
-        "[data-steam-library]"
-      );
-      if (libraryWrap) {
-        gsap.fromTo(
-          libraryWrap,
-          { y: 26 * mult, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.75,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-            scrollTrigger: {
-              trigger: libraryWrap,
-              start: "top 90%",
-              once: true,
-            },
-          }
-        );
-
-        const initialCards = Array.from(
-          libraryWrap.querySelectorAll<HTMLElement>("[data-steam-game]")
-        ).slice(0, 12);
-        if (initialCards.length > 0) {
-          gsap.fromTo(
-            initialCards,
-            { y: 22 * mult, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.55,
-              stagger: 0.035,
-              ease: "power2.out",
-              clearProps: "transform,opacity",
-              scrollTrigger: {
-                trigger: libraryWrap,
-                start: "top 88%",
-                once: true,
-              },
-            }
-          );
-        }
-      }
-    }, root);
-
-    const raf = window.requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => {
-      window.cancelAnimationFrame(raf);
-      ctx.revert();
-    };
-  }, [data, reducedMotion, gsapEnabled, parallaxEnabled, intensity, inHorizontalTrack]);
-
-  if (!enabled || !c.enabled) return null;
-
   const profile = data?.profile;
   const stats = data?.stats;
   const recentGames = data?.recentGames ?? [];
+  const topGames = allLibraryGames.slice(0, 5);
   const topGame = allLibraryGames[0] ?? null;
 
   const steamBg = profile?.profileBackground ?? null;
@@ -455,132 +263,84 @@ export function SteamSection({
   const bannerVideoWebm = steamBg?.movieWebm || null;
   const bannerVideoMp4 = steamBg?.movieMp4 || null;
 
-  const statusRingClass =
+  const statusColorHex =
     profile?.status === "ingame"
-      ? "border-[#90ba3c]"
+      ? "#90ba3c"
       : profile?.status === "online"
-        ? "border-[#57cbde]"
+        ? "#57cbde"
         : profile?.status === "away"
-          ? "border-[#f0b232]"
-          : "border-white/25";
+          ? "#f0b232"
+          : "#898989";
 
-  const statusDotClass =
-    profile?.status === "ingame"
-      ? "bg-[#90ba3c]"
-      : profile?.status === "online"
-        ? "bg-[#57cbde]"
-        : profile?.status === "away"
-          ? "bg-[#f0b232]"
-          : "bg-[#8f98a0]";
-
-  const statusTextClass =
-    profile?.status === "ingame"
-      ? "text-[#90ba3c]"
-      : profile?.status === "online"
-        ? "text-[#57cbde]"
-        : profile?.status === "away"
-          ? "text-[#f0b232]"
-          : "text-[#9ba3ae]";
+  const levelNumber = stats?.level ?? 0;
+  const levelRingColor = getSteamLevelRingColor(levelNumber);
 
   return (
     <section
       id="steam"
       ref={sectionRef}
-      aria-label="Steam Profile Showcase"
-      className={cn(
-        "bg-transparent overflow-x-clip w-full",
-        inHorizontalTrack ? "py-10 lg:py-4" : "section-pad"
-      )}
+      aria-label="Steam Community Profile"
+      className="relative z-10 py-14 sm:py-20"
     >
       <div className="page-container">
-        {/* Editorial Masthead */}
-        <div
-          className={cn(
-            inHorizontalTrack ? "mb-5 lg:mb-6" : "mb-10 sm:mb-12"
+        {/* Clean Light-Zone Section Header */}
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+          <h2 className="font-display font-black tracking-[-0.03em] text-3xl sm:text-4xl text-zinc-950">
+            {c.title || "Steam Profile"}
+          </h2>
+          {c.subtitle && (
+            <p className="mt-2.5 text-sm sm:text-base text-zinc-500 leading-relaxed">
+              {c.subtitle}
+            </p>
           )}
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                className={cn(
-                  "font-display tracking-[-0.02em] leading-[0.95] text-balance break-words",
-                  inHorizontalTrack
-                    ? "text-[clamp(1.85rem,3.4vw,2.85rem)]"
-                    : "text-[clamp(2.1rem,5.5vw,4.5rem)]"
-                )}
-              >
-                <MaskedTextReveal text={c.title} trigger="scroll" />
-              </h2>
-            </div>
-
-            {(c.annotation || c.subtitle) && (
-              <div className="md:text-right max-w-sm space-y-1">
-                {c.annotation && (
-                  <p className="font-editorial text-lg sm:text-xl text-accent leading-snug">
-                    {c.annotation}
-                  </p>
-                )}
-                {c.subtitle && !inHorizontalTrack && (
-                  <p className="text-sm text-muted leading-relaxed">
-                    {c.subtitle}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Loading State */}
-        {loading ? (
-          <div className="space-y-6 animate-pulse">
-            <div className="h-44 rounded-[6px] border border-ink/10 bg-paper/50" />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 h-60 rounded-[6px] border border-ink/10 bg-paper/50" />
-              <div className="lg:col-span-7 h-60 rounded-[6px] border border-ink/10 bg-paper/50" />
+        {/* Loading Skeleton in Authentic Steam Navy */}
+        {loading && steamId ? (
+          <div className="rounded-2xl overflow-hidden bg-[#1b2838] border border-[#2a475e]/60 shadow-[0_28px_70px_-24px_rgba(9,9,11,0.45)] animate-pulse">
+            <div className="h-12 bg-[#171a21]" />
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="flex items-center gap-5">
+                <div className="w-28 h-28 bg-[#2a475e]/60 rounded-[2px]" />
+                <div className="space-y-3 flex-1">
+                  <div className="h-7 w-48 bg-[#2a475e]/60 rounded" />
+                  <div className="h-4 w-36 bg-[#2a475e]/40 rounded" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-8 h-64 bg-black/25 rounded-[3px]" />
+                <div className="lg:col-span-4 h-64 bg-black/25 rounded-[3px]" />
+              </div>
             </div>
           </div>
         ) : !steamId || needsApiKey || error || !profile || !stats ? (
-          /* Clean Setup / Error State */
-          <div className="rounded-[4px] border border-dashed border-ink/25 bg-paper/50 p-8 sm:p-10 max-w-2xl mx-auto text-center space-y-4">
-            <div className="w-11 h-11 rounded-[4px] border border-ink/15 bg-canvas mx-auto flex items-center justify-center text-ink">
+          /* Clean Steam Setup / Error Card */
+          <div className="rounded-2xl bg-[#1b2838] border border-[#2a475e] text-[#c7d5e0] p-8 sm:p-10 max-w-2xl mx-auto text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 rounded-xl bg-[#171a21] border border-[#2a475e] mx-auto flex items-center justify-center text-[#66c0f4]">
               {needsApiKey ? (
-                <KeyRound className="w-5 h-5 text-accent" />
+                <KeyRound className="w-5 h-5" />
               ) : (
-                <SteamLogo className="w-5 h-5" />
+                <SteamLogo className="w-6 h-6" />
               )}
             </div>
-
             <div className="space-y-1.5">
-              <h3 className="font-display text-2xl text-ink">
+              <h3 className="font-display font-bold text-xl text-white">
                 {!steamId
                   ? "Hubungkan Profil Steam Kamu"
                   : needsApiKey
                     ? "STEAM_API_KEY Belum Dipasang"
                     : "Profil Steam Belum Dapat Dimuat"}
               </h3>
-              <p className="text-sm text-muted leading-relaxed">
+              <p className="text-sm text-[#8f98a0] leading-relaxed">
                 {!steamId ? (
                   <>
-                    Isi <strong className="text-ink">Steam ID / Custom URL</strong> di{" "}
-                    <strong className="text-ink">/studio → All Page Texts → Steam Profile</strong>{" "}
-                    untuk menampilkan profil, level, dan seluruh game di library kamu secara live.
+                    Isi <strong className="text-white">Steam ID / Custom URL</strong> di{" "}
+                    <strong className="text-white">/studio -&gt; Steam Profile</strong>{" "}
+                    untuk menampilkan profil Steam Community live kamu.
                   </>
                 ) : needsApiKey ? (
                   <>
-                    Ambil API Key gratis di{" "}
-                    <a
-                      href="https://steamcommunity.com/dev/apikey"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline text-ink hover:text-accent"
-                    >
-                      steamcommunity.com/dev/apikey
-                    </a>
-                    , lalu tambahkan sebagai{" "}
-                    <code className="px-1.5 py-0.5 rounded bg-canvas border border-ink/15 font-mono text-xs text-ink">
-                      STEAM_API_KEY
-                    </code>{" "}
-                    di Environment Variables Vercel.
+                    Tambahkan <code className="px-1.5 py-0.5 rounded bg-[#171a21] text-[#66c0f4] text-xs">STEAM_API_KEY</code> di Environment Variables Vercel.
                   </>
                 ) : (
                   error
@@ -589,28 +349,61 @@ export function SteamSection({
             </div>
           </div>
         ) : (
-          /* NEW WIDESCREEN SLIDE LAYOUT: Compact Profile Banner -> 5/7 Spotlight+Recent & My Games */
-          <div
-            className={cn(
-              inHorizontalTrack ? "space-y-5" : "space-y-10 sm:space-y-12"
-            )}
-          >
-            {/* BAND 1: Full-Width Cinematic Steam Profile Hero Banner */}
-            <div
-              data-steam-banner
-              className="relative rounded-[6px] overflow-hidden border border-ink/15 bg-[#12151c] text-[#f2ece1] will-change-transform"
-            >
-              {/* Real Steam Profile Background (Animated Video or Static Artwork, fallback to game art) */}
+          /* ===================================================================
+             AUTHENTIC VALVE STEAM COMMUNITY WINDOW UI
+             =================================================================== */
+          <div className="rounded-2xl overflow-hidden bg-[#1b2838] text-[#c7d5e0] border border-[#2a475e]/80 shadow-[0_32px_80px_-24px_rgba(9,9,11,0.5)]">
+            {/* 1. AUTHENTIC STEAM TOP HEADER BAR (#171a21) */}
+            <div className="bg-[#171a21] border-b border-black/60 px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-6 min-w-0">
+                <a
+                  href={profile.profileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 text-[#dcdedf] hover:text-white transition-colors shrink-0"
+                >
+                  <SteamLogo className="w-6 h-6 text-[#dcdedf]" />
+                  <span className="font-sans font-extrabold tracking-[0.14em] text-sm uppercase">
+                    STEAM
+                  </span>
+                </a>
+
+                <nav
+                  aria-label="Steam client tabs"
+                  className="hidden sm:flex items-center gap-5 text-[12px] font-semibold uppercase tracking-[0.06em]"
+                >
+                  <span className="text-[#dcdedf]/60">Store</span>
+                  <span className="text-[#1a9fff] border-b-2 border-[#1a9fff] py-4">
+                    Community
+                  </span>
+                  <span className="text-[#dcdedf]/90">{profile.name}</span>
+                  <span className="text-[#dcdedf]/60">Library</span>
+                </nav>
+              </div>
+
+              <a
+                href={profile.profileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#5c7e10] hover:bg-[#6e9613] text-[#e5e4dc] text-[11px] font-semibold tracking-wide transition-colors shrink-0"
+              >
+                <span>Open Steam</span>
+                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </div>
+
+            {/* 2. STEAM PROFILE CANVAS WITH REAL STEAM PROFILE BACKGROUND */}
+            <div className="relative overflow-hidden">
+              {/* Real Animated Steam Profile Background Video or Artwork */}
               {bannerVideoWebm || bannerVideoMp4 ? (
                 <video
-                  data-steam-backdrop
                   autoPlay
                   loop
                   muted
                   playsInline
                   poster={bannerBackdropUrl || undefined}
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-y-6 inset-x-0 w-full h-[calc(100%+3rem)] object-cover opacity-55 scale-105 will-change-transform"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top opacity-45"
                 >
                   {bannerVideoWebm && (
                     <source src={bannerVideoWebm} type="video/webm" />
@@ -622,239 +415,424 @@ export function SteamSection({
               ) : bannerBackdropUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  data-steam-backdrop
                   src={bannerBackdropUrl}
                   alt=""
                   aria-hidden="true"
-                  className={cn(
-                    "pointer-events-none absolute -inset-y-6 inset-x-0 w-full h-[calc(100%+3rem)] object-cover scale-105 will-change-transform",
-                    steamBg?.imageUrl ? "opacity-50" : "opacity-25"
-                  )}
+                  className="pointer-events-none absolute inset-0 w-full h-full object-cover object-top opacity-35"
                 />
               ) : null}
+
+              {/* Authentic Steam Deep Navy Vignette Overlay */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0e1117]/92 via-[#0e1117]/72 to-[#0e1117]/55"
+                style={{
+                  background:
+                    "radial-gradient(ellipse at top center, rgba(27,40,56,0.58) 0%, rgba(16,24,34,0.92) 68%, #101822 100%)",
+                }}
+                className="pointer-events-none absolute inset-0"
               />
 
-              <div
-                className={cn(
-                  "relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6",
-                  inHorizontalTrack ? "p-4 sm:p-5 lg:p-6" : "p-6 sm:p-8 lg:p-9"
-                )}
-              >
-                {/* Left: Avatar (+ Real Steam Avatar Frame) + Identity + Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
-                  <div
-                    className={cn(
-                      "relative shrink-0",
-                      inHorizontalTrack
-                        ? "w-16 h-16 sm:w-[72px] sm:h-[72px]"
-                        : "w-20 h-20 sm:w-24 sm:h-24"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "relative w-full h-full rounded-[6px] overflow-hidden border-[3px] bg-[#1b2838] shadow-xl",
-                        profile.avatarFrameUrl
-                          ? "border-transparent"
-                          : statusRingClass
+              {/* Centered Translucent Steam Profile Column */}
+              <div className="relative z-10 p-5 sm:p-7 lg:p-8 space-y-6">
+                {/* PROFILE HEADER BLOCK (Avatar + Persona Name + Level Ring & Featured Badge) */}
+                <div className="rounded-[3px] bg-[#16202d]/82 backdrop-blur-md border border-white/[0.07] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  {/* Left: Square Steam Avatar (+ Animated Frame) & Identity */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
+                    <div className="relative w-[108px] h-[108px] sm:w-[132px] sm:h-[132px] shrink-0">
+                      <div
+                        style={{
+                          borderColor: profile.avatarFrameUrl
+                            ? "transparent"
+                            : statusColorHex,
+                          boxShadow: profile.avatarFrameUrl
+                            ? undefined
+                            : `0 0 18px ${statusColorHex}44`,
+                        }}
+                        className="relative w-full h-full rounded-[2px] overflow-hidden border-[3px] bg-[#171a21]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={profile.avatarUrl}
+                          alt={profile.name}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      {profile.avatarFrameUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={profile.avatarFrameUrl}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-2.5 w-[calc(100%+1.25rem)] h-[calc(100%+1.25rem)] object-contain"
+                        />
                       )}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={profile.avatarUrl}
-                        alt={profile.name}
-                        className="w-full h-full object-cover"
-                      />
                     </div>
-                    {profile.avatarFrameUrl && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={profile.avatarFrameUrl}
-                        alt=""
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -inset-2 w-[calc(100%+1rem)] h-[calc(100%+1rem)] object-contain"
-                      />
-                    )}
-                  </div>
 
-                  <div className="min-w-0 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="font-sans font-bold text-2xl sm:text-3xl tracking-tight text-white truncate">
+                    <div className="min-w-0 space-y-2">
+                      <h3 className="font-sans font-normal text-2xl sm:text-[28px] leading-tight text-white truncate">
                         {profile.name}
                       </h3>
-                      {stats.level !== null && (
-                        <span
-                          title={`Steam Level ${stats.level}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-white/15 bg-white/[0.06] font-mono text-[11px] text-[#c7d5e0]"
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#8f98a0]">
+                        {profile.country && (
+                          <span className="inline-flex items-center gap-1.5 text-[#c7d5e0]">
+                            <span className="px-1.5 py-0.5 rounded-[2px] bg-white/10 font-mono text-[10px]">
+                              {profile.country}
+                            </span>
+                          </span>
+                        )}
+                        {profile.memberSince && (
+                          <span>Member since {profile.memberSince}</span>
+                        )}
+                        {steamBg?.name && (
+                          <span className="hidden sm:inline text-[#66c0f4]/80 truncate max-w-[240px]">
+                            BG: {steamBg.name}
+                          </span>
+                        )}
+                      </div>
+
+                      <p
+                        style={{ color: statusColorHex }}
+                        className="text-sm font-medium pt-0.5"
+                      >
+                        {profile.status === "ingame" && profile.currentGame
+                          ? `In-Game · ${profile.currentGame.name}`
+                          : profile.statusLabel}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right: Authentic Steam Level Ring + Featured Badge + Action */}
+                  <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-4 shrink-0">
+                    <div className="flex items-center gap-3">
+                      <span className="text-lg font-light text-[#dcdedf]">
+                        Level
+                      </span>
+                      <span
+                        style={{ borderColor: levelRingColor }}
+                        className="w-10 h-10 rounded-full border-2 flex items-center justify-center text-base font-semibold text-white tabular-nums bg-[#101822]/80"
+                      >
+                        {stats.level ?? "–"}
+                      </span>
+                    </div>
+
+                    {/* Mini Featured Steam Badge Box */}
+                    <div className="rounded-[3px] bg-black/35 border border-white/[0.08] px-3.5 py-2 flex items-center gap-3 min-w-[210px]">
+                      <span className="w-9 h-9 rounded-[2px] bg-gradient-to-br from-[#2a475e] to-[#171a21] border border-[#66c0f4]/30 flex items-center justify-center text-[#66c0f4] shrink-0">
+                        <Award className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 text-xs leading-snug">
+                        <p className="text-[#ebebeb] font-medium truncate">
+                          {typeof stats.badgeCount === "number"
+                            ? `${stats.badgeCount} Steam Badges`
+                            : "Steam Collector"}
+                        </p>
+                        <p className="text-[#8f98a0] tabular-nums">
+                          {typeof stats.xp === "number" && stats.xp > 0
+                            ? `${stats.xp.toLocaleString("id-ID")} XP`
+                            : `${stats.totalGames} Games Owned`}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* =============================================================
+                    CLASSIC 2-COLUMN STEAM COMMUNITY BODY (Left 8 / Right 4)
+                   ============================================================= */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* LEFT MAIN COLUMN (8 cols): Showcases, Recent Activity & My Games */}
+                  <div className="lg:col-span-8 space-y-6 min-w-0">
+                    {/* BOX A: GAME COLLECTOR SHOWCASE */}
+                    <div className="rounded-[3px] overflow-hidden bg-[#101822]/80 border border-white/[0.06]">
+                      <div
+                        style={{
+                          background:
+                            "linear-gradient(90deg, rgba(42,71,94,0.88) 0%, rgba(23,26,33,0.65) 100%)",
+                        }}
+                        className="px-4 py-2.5 flex items-center justify-between gap-3"
+                      >
+                        <span className="text-sm font-medium text-white tracking-wide">
+                          Game Collector
+                        </span>
+                        <span className="text-[11px] text-[#66c0f4]">
+                          Featured Showcase
+                        </span>
+                      </div>
+
+                      <div className="p-4 sm:p-5 space-y-4">
+                        {/* Authentic 4-Column Steam Stat Bar */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-4 border-b border-white/[0.07]">
+                          <div>
+                            <p className="text-2xl sm:text-3xl font-light text-white tabular-nums">
+                              {stats.totalGames}
+                            </p>
+                            <p className="text-xs text-[#8f98a0]">Games Owned</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl sm:text-3xl font-light text-white tabular-nums">
+                              {stats.totalHours.toLocaleString("id-ID")}
+                            </p>
+                            <p className="text-xs text-[#8f98a0]">Hours Played</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl sm:text-3xl font-light text-[#66c0f4] tabular-nums">
+                              {typeof stats.badgeCount === "number"
+                                ? stats.badgeCount
+                                : "–"}
+                            </p>
+                            <p className="text-xs text-[#8f98a0]">Badges</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl sm:text-3xl font-light text-white tabular-nums">
+                              {stats.recentHours}
+                              <span className="text-xs text-[#8f98a0] ml-1">
+                                hrs
+                              </span>
+                            </p>
+                            <p className="text-xs text-[#8f98a0]">Past 2 Weeks</p>
+                          </div>
+                        </div>
+
+                        {/* Top 4 Game Collector Capsules (click to open detail) */}
+                        {allLibraryGames.length > 0 && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            {allLibraryGames.slice(0, 4).map((g) => (
+                              <a
+                                key={`fav-${g.appid}`}
+                                href={`/steam/${g.appid}`}
+                                onClick={(e) => openGameDetail(e, g.appid, g.name)}
+                                onMouseEnter={() =>
+                                  prefetchRoute(`/steam/${g.appid}`)
+                                }
+                                className="group block rounded-[2px] overflow-hidden bg-[#171a21] border border-white/[0.08] hover:border-[#66c0f4] transition-colors"
+                              >
+                                <div className="relative aspect-[460/215] w-full overflow-hidden">
+                                  <SteamGameThumb
+                                    appid={g.appid}
+                                    name={g.name}
+                                    headerUrl={g.headerUrl}
+                                    iconUrl={g.iconUrl}
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                </div>
+                                <div className="px-2 py-1.5 flex items-center justify-between gap-1 text-[11px]">
+                                  <span className="text-[#dcdedf] group-hover:text-white truncate">
+                                    {g.name}
+                                  </span>
+                                  <span className="text-[#66c0f4] tabular-nums shrink-0">
+                                    {g.hoursForever}h
+                                  </span>
+                                </div>
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* BOX B: RECENT ACTIVITY (Classic Steam Rows) */}
+                    {c.showRecent && recentGames.length > 0 && (
+                      <div className="rounded-[3px] overflow-hidden bg-[#101822]/80 border border-white/[0.06]">
+                        <div
+                          style={{
+                            background:
+                              "linear-gradient(90deg, rgba(42,71,94,0.88) 0%, rgba(23,26,33,0.65) 100%)",
+                          }}
+                          className="px-4 py-2.5 flex items-center justify-between gap-3"
                         >
-                          <span className="text-[#8f98a0]">LVL</span>
-                          <strong className="text-white tabular-nums">
-                            {stats.level}
-                          </strong>
-                        </span>
-                      )}
-                    </div>
+                          <span className="text-sm font-medium text-white">
+                            Recent Activity
+                          </span>
+                          <span className="text-xs text-[#c7d5e0] tabular-nums">
+                            {stats.recentHours} hours past 2 weeks
+                          </span>
+                        </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 font-medium",
-                          statusTextClass
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "w-2 h-2 rounded-full shrink-0",
-                            statusDotClass
+                        <div className="p-4 space-y-3">
+                          {recentGames.slice(0, 4).map((game) => {
+                            const barPct = Math.min(
+                              100,
+                              Math.max(
+                                8,
+                                Math.round(
+                                  (game.hours2Weeks /
+                                    Math.max(1, stats.recentHours)) *
+                                    100
+                                )
+                              )
+                            );
+                            return (
+                              <a
+                                key={`rec-${game.appid}`}
+                                href={`/steam/${game.appid}`}
+                                onClick={(e) =>
+                                  openGameDetail(e, game.appid, game.name)
+                                }
+                                onMouseEnter={() =>
+                                  prefetchRoute(`/steam/${game.appid}`)
+                                }
+                                className="group block rounded-[2px] bg-black/30 hover:bg-[#2a475e]/45 border border-white/[0.06] hover:border-[#66c0f4]/50 p-3 transition-colors"
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div className="flex items-center gap-3.5 min-w-0">
+                                    <div className="w-[126px] sm:w-[152px] aspect-[460/215] rounded-[2px] overflow-hidden bg-[#171a21] shrink-0">
+                                      <SteamGameThumb
+                                        appid={game.appid}
+                                        name={game.name}
+                                        headerUrl={game.headerUrl}
+                                        iconUrl={game.iconUrl}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <h4 className="text-sm sm:text-base font-medium text-white group-hover:text-[#66c0f4] truncate transition-colors">
+                                        {game.name}
+                                      </h4>
+                                      <p className="text-xs text-[#8f98a0] mt-0.5">
+                                        Click to view achievements &amp; stats
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="text-left sm:text-right text-xs text-[#8f98a0] tabular-nums shrink-0">
+                                    <p className="text-[#c7d5e0]">
+                                      {game.hoursForever} hrs on record
+                                    </p>
+                                    <p className="text-[#66c0f4]">
+                                      {game.hours2Weeks} hrs last 2 weeks
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {/* Classic Steam Achievement / Activity Progress Bar */}
+                                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center gap-3">
+                                  <span className="text-[11px] text-[#8f98a0] shrink-0">
+                                    2-Week Share
+                                  </span>
+                                  <div className="flex-1 h-2 rounded-[1px] bg-[#1b2838] overflow-hidden border border-white/[0.08]">
+                                    <div
+                                      style={{ width: `${barPct}%` }}
+                                      className="h-full bg-gradient-to-r from-[#3b82f6] to-[#66c0f4]"
+                                    />
+                                  </div>
+                                  <span className="text-[11px] font-mono text-[#c7d5e0] tabular-nums shrink-0">
+                                    {barPct}%
+                                  </span>
+                                </div>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* BOX C: MY GAMES LIBRARY (Interactive Steam Library Shelf) */}
+                    {c.showTopGames && allLibraryGames.length > 0 && (
+                      <div className="rounded-[3px] overflow-hidden bg-[#101822]/80 border border-white/[0.06]">
+                        <div
+                          style={{
+                            background:
+                              "linear-gradient(90deg, rgba(42,71,94,0.88) 0%, rgba(23,26,33,0.65) 100%)",
+                          }}
+                          className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <span className="inline-flex items-center gap-2 text-sm font-medium text-white">
+                            <Library className="w-4 h-4 text-[#66c0f4]" aria-hidden="true" />
+                            <span>My Games ({allLibraryGames.length})</span>
+                          </span>
+
+                          <div className="flex items-center gap-2">
+                            <div className="relative">
+                              <Search className="w-3.5 h-3.5 text-[#8f98a0] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              <input
+                                type="search"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search library..."
+                                className="h-8 w-36 sm:w-48 pl-8 pr-2.5 rounded-[2px] bg-[#101822] border border-[#2a475e] text-xs text-white placeholder:text-[#8f98a0] focus:border-[#66c0f4] focus:outline-none"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSortBy((prev) =>
+                                  prev === "hours" ? "name" : "hours"
+                                )
+                              }
+                              className="h-8 px-2.5 rounded-[2px] bg-[#2a475e]/70 hover:bg-[#2a475e] text-[11px] font-medium text-[#c7d5e0] transition-colors"
+                            >
+                              {sortBy === "hours" ? "By Hours" : "A–Z"}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div
+                          data-lenis-prevent
+                          className="p-4 max-h-[380px] overflow-y-auto overscroll-y-contain"
+                        >
+                          {filteredLibrary.length === 0 ? (
+                            <p className="py-10 text-center text-xs text-[#8f98a0]">
+                              No games match &ldquo;{searchQuery}&rdquo;.
+                            </p>
+                          ) : (
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                              {filteredLibrary.map((game) => (
+                                <a
+                                  key={`lib-${game.appid}`}
+                                  href={`/steam/${game.appid}`}
+                                  onClick={(e) =>
+                                    openGameDetail(e, game.appid, game.name)
+                                  }
+                                  onMouseEnter={() =>
+                                    prefetchRoute(`/steam/${game.appid}`)
+                                  }
+                                  className="group block rounded-[2px] overflow-hidden bg-[#16202d] border border-white/[0.06] hover:border-[#66c0f4] transition-colors"
+                                >
+                                  <div className="relative aspect-[460/215] w-full overflow-hidden bg-[#171a21]">
+                                    <SteamGameThumb
+                                      appid={game.appid}
+                                      name={game.name}
+                                      headerUrl={game.headerUrl}
+                                      iconUrl={game.iconUrl}
+                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                  </div>
+                                  <div className="p-2.5 flex items-center justify-between gap-2">
+                                    <span className="text-xs font-medium text-[#dcdedf] group-hover:text-white truncate">
+                                      {game.name}
+                                    </span>
+                                    <span className="text-[11px] font-mono text-[#66c0f4] tabular-nums shrink-0">
+                                      {game.hoursForever}h
+                                    </span>
+                                  </div>
+                                </a>
+                              ))}
+                            </div>
                           )}
-                        />
-                        <span>{profile.statusLabel}</span>
-                      </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
 
-                      {profile.memberSince && (
-                        <span className="text-[#9ba3ae]">
-                          Since {profile.memberSince}
-                        </span>
-                      )}
-                      {profile.country && (
-                        <span className="text-[#9ba3ae]">
-                          {profile.country}
-                        </span>
-                      )}
-                      {typeof stats.xp === "number" && stats.xp > 0 && (
-                        <span className="text-[#9ba3ae] tabular-nums">
-                          {stats.xp.toLocaleString("id-ID")} XP
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="pt-1">
-                      <a
-                        href={profile.profileUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-[4px] bg-white text-[#12151c] hover:bg-white/85 font-mono text-[11px] uppercase tracking-[0.14em] font-semibold transition-colors"
+                  {/* RIGHT SIDEBAR (4 cols): Authentic Steam `profile_rightcol` */}
+                  <aside className="lg:col-span-4 rounded-[3px] bg-black/30 backdrop-blur-md border border-white/[0.07] p-5 space-y-6">
+                    {/* Live Status Block */}
+                    <div className="space-y-2 pb-4 border-b border-white/[0.08]">
+                      <p
+                        style={{ color: statusColorHex }}
+                        className="text-xl font-light"
                       >
-                        <SteamLogo className="w-3.5 h-3.5" />
-                        <span>Open Steam Profile</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
+                        {profile.status === "ingame"
+                          ? "Currently In-Game"
+                          : profile.status === "online"
+                            ? "Currently Online"
+                            : profile.status === "away"
+                              ? "Currently Away"
+                              : "Currently Offline"}
+                      </p>
 
-                {/* Right: Clean Ruled Horizontal Stat Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-7 gap-y-4 pt-6 lg:pt-0 border-t lg:border-t-0 lg:border-l border-white/10 lg:pl-8 shrink-0">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
-                      Games
-                    </span>
-                    <p
-                      data-steam-counter
-                      data-target={stats.totalGames}
-                      className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5"
-                    >
-                      {stats.totalGames}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
-                      Hours
-                    </span>
-                    <p
-                      data-steam-counter
-                      data-target={stats.totalHours}
-                      data-locale="1"
-                      className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5"
-                    >
-                      {stats.totalHours.toLocaleString("id-ID")}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
-                      Badges
-                    </span>
-                    <p
-                      data-steam-counter={
-                        typeof stats.badgeCount === "number" ? "" : undefined
-                      }
-                      data-target={
-                        typeof stats.badgeCount === "number"
-                          ? stats.badgeCount
-                          : undefined
-                      }
-                      className="font-display text-3xl sm:text-4xl text-[#66c0f4] tabular-nums mt-0.5"
-                    >
-                      {typeof stats.badgeCount === "number"
-                        ? stats.badgeCount
-                        : "–"}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8f98a0] block">
-                      Past 2W
-                    </span>
-                    <p className="font-display text-3xl sm:text-4xl text-white tabular-nums mt-0.5">
-                      <span
-                        data-steam-counter
-                        data-target={stats.recentHours}
-                        data-decimals="1"
-                      >
-                        {stats.recentHours}
-                      </span>
-                      <span className="text-sm font-mono text-[#8f98a0] ml-0.5">
-                        h
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* BAND 2: Compact Widescreen 5/7 Split (Left: Spotlight + Recent | Right: My Games Library) */}
-            <div
-              className={cn(
-                inHorizontalTrack
-                  ? "grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start"
-                  : "space-y-10 sm:space-y-12"
-              )}
-            >
-              {/* Spotlight + Recent Block */}
-              {(profile.currentGame || topGame || recentGames.length > 0) && (
-                <div
-                  className={cn(
-                    inHorizontalTrack
-                      ? "lg:col-span-5 space-y-4 min-w-0"
-                      : "grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
-                  )}
-                >
-                  {/* Currently Playing OR #1 All-Time Most Played Feature */}
-                  {(profile.currentGame || topGame) && (
-                    <div
-                      data-steam-spotlight
-                      className={cn(
-                        "space-y-2.5 will-change-transform",
-                        !inHorizontalTrack && "lg:col-span-5"
-                      )}
-                    >
-                      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted inline-flex items-center gap-2">
-                        {profile.currentGame ? (
-                          <>
-                            <span className="w-2 h-2 rounded-full bg-[#90ba3c] animate-pulse" />
-                            <span className="text-[#90ba3c]">Currently In-Game</span>
-                          </>
-                        ) : (
-                          <>
-                            <Trophy className="w-3.5 h-3.5 text-accent" />
-                            <span>All-Time Most Played</span>
-                          </>
-                        )}
-                      </span>
-
-                      {profile.currentGame ? (
+                      {profile.currentGame && (
                         <a
                           href={
                             profile.currentGame.appid
@@ -870,271 +848,122 @@ export function SteamSection({
                               );
                             }
                           }}
-                          onMouseEnter={() => {
-                            if (profile.currentGame?.appid) {
-                              prefetchRoute(`/steam/${profile.currentGame.appid}`);
-                            }
-                          }}
-                          className="group block rounded-[6px] overflow-hidden border border-[#90ba3c]/45 bg-paper transition-colors"
+                          className="block rounded-[2px] overflow-hidden border border-[#90ba3c]/40 bg-[#171a21] mt-2"
                         >
                           {profile.currentGame.appid && (
-                            <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
+                            <div className="relative aspect-[460/215] w-full">
                               <SteamGameThumb
                                 appid={profile.currentGame.appid}
                                 name={profile.currentGame.name}
                                 headerUrl={profile.currentGame.headerUrl}
-                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                                className="w-full h-full object-cover"
                               />
                             </div>
                           )}
-                          <div className="p-3.5 sm:p-4 flex items-end justify-between gap-4">
-                            <div className="min-w-0">
-                              <h4 className="font-display text-lg sm:text-xl text-ink group-hover:text-accent transition-colors leading-tight truncate">
-                                {profile.currentGame.name}
-                              </h4>
-                              <p className="font-mono text-[11px] text-[#90ba3c] mt-0.5">
-                                Live session active on Steam
-                              </p>
-                            </div>
-                            <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-ink shrink-0" />
-                          </div>
+                          <p className="px-3 py-2 text-xs font-medium text-[#90ba3c] truncate">
+                            {profile.currentGame.name}
+                          </p>
                         </a>
-                      ) : topGame ? (
-                        <a
-                          href={`/steam/${topGame.appid}`}
-                          onClick={(e) =>
-                            openGameDetail(e, topGame.appid, topGame.name)
-                          }
-                          onMouseEnter={() =>
-                            prefetchRoute(`/steam/${topGame.appid}`)
-                          }
-                          className="group flex sm:block rounded-[6px] overflow-hidden border border-ink/15 hover:border-ink/40 bg-paper transition-colors"
-                        >
-                          <div className="relative w-32 sm:w-full aspect-[460/215] bg-canvas overflow-hidden shrink-0">
-                            <SteamGameThumb
-                              appid={topGame.appid}
-                              name={topGame.name}
-                              headerUrl={topGame.headerUrl}
-                              iconUrl={topGame.iconUrl}
-                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                            />
-                            <span className="hidden sm:inline-block absolute top-2.5 left-2.5 px-2 py-0.5 rounded-[2px] bg-black/75 text-white font-mono text-[10px] uppercase tracking-wider">
-                              #01 Favorite
-                            </span>
-                          </div>
-                          <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3 flex-1 min-w-0">
-                            <div className="min-w-0">
-                              <h4 className="font-display text-base sm:text-xl text-ink group-hover:text-accent transition-colors leading-tight truncate">
-                                {topGame.name}
-                              </h4>
-                              <p className="font-mono text-[11px] text-muted mt-0.5 tabular-nums">
-                                {topGame.hoursForever.toLocaleString("id-ID")} hrs on record
-                              </p>
-                            </div>
-                            <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-ink shrink-0" />
-                          </div>
-                        </a>
-                      ) : null}
-                    </div>
-                  )}
-
-                  {/* Recently Played List */}
-                  <div
-                    className={cn(
-                      "space-y-2.5 min-w-0",
-                      !inHorizontalTrack && "lg:col-span-7"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted inline-flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-accent" />
-                        <span>Recently Played</span>
-                      </span>
-                      <span className="font-mono text-[11px] text-muted tabular-nums">
-                        {stats.recentHours}h / 2w
-                      </span>
-                    </div>
-
-                    {c.showRecent && recentGames.length > 0 ? (
-                      <div
-                        data-steam-recent
-                        className="rounded-[6px] border border-ink/15 bg-paper divide-y divide-ink/10 overflow-hidden"
-                      >
-                        {(inHorizontalTrack
-                          ? recentGames.slice(0, 2)
-                          : recentGames
-                        ).map((game) => (
-                          <a
-                            key={game.appid}
-                            data-steam-recent-row
-                            href={`/steam/${game.appid}`}
-                            onClick={(e) =>
-                              openGameDetail(e, game.appid, game.name)
-                            }
-                            onMouseEnter={() =>
-                              prefetchRoute(`/steam/${game.appid}`)
-                            }
-                            className="group p-2.5 sm:p-3 flex items-center gap-3 hover:bg-canvas/60 transition-colors will-change-transform"
-                          >
-                            <div className="relative w-20 sm:w-24 aspect-[460/215] rounded-[3px] overflow-hidden border border-ink/15 bg-canvas shrink-0">
-                              <SteamGameThumb
-                                appid={game.appid}
-                                name={game.name}
-                                headerUrl={game.headerUrl}
-                                iconUrl={game.iconUrl}
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.05]"
-                              />
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="font-semibold text-xs sm:text-sm text-ink group-hover:text-accent transition-colors truncate">
-                                {game.name}
-                              </p>
-                              <p className="font-mono text-[10px] sm:text-[11px] text-muted mt-0.5 tabular-nums">
-                                {game.hours2Weeks}h past 2w ·{" "}
-                                {game.hoursForever.toLocaleString("id-ID")}h total
-                              </p>
-                            </div>
-
-                            <ArrowUpRight className="w-3.5 h-3.5 text-muted group-hover:text-ink shrink-0 transition-colors" />
-                          </a>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="rounded-[6px] border border-ink/15 bg-paper/50 p-4 text-xs text-muted">
-                        Belum ada aktivitas bermain dalam 2 minggu terakhir.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* My Games Library Shelf */}
-              {allLibraryGames.length > 0 ? (
-                <div
-                  data-steam-library
-                  className={cn(
-                    "space-y-3 will-change-transform min-w-0",
-                    inHorizontalTrack && "lg:col-span-7"
-                  )}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2">
-                      <Library className="w-4 h-4 text-accent shrink-0" />
-                      <h3 className="font-display text-xl sm:text-2xl text-ink leading-none">
-                        My Games
-                      </h3>
-                      <span className="px-2 py-0.5 rounded-[2px] border border-ink/15 bg-paper font-mono text-[11px] text-muted tabular-nums">
-                        {allLibraryGames.length}
-                      </span>
-                    </div>
-
-                    {/* Search & Sort Controls */}
-                    <div className="flex items-center gap-2">
-                      <div className="relative flex-1 sm:w-44">
-                        <Search className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="search"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Cari game..."
-                          aria-label="Cari game di library"
-                          className="w-full h-8 pl-8 pr-2.5 rounded-[4px] border border-ink/15 bg-paper text-xs text-ink placeholder:text-muted focus:outline-none focus:border-accent"
-                        />
-                      </div>
-
-                      <div
-                        role="group"
-                        aria-label="Urutkan game"
-                        className="inline-flex rounded-[4px] border border-ink/15 bg-paper p-0.5 shrink-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSortBy("hours")}
-                          className={cn(
-                            "px-2 py-1 rounded-[2px] font-mono text-[10px] uppercase tracking-wider transition-colors",
-                            sortBy === "hours"
-                              ? "bg-ink text-canvas font-semibold"
-                              : "text-muted hover:text-ink"
-                          )}
-                        >
-                          Hours
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSortBy("name")}
-                          className={cn(
-                            "px-2 py-1 rounded-[2px] font-mono text-[10px] uppercase tracking-wider transition-colors",
-                            sortBy === "name"
-                              ? "bg-ink text-canvas font-semibold"
-                              : "text-muted hover:text-ink"
-                          )}
-                        >
-                          A–Z
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {filteredLibrary.length === 0 ? (
-                    <div className="rounded-[6px] border border-ink/15 bg-paper p-6 text-center text-sm text-muted">
-                      Tidak ada game yang cocok dengan &ldquo;{searchQuery}&rdquo;.
-                    </div>
-                  ) : (
-                    <div
-                      data-lenis-prevent
-                      className={cn(
-                        "grid gap-3 overflow-y-auto overscroll-y-contain rounded-[6px] border border-ink/15 bg-paper/30 p-3",
-                        inHorizontalTrack
-                          ? "grid-cols-2 xl:grid-cols-3 max-h-[370px]"
-                          : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 max-h-[560px]"
                       )}
-                    >
-                      {filteredLibrary.map((game) => (
-                        <a
-                          key={game.appid}
-                          data-steam-game
-                          href={`/steam/${game.appid}`}
-                          onClick={(e) =>
-                            openGameDetail(e, game.appid, game.name)
-                          }
-                          onMouseEnter={() =>
-                            prefetchRoute(`/steam/${game.appid}`)
-                          }
-                          className="group rounded-[4px] border border-ink/15 hover:border-ink/40 bg-paper overflow-hidden transition-colors flex flex-col will-change-transform"
+                    </div>
+
+                    {/* Authentic Steam Profile Count Links */}
+                    <div className="space-y-2.5 text-sm">
+                      {[
+                        { label: "Games", value: String(stats.totalGames) },
+                        {
+                          label: "Badges",
+                          value:
+                            typeof stats.badgeCount === "number"
+                              ? String(stats.badgeCount)
+                              : "–",
+                        },
+                        {
+                          label: "Total Hours",
+                          value: `${stats.totalHours.toLocaleString("id-ID")}h`,
+                        },
+                        {
+                          label: "Past 2 Weeks",
+                          value: `${stats.recentHours}h`,
+                        },
+                        {
+                          label: "Steam Level",
+                          value:
+                            stats.level !== null ? String(stats.level) : "–",
+                        },
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-baseline justify-between gap-2 py-1 border-b border-white/[0.04]"
                         >
-                          <div className="relative aspect-[460/215] w-full bg-canvas overflow-hidden">
-                            <SteamGameThumb
-                              appid={game.appid}
-                              name={game.name}
-                              headerUrl={game.headerUrl}
-                              iconUrl={game.iconUrl}
-                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                            />
-                          </div>
-                          <div className="p-2.5 flex-1 flex flex-col justify-between gap-1">
-                            <p className="font-semibold text-xs text-ink group-hover:text-accent transition-colors line-clamp-1">
-                              {game.name}
-                            </p>
-                            <p className="font-mono text-[10px] text-muted tabular-nums">
-                              {game.hoursForever > 0
-                                ? `${game.hoursForever.toLocaleString("id-ID")} hrs`
-                                : "Unplayed"}
-                            </p>
-                          </div>
-                        </a>
+                          <span className="text-[#ebebeb]">{row.label}</span>
+                          <span className="text-lg font-light text-[#8f98a0] tabular-nums">
+                            {row.value}
+                          </span>
+                        </div>
                       ))}
                     </div>
-                  )}
+
+                    {/* Top 5 Most Played Sidebar List */}
+                    {topGames.length > 0 && (
+                      <div className="space-y-3 pt-2">
+                        <div className="flex items-center justify-between text-xs text-[#8f98a0]">
+                          <span className="uppercase tracking-wider font-medium text-[#dcdedf]">
+                            Most Played
+                          </span>
+                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        </div>
+
+                        <div className="space-y-2">
+                          {topGames.map((game) => (
+                            <a
+                              key={`top-${game.appid}`}
+                              href={`/steam/${game.appid}`}
+                              onClick={(e) =>
+                                openGameDetail(e, game.appid, game.name)
+                              }
+                              onMouseEnter={() =>
+                                prefetchRoute(`/steam/${game.appid}`)
+                              }
+                              className="group flex items-center gap-2.5 p-1.5 rounded-[2px] hover:bg-white/[0.06] transition-colors"
+                            >
+                              <div className="w-12 aspect-[460/215] rounded-[2px] overflow-hidden bg-[#171a21] shrink-0">
+                                <SteamGameThumb
+                                  appid={game.appid}
+                                  name={game.name}
+                                  headerUrl={game.headerUrl}
+                                  iconUrl={game.iconUrl}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-[#dcdedf] group-hover:text-[#66c0f4] truncate">
+                                  {game.name}
+                                </p>
+                                <p className="text-[11px] text-[#8f98a0] tabular-nums">
+                                  {game.hoursForever} hrs on record
+                                </p>
+                              </div>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Bottom Steam Community Link */}
+                    <a
+                      href={profile.profileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-[2px] bg-[#2a475e] hover:bg-[#3d6c8d] text-white text-xs font-semibold tracking-wide transition-colors"
+                    >
+                      <SteamLogo className="w-3.5 h-3.5" />
+                      <span>View Full Steam Profile</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </aside>
                 </div>
-              ) : (
-                <div className="rounded-[6px] border border-ink/15 bg-paper p-6 text-sm text-muted">
-                  Profil Steam terhubung, namun daftar game belum tampil. Pastikan
-                  pengaturan privasi Steam bagian{" "}
-                  <strong className="text-ink">Game details</strong> diset ke{" "}
-                  <strong className="text-ink">Public</strong>.
-                </div>
-              )}
+              </div>
             </div>
           </div>
         )}
