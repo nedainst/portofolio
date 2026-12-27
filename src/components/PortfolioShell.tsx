@@ -85,11 +85,21 @@ export function PortfolioShell({
 
   useEffect(() => {
     if (!isPreview) {
+      const previewImages = Array.from(
+        new Set(
+          [
+            ...galleryImages.map((img) => img.url),
+            aboutContent.profileImage || "",
+          ].filter(Boolean)
+        )
+      ).slice(0, 2);
+
       notifyPortfolioReady({
         logoText: siteSettings.logoText,
         ownerName: siteSettings.ownerName,
         mainRole: siteSettings.mainRole,
         doodlesVisible,
+        previewImages,
         copy: sectionCopy.welcome,
       });
     }
@@ -100,6 +110,8 @@ export function PortfolioShell({
     siteSettings.ownerName,
     siteSettings.mainRole,
     doodlesVisible,
+    galleryImages,
+    aboutContent.profileImage,
     sectionCopy.welcome,
   ]);
 

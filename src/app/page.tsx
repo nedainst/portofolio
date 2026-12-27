@@ -22,7 +22,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function PortfolioLoader() {
   const data = await getPortfolioData("PUBLISHED");
-  const { siteSettings, themeSettings } = data;
+  const { siteSettings, themeSettings, galleryImages, aboutContent } = data;
+  const previewImages = Array.from(
+    new Set(
+      [
+        ...galleryImages.map((img) => img.url),
+        aboutContent.profileImage || "",
+      ].filter(Boolean)
+    )
+  ).slice(0, 2);
+
   return (
     <WelcomeHomeGate
       initialMeta={{
@@ -30,6 +39,7 @@ async function PortfolioLoader() {
         ownerName: siteSettings.ownerName,
         mainRole: siteSettings.mainRole,
         doodlesVisible: themeSettings.doodleVisibility,
+        previewImages,
         copy: siteSettings.sectionCopyConfig.welcome,
       }}
     >

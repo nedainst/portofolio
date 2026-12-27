@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, ArrowUpRight, Eye } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Eye, RotateCcw } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
+import { useWelcomeIntroState } from "./WelcomeIntro";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
 export function Footer({
@@ -30,7 +31,8 @@ export function Footer({
 }) {
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.footer;
-  const { scrollTo } = useAnimationConfig();
+  const { scrollTo, reducedMotion } = useAnimationConfig();
+  const { replayIntro } = useWelcomeIntroState();
   const pathname = usePathname();
   const year = new Date().getFullYear();
   const [views, setViews] = useState<number | null>(null);
@@ -151,14 +153,27 @@ export function Footer({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => scrollTo("#home")}
-              className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[3px] border border-ink/20 bg-paper text-ink hover:border-accent hover:text-accent font-mono text-[11px] uppercase tracking-[0.18em] transition-colors self-start lg:self-end focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <span>{c.backToTopLabel || "Back to top"}</span>
-              <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
+              {pathname === "/" && !reducedMotion && (
+                <button
+                  type="button"
+                  onClick={replayIntro}
+                  className="inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-[3px] border border-ink/15 bg-transparent text-muted hover:border-accent hover:text-accent font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Replay Intro</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => scrollTo("#home")}
+                className="inline-flex items-center gap-2 min-h-[42px] px-4 rounded-[3px] border border-ink/20 bg-paper text-ink hover:border-accent hover:text-accent font-mono text-[11px] uppercase tracking-[0.18em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span>{c.backToTopLabel || "Back to top"}</span>
+                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
