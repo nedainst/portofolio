@@ -9,6 +9,7 @@ import {
   MAX_PINNED_SCATTERED_ITEMS,
   getDesktopMemorySlot,
   getMobileMemorySlot,
+  resolveCompanionMemoryIndex,
   resolveFeaturedMemoryIndex,
 } from "@/lib/memory-archive-layout";
 import { useMemoryArchiveScroll } from "./useMemoryArchiveScroll";
@@ -40,19 +41,21 @@ function getPhotoTitle(photo: ArchivePhotoItem, index: number): string {
 }
 
 /**
- * Reusable Experimental Editorial Memory Archive (v2.0)
- * - Deterministic scattered composition with overlapping depth & subtle rotation
- * - Scrubbed, reversible GSAP ScrollTrigger sequence (0-100% across 5 phases)
- * - Independent portal PhotoLightbox (click, Next/Prev, Escape)
- * - Clean Desktop, Tablet, Mobile, Light/Dark, and prefers-reduced-motion support
+ * Reusable Cinematic Memory Archive (v3.0: Experimental Cinematic)
+ * - 6-Scene coordinated GSAP ScrollTrigger sequence (0-100%, 100% reversible)
+ * - Analog film atmosphere: Deep Black #090909, Charcoal #171717, Warm White #E8E5DF,
+ *   Muted Gray #85827C, Soft Amber #A58B69 (with matched Light Mode editorial hierarchy)
+ * - Subtle film grain, soft vignette, clip-path reveals, selective cross-dissolve,
+ *   immersive featured focus, and contact-sheet closing return
+ * - Independent Portal PhotoLightbox + prefers-reduced-motion + mobile flow
  */
 export function GallerySection({
   id = "archive",
   images,
   title,
   description,
-  emptyTitle = "Archive Ready",
-  emptyBody = "Upload your personal photographs in /studio -> Gallery Manager to populate this memory archive.",
+  emptyTitle = "Archive Reel Ready",
+  emptyBody = "Upload your photographs in /studio -> Gallery Manager to assemble the cinematic memory sequence.",
   hasBackdrop = false,
 }: GallerySectionProps) {
   const { gsapEnabled, reducedMotion, intensity } = useAnimationConfig();
@@ -60,24 +63,36 @@ export function GallerySection({
 
   const rootRef = useRef<HTMLElement>(null);
   const pinStageRef = useRef<HTMLDivElement>(null);
-  const introRef = useRef<HTMLDivElement>(null);
+  const openingRef = useRef<HTMLDivElement>(null);
+  const openingTitleRef = useRef<HTMLHeadingElement>(null);
+  const openingTeaserRef = useRef<HTMLDivElement>(null);
+  const focusDimRef = useRef<HTMLDivElement>(null);
   const featuredRef = useRef<HTMLDivElement>(null);
-  const endingRef = useRef<HTMLDivElement>(null);
+  const featuredFrameRef = useRef<HTMLDivElement>(null);
+  const transitionRef = useRef<HTMLDivElement>(null);
+  const transitionFrameRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<HTMLDivElement>(null);
   const progressFillRef = useRef<HTMLDivElement>(null);
-  const phaseLabelRef = useRef<HTMLSpanElement>(null);
+  const sceneLabelRef = useRef<HTMLSpanElement>(null);
+  const timecodeRef = useRef<HTMLSpanElement>(null);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const cardFrameRefs = useRef<Array<HTMLDivElement | null>>([]);
   const mobileCardRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const count = images.length;
 
-  // Deterministic featured memory index (CMS isCover -> fallback to first photo)
   const featuredGlobalIndex = useMemo(
     () => resolveFeaturedMemoryIndex(images),
     [images]
   );
 
-  // Select up to MAX_PINNED_SCATTERED_ITEMS for the pinned sequence while guaranteeing the featured memory is included
-  const { pinnedEntries, overflowEntries, featuredLocalIndex } = useMemo(() => {
+  const companionGlobalIndex = useMemo(
+    () => resolveCompanionMemoryIndex(count, featuredGlobalIndex),
+    [count, featuredGlobalIndex]
+  );
+
+  // Select up to MAX_PINNED_SCATTERED_ITEMS for the pinned stage while ensuring the featured photo is always present
+  const { pinnedEntries, featuredLocalIndex } = useMemo(() => {
     const allEntries = images.map((photo, globalIndex) => ({
       photo,
       globalIndex,
@@ -86,7 +101,6 @@ export function GallerySection({
     if (allEntries.length <= MAX_PINNED_SCATTERED_ITEMS) {
       return {
         pinnedEntries: allEntries,
-        overflowEntries: [] as typeof allEntries,
         featuredLocalIndex: featuredGlobalIndex,
       };
     }
@@ -97,26 +111,12 @@ export function GallerySection({
     );
 
     if (localFeatured === -1 && featuredGlobalIndex >= 0) {
-      const featuredEntry = allEntries[featuredGlobalIndex];
-      const displaced = base[base.length - 1];
-      base[base.length - 1] = featuredEntry;
+      base[base.length - 1] = allEntries[featuredGlobalIndex];
       localFeatured = base.length - 1;
-      const rest = [
-        displaced,
-        ...allEntries
-          .slice(MAX_PINNED_SCATTERED_ITEMS)
-          .filter((entry) => entry.globalIndex !== featuredGlobalIndex),
-      ];
-      return {
-        pinnedEntries: base,
-        overflowEntries: rest,
-        featuredLocalIndex: localFeatured,
-      };
     }
 
     return {
       pinnedEntries: base,
-      overflowEntries: allEntries.slice(MAX_PINNED_SCATTERED_ITEMS),
       featuredLocalIndex: localFeatured,
     };
   }, [images, featuredGlobalIndex]);
@@ -125,12 +125,20 @@ export function GallerySection({
     () => ({
       rootRef,
       pinStageRef,
-      introRef,
+      openingRef,
+      openingTitleRef,
+      openingTeaserRef,
+      focusDimRef,
       featuredRef,
-      endingRef,
+      featuredFrameRef,
+      transitionRef,
+      transitionFrameRef,
+      closingRef,
       progressFillRef,
-      phaseLabelRef,
+      sceneLabelRef,
+      timecodeRef,
       cardRefs,
+      cardFrameRefs,
       mobileCardRefs,
     }),
     []
@@ -148,7 +156,6 @@ export function GallerySection({
     refs: scrollRefs,
   });
 
-  // Honor custom CMS titles while adopting the v2.0 suggested heading for blank/legacy defaults
   const resolvedTitle = useMemo(() => {
     const clean = (title || "").trim();
     if (!clean || clean === "Contact Sheet & Frames.") {
@@ -160,20 +167,30 @@ export function GallerySection({
   const resolvedDescription = useMemo(() => {
     const clean = (description || "").trim();
     if (!clean || clean === "swipe or pick frame") {
-      return "Quiet fragments, personal frames, and places worth returning to.";
+      return "Personal frames, quiet light, and fragments assembled like a slow reel.";
     }
     return clean;
   }, [description]);
 
-  const featuredEntry =
+  const openingPhoto = images[0] ?? null;
+  const featuredPhoto =
     featuredGlobalIndex >= 0 ? images[featuredGlobalIndex] : null;
-  const featuredTitle = featuredEntry
-    ? getPhotoTitle(featuredEntry, featuredGlobalIndex)
+  const companionPhoto =
+    companionGlobalIndex >= 0 ? images[companionGlobalIndex] : null;
+
+  const openingPhotoTitle = openingPhoto ? getPhotoTitle(openingPhoto, 0) : "";
+  const featuredTitle = featuredPhoto
+    ? getPhotoTitle(featuredPhoto, featuredGlobalIndex)
+    : "";
+  const companionTitle = companionPhoto
+    ? getPhotoTitle(companionPhoto, companionGlobalIndex)
     : "";
 
-  const counterLabel = `${String(count).padStart(2, "0")} ${
-    count === 1 ? "MEMORY" : "MEMORIES"
+  const frameCountLabel = `${String(count).padStart(2, "0")} ${
+    count === 1 ? "FRAME" : "FRAMES"
   }`;
+
+  const contactSheetPreview = images.slice(0, 12);
 
   // Empty State
   if (count === 0) {
@@ -182,27 +199,53 @@ export function GallerySection({
         id={id}
         ref={rootRef}
         aria-label="Memory Archive"
-        className="section-pad overflow-x-clip bg-transparent"
+        className={cn(
+          "cinema-archive relative overflow-x-clip section-pad",
+          hasBackdrop && "cinema-archive-backdrop"
+        )}
       >
-        <div className="page-container py-12 sm:py-20">
-          <div className="max-w-3xl">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
-              00 MEMORIES
-            </p>
-            <h2 className="mt-4 font-display font-bold tracking-[-0.04em] leading-[0.92] text-[clamp(2.5rem,7vw,5.75rem)] text-ink text-balance">
-              {resolvedTitle}
-            </h2>
-            <p className="mt-5 text-base sm:text-lg text-muted max-w-xl leading-relaxed">
-              {resolvedDescription}
-            </p>
-          </div>
+        <div
+          aria-hidden="true"
+          className="cinema-grain pointer-events-none absolute inset-0 z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="cinema-vignette pointer-events-none absolute inset-0 z-10"
+        />
+        <div className="page-container relative z-20 py-14 sm:py-24">
+          <p
+            style={{ color: "var(--cinema-amber)" }}
+            className="font-mono text-[11px] tracking-[0.26em] uppercase"
+          >
+            REEL 01 · 00 FRAMES
+          </p>
+          <h2 className="mt-4 font-display font-bold tracking-[-0.045em] leading-[0.92] text-[clamp(2.6rem,7vw,5.75rem)] text-balance max-w-4xl">
+            {resolvedTitle}
+          </h2>
+          <p
+            style={{ color: "var(--cinema-muted)" }}
+            className="mt-5 text-base sm:text-lg max-w-xl leading-relaxed"
+          >
+            {resolvedDescription}
+          </p>
 
-          <div className="mt-14 max-w-xl border border-dashed border-ink/20 rounded-[4px] p-10 text-left bg-paper/70">
-            <Camera className="w-6 h-6 text-muted mb-4" aria-hidden="true" />
-            <p className="font-display font-semibold text-xl text-ink">
-              {emptyTitle}
-            </p>
-            <p className="mt-2 text-sm text-muted leading-relaxed">
+          <div
+            style={{
+              backgroundColor: "var(--cinema-surface)",
+              borderColor: "var(--cinema-border)",
+            }}
+            className="mt-14 max-w-xl border border-dashed rounded-[2px] p-10"
+          >
+            <Camera
+              style={{ color: "var(--cinema-amber)" }}
+              className="w-6 h-6 mb-4"
+              aria-hidden="true"
+            />
+            <p className="font-display font-semibold text-xl">{emptyTitle}</p>
+            <p
+              style={{ color: "var(--cinema-muted)" }}
+              className="mt-2 text-sm leading-relaxed"
+            >
               {emptyBody}
             </p>
           </div>
@@ -216,71 +259,172 @@ export function GallerySection({
       id={id}
       ref={rootRef}
       aria-label="Memory Archive"
-      className="relative overflow-x-clip bg-transparent"
+      className={cn(
+        "cinema-archive relative overflow-x-clip",
+        hasBackdrop && "cinema-archive-backdrop"
+      )}
     >
+      {/* Top & bottom soft seam blend with neighboring portfolio sections */}
+      <div
+        aria-hidden="true"
+        style={{
+          background:
+            "linear-gradient(to bottom, var(--bg-canvas), transparent)",
+        }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-16 z-40"
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          background: "linear-gradient(to top, var(--bg-canvas), transparent)",
+        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 z-40"
+      />
+
       {/* =====================================================================
-          DESKTOP & TABLET PINNED EXPERIMENTAL EDITORIAL STAGE (animated mode)
+          DESKTOP & TABLET PINNED 6-SCENE CINEMATIC SEQUENCE
          ===================================================================== */}
       {animateScroll ? (
         <div
           ref={pinStageRef}
           className="hidden md:block relative h-[100svh] w-full overflow-hidden"
         >
-          {/* Minimalist Progress Telemetry Hairline (non-intrusive, zero toolbar clutter) */}
+          {/* Subtle Film Grain & Vignette Overlays */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-20 z-40 px-6 lg:px-12"
+            className="cinema-grain pointer-events-none absolute inset-0 z-[50]"
+          />
+          <div
+            aria-hidden="true"
+            className="cinema-vignette pointer-events-none absolute inset-0 z-[45]"
+          />
+
+          {/* Minimal Analog Film HUD (direct DOM refs = 0 React re-renders on scroll) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-20 z-[48] px-6 lg:px-12"
           >
             <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-6">
               <span
-                ref={phaseLabelRef}
-                className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted"
+                ref={sceneLabelRef}
+                style={{ color: "var(--cinema-muted)" }}
+                className="font-mono text-[10px] tracking-[0.24em] uppercase"
               >
-                01 / INTRODUCTION
+                SCENE 01 / THE OPENING
               </span>
+
               <div className="flex items-center gap-4">
-                <div className="w-24 lg:w-36 h-[1.5px] bg-ink/15 overflow-hidden">
+                <div
+                  style={{ backgroundColor: "var(--cinema-border)" }}
+                  className="w-24 lg:w-36 h-[1.5px] overflow-hidden"
+                >
                   <div
                     ref={progressFillRef}
-                    style={{ transform: "scaleX(0)" }}
-                    className="h-full w-full origin-left bg-accent will-change-transform"
+                    style={{
+                      transform: "scaleX(0)",
+                      backgroundColor: "var(--cinema-amber)",
+                    }}
+                    className="h-full w-full origin-left will-change-transform"
                   />
                 </div>
-                <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted tabular-nums">
-                  {counterLabel}
+                <span
+                  ref={timecodeRef}
+                  style={{ color: "var(--cinema-amber)" }}
+                  className="font-mono text-[10px] tracking-[0.22em] tabular-nums"
+                >
+                  000%
+                </span>
+                <span
+                  style={{ color: "var(--cinema-muted)" }}
+                  className="font-mono text-[10px] tracking-[0.22em] uppercase tabular-nums"
+                >
+                  {frameCountLabel}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* PHASE 1 (0-15%): Archive Introduction */}
+          {/* -------------------------------------------------------------------
+              SCENE 01 (0-15%): THE OPENING
+              Oversized title reveal + metadata + first image partially visible
+             ------------------------------------------------------------------- */}
+          {openingPhoto && (
+            <div
+              ref={openingTeaserRef}
+              className="absolute right-[-4vw] bottom-[-4vh] w-[42vw] max-w-[580px] aspect-[4/5] z-10 will-change-transform"
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(0)}
+                aria-label={`Inspect opening frame ${openingPhotoTitle}`}
+                className="group relative block w-full h-full overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+              >
+                <Image
+                  src={openingPhoto.url}
+                  alt={openingPhotoTitle}
+                  fill
+                  sizes="44vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+                {/* Soft edge fade so first photograph feels partially emerged in shadow */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    background:
+                      "linear-gradient(125deg, var(--cinema-bg) 8%, transparent 58%)",
+                  }}
+                  className="pointer-events-none absolute inset-0"
+                />
+              </button>
+            </div>
+          )}
+
           <div
-            ref={introRef}
-            className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 lg:px-12 text-center will-change-transform"
+            ref={openingRef}
+            className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-center px-8 lg:px-16 will-change-transform"
           >
-            <p className="font-mono text-[11px] tracking-[0.24em] uppercase text-muted">
-              MEMORY ARCHIVE · {counterLabel}
-            </p>
-            <h2 className="mt-5 font-display font-bold tracking-[-0.045em] leading-[0.9] text-[clamp(3.1rem,7.8vw,6.85rem)] text-ink max-w-5xl text-balance">
-              {resolvedTitle}
-            </h2>
-            <p className="mt-6 text-base lg:text-lg text-muted max-w-lg leading-relaxed">
-              {resolvedDescription}
-            </p>
-            <div className="mt-10 flex flex-col items-center gap-2.5 text-muted">
-              <span className="font-mono text-[10px] tracking-[0.26em] uppercase">
-                Scroll to drift through
-              </span>
-              <ArrowDown className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+            <div className="max-w-[1440px] w-full mx-auto">
+              <p
+                style={{ color: "var(--cinema-amber)" }}
+                className="font-mono text-[11px] tracking-[0.28em] uppercase"
+              >
+                MEMORY ARCHIVE · REEL 01 · {frameCountLabel}
+              </p>
+              <h2
+                ref={openingTitleRef}
+                className="mt-5 font-display font-bold tracking-[-0.045em] leading-[0.9] text-[clamp(3.25rem,8vw,7.25rem)] max-w-4xl text-balance will-change-transform"
+              >
+                {resolvedTitle}
+              </h2>
+              <p
+                style={{ color: "var(--cinema-muted)" }}
+                className="mt-6 text-base lg:text-lg max-w-md leading-relaxed"
+              >
+                {resolvedDescription}
+              </p>
+              <div
+                style={{ color: "var(--cinema-muted)" }}
+                className="mt-12 inline-flex items-center gap-3 font-mono text-[10px] tracking-[0.26em] uppercase"
+              >
+                <ArrowDown
+                  style={{ color: "var(--cinema-amber)" }}
+                  className="w-3.5 h-3.5"
+                  aria-hidden="true"
+                />
+                <span>Scroll to begin sequence</span>
+              </div>
             </div>
           </div>
 
-          {/* PHASE 2 & 3 (15-60%): Scattered Overlapping Photographs & Scroll-Driven Zoom */}
-          <div className="absolute inset-0 z-30">
+          {/* -------------------------------------------------------------------
+              SCENE 02 & 03 (15-55%): MEMORIES FLOATING & CAMERA PUSH-IN
+              Deterministic layered photographs with clip-path masked reveals
+             ------------------------------------------------------------------- */}
+          <div className="absolute inset-0 z-[25]">
             {pinnedEntries.map(({ photo, globalIndex }, localIdx) => {
               const slot = getDesktopMemorySlot(localIdx);
               const label = getPhotoTitle(photo, globalIndex);
-              const num = String(globalIndex + 1).padStart(2, "0");
+              const code = `${String(globalIndex + 1).padStart(2, "0")}A`;
 
               return (
                 <div
@@ -299,12 +443,19 @@ export function GallerySection({
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(globalIndex)}
-                    aria-label={`Open ${label} in fullscreen lightbox`}
-                    className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    aria-label={`Inspect ${label} fullscreen`}
+                    className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                   >
                     <div
+                      ref={(el) => {
+                        cardFrameRefs.current[localIdx] = el;
+                      }}
+                      style={{
+                        backgroundColor: "var(--cinema-surface)",
+                        borderColor: "var(--cinema-border)",
+                      }}
                       className={cn(
-                        "relative w-full overflow-hidden rounded-[2px] ring-1 ring-ink/12 bg-paper shadow-[0_24px_54px_-24px_rgba(0,0,0,0.52)]",
+                        "relative w-full overflow-hidden rounded-[2px] border shadow-[0_28px_64px_-28px_rgba(0,0,0,0.68)] will-change-[clip-path]",
                         slot.aspectClass
                       )}
                     >
@@ -318,12 +469,14 @@ export function GallerySection({
                       />
                     </div>
 
-                    {/* Minimal editorial hover/focus caption */}
                     <div className="mt-2 flex items-baseline justify-between gap-2 px-0.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-300">
-                      <span className="font-mono text-[10px] tracking-[0.18em] text-accent shrink-0">
-                        {num}
+                      <span
+                        style={{ color: "var(--cinema-amber)" }}
+                        className="font-mono text-[10px] tracking-[0.2em] shrink-0"
+                      >
+                        {code}
                       </span>
-                      <span className="font-display text-xs font-medium text-ink truncate">
+                      <span className="font-display text-xs font-medium truncate">
                         {label}
                       </span>
                     </div>
@@ -333,60 +486,76 @@ export function GallerySection({
             })}
           </div>
 
-          {/* PHASE 4 (60-80%): Immersive Featured Memory Focus */}
-          {featuredEntry && (
+          {/* Subtle Background Dimming Scrim for Scene 04 Memory in Focus */}
+          <div
+            ref={focusDimRef}
+            aria-hidden="true"
+            style={{ backgroundColor: "var(--cinema-dim)" }}
+            className="pointer-events-none absolute inset-0 z-30 will-change-opacity"
+          />
+
+          {/* -------------------------------------------------------------------
+              SCENE 04 (55-75%): MEMORY IN FOCUS
+              Immersive featured viewport presentation with analog metadata
+             ------------------------------------------------------------------- */}
+          {featuredPhoto && (
             <div
               ref={featuredRef}
-              className="absolute inset-0 z-[35] flex items-center justify-center px-8 lg:px-16 pt-12 pb-8 will-change-transform"
+              className="absolute inset-0 z-[35] flex items-center justify-center px-8 lg:px-16 pt-14 pb-8 will-change-transform"
             >
-              <div className="w-full max-w-[1040px] grid grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="w-full max-w-[1120px] grid grid-cols-12 gap-8 lg:gap-12 items-end">
                 <div className="col-span-8">
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(featuredGlobalIndex)}
                     aria-label={`Inspect featured memory ${featuredTitle}`}
-                    className="group relative block w-full aspect-[16/10] max-h-[66vh] overflow-hidden rounded-[2px] ring-1 ring-ink/15 bg-paper shadow-[0_32px_80px_-28px_rgba(0,0,0,0.55)] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="group block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                   >
-                    <Image
-                      src={featuredEntry.url}
-                      alt={featuredTitle}
-                      fill
-                      sizes="(max-width: 1280px) 62vw, 720px"
-                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                    />
+                    <div
+                      ref={featuredFrameRef}
+                      style={{
+                        backgroundColor: "var(--cinema-surface)",
+                        borderColor: "var(--cinema-border)",
+                      }}
+                      className="relative w-full aspect-[16/10] max-h-[68vh] overflow-hidden rounded-[2px] border shadow-[0_38px_90px_-30px_rgba(0,0,0,0.75)] will-change-[clip-path]"
+                    >
+                      <Image
+                        src={featuredPhoto.url}
+                        alt={featuredTitle}
+                        fill
+                        sizes="(max-width: 1280px) 64vw, 760px"
+                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      />
+                    </div>
                   </button>
                 </div>
 
-                <div
-                  className={cn(
-                    "col-span-4 space-y-4 text-left",
-                    hasBackdrop && "bg-paper/85 p-5 rounded-[4px] border border-ink/10"
-                  )}
-                >
-                  <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-accent tabular-nums">
-                    NO. {String(featuredGlobalIndex + 1).padStart(2, "0")} /{" "}
+                <div className="col-span-4 pb-2 space-y-4 text-left">
+                  <p
+                    style={{ color: "var(--cinema-amber)" }}
+                    className="font-mono text-[11px] tracking-[0.24em] uppercase tabular-nums"
+                  >
+                    FRAME {String(featuredGlobalIndex + 1).padStart(2, "0")}A /{" "}
                     {String(count).padStart(2, "0")}
                   </p>
-                  <h3 className="font-display font-bold tracking-[-0.03em] leading-[1.02] text-[clamp(1.6rem,3vw,2.65rem)] text-ink break-words">
+                  <h3 className="font-display font-bold tracking-[-0.03em] leading-[1.02] text-[clamp(1.65rem,3vw,2.75rem)] break-words">
                     {featuredTitle}
                   </h3>
-                  {featuredEntry.description && (
-                    <p className="text-sm lg:text-base text-muted leading-relaxed">
-                      {featuredEntry.description}
+                  {featuredPhoto.description && (
+                    <p
+                      style={{ color: "var(--cinema-muted)" }}
+                      className="text-sm lg:text-base leading-relaxed"
+                    >
+                      {featuredPhoto.description}
                     </p>
                   )}
-                  {featuredEntry.category &&
-                    featuredEntry.category.toLowerCase() !== "archive" && (
-                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                        {featuredEntry.category}
-                      </p>
-                    )}
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(featuredGlobalIndex)}
-                    className="inline-flex items-center gap-2 pt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-ink hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[2px]"
+                    style={{ color: "var(--cinema-amber)" }}
+                    className="inline-flex items-center gap-2 pt-2 font-mono text-[11px] uppercase tracking-[0.22em] hover:opacity-80 transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                   >
-                    <span>Open Fullscreen</span>
+                    <span>Inspect Full Frame</span>
                     <span aria-hidden="true">-&gt;</span>
                   </button>
                 </div>
@@ -394,48 +563,224 @@ export function GallerySection({
             </div>
           )}
 
-          {/* PHASE 5 (80-100%): Collection Ending */}
+          {/* -------------------------------------------------------------------
+              SCENE 05 (75-90%): SCENE TRANSITION
+              Cross-dissolve companion memory with masked wipe & controlled scale
+             ------------------------------------------------------------------- */}
+          {companionPhoto && (
+            <div
+              ref={transitionRef}
+              className="absolute inset-0 z-[36] flex items-center justify-center px-10 lg:px-20 pt-12 pb-8 will-change-transform"
+            >
+              <div className="w-full max-w-[980px]">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx(companionGlobalIndex)}
+                  aria-label={`Inspect transition frame ${companionTitle}`}
+                  className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+                >
+                  <div
+                    ref={transitionFrameRef}
+                    style={{
+                      backgroundColor: "var(--cinema-surface)",
+                      borderColor: "var(--cinema-border)",
+                    }}
+                    className="relative w-full aspect-[21/10] max-h-[54vh] overflow-hidden rounded-[2px] border shadow-[0_34px_84px_-30px_rgba(0,0,0,0.72)] will-change-[clip-path]"
+                  >
+                    <Image
+                      src={companionPhoto.url}
+                      alt={companionTitle}
+                      fill
+                      loading="lazy"
+                      sizes="(max-width: 1280px) 78vw, 960px"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="mt-4 flex items-baseline justify-between gap-4">
+                    <span
+                      style={{ color: "var(--cinema-amber)" }}
+                      className="font-mono text-[10px] tracking-[0.24em] uppercase"
+                    >
+                      DISSOLVE · FRAME{" "}
+                      {String(companionGlobalIndex + 1).padStart(2, "0")}A
+                    </span>
+                    <span
+                      style={{ color: "var(--cinema-muted)" }}
+                      className="font-display text-sm truncate"
+                    >
+                      {companionTitle}
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* -------------------------------------------------------------------
+              SCENE 06 (90-100%): CLOSING SEQUENCE
+              Return to analog contact-sheet composition + final metadata
+             ------------------------------------------------------------------- */}
           <div
-            ref={endingRef}
-            className="absolute inset-0 z-[35] flex flex-col items-center justify-center px-6 lg:px-12 text-center will-change-transform"
+            ref={closingRef}
+            className="absolute inset-0 z-[38] flex flex-col justify-center px-8 lg:px-16 pt-16 pb-10 will-change-transform"
           >
-            <p className="font-mono text-[11px] tracking-[0.24em] uppercase text-muted tabular-nums">
-              {String(count).padStart(2, "0")} PHOTOGRAPHS ARCHIVED
-            </p>
-            <p className="mt-5 font-display font-bold tracking-[-0.04em] leading-[0.95] text-[clamp(2.25rem,5.4vw,4.75rem)] text-ink max-w-3xl text-balance">
-              Every frame stays where you left it.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
-              <button
-                type="button"
-                onClick={() => setLightboxIdx(0)}
-                className="min-h-[44px] px-5 py-2.5 rounded-[3px] border border-ink/25 bg-paper/90 text-ink hover:bg-ink hover:text-canvas font-mono text-[11px] uppercase tracking-[0.18em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            <div className="max-w-[1220px] w-full mx-auto">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+                <div>
+                  <p
+                    style={{ color: "var(--cinema-amber)" }}
+                    className="font-mono text-[10px] tracking-[0.26em] uppercase"
+                  >
+                    CONTACT SHEET · END OF REEL
+                  </p>
+                  <p className="mt-2 font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(1.75rem,3.6vw,3.1rem)]">
+                    {String(count).padStart(2, "0")} frames preserved.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx(0)}
+                  style={{
+                    borderColor: "var(--cinema-border)",
+                    backgroundColor: "var(--cinema-surface)",
+                  }}
+                  className="min-h-[42px] px-4 py-2 rounded-[2px] border font-mono text-[10px] uppercase tracking-[0.22em] hover:border-[var(--cinema-amber)] transition-colors self-start sm:self-end focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+                >
+                  Open Fullscreen Viewer
+                </button>
+              </div>
+
+              {/* Analog Contact-Sheet Return Strip */}
+              <div
+                style={{
+                  backgroundColor: "var(--cinema-surface)",
+                  borderColor: "var(--cinema-border)",
+                }}
+                className="p-4 sm:p-5 rounded-[2px] border"
               >
-                Inspect All {String(count).padStart(2, "0")} Frames
-              </button>
+                <div className="grid grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                  {contactSheetPreview.map((photo, idx) => {
+                    const label = getPhotoTitle(photo, idx);
+                    return (
+                      <button
+                        key={`sheet-${photo.id}`}
+                        type="button"
+                        onClick={() => setLightboxIdx(idx)}
+                        aria-label={`Inspect frame ${idx + 1}: ${label}`}
+                        className="group block text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span
+                            style={{ color: "var(--cinema-amber)" }}
+                            className="font-mono text-[9px] tracking-[0.18em] tabular-nums"
+                          >
+                            {String(idx + 1).padStart(2, "0")}A
+                          </span>
+                          {idx === featuredGlobalIndex && (
+                            <span
+                              style={{ color: "var(--cinema-muted)" }}
+                              className="font-mono text-[8px] uppercase tracking-[0.16em]"
+                            >
+                              KEY
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          style={{ borderColor: "var(--cinema-border)" }}
+                          className="relative aspect-[4/3] w-full overflow-hidden rounded-[1px] border bg-black/20"
+                        >
+                          <Image
+                            src={photo.url}
+                            alt={label}
+                            fill
+                            loading="lazy"
+                            sizes="(max-width: 1024px) 22vw, 15vw"
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {count > contactSheetPreview.length && (
+                  <div className="mt-4 flex items-center justify-between pt-3 border-t border-[var(--cinema-border)]">
+                    <span
+                      style={{ color: "var(--cinema-muted)" }}
+                      className="font-mono text-[10px] tracking-[0.2em] uppercase"
+                    >
+                      +{count - contactSheetPreview.length} additional frames in
+                      reel
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIdx(contactSheetPreview.length)}
+                      style={{ color: "var(--cinema-amber)" }}
+                      className="font-mono text-[10px] tracking-[0.2em] uppercase hover:opacity-80"
+                    >
+                      Continue Viewing -&gt;
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       ) : (
         /* =====================================================================
-           REDUCED-MOTION / STATIC EDITORIAL FALLBACK (Desktop & Tablet)
+           REDUCED-MOTION / STATIC CINEMATIC FALLBACK (Desktop & Tablet)
            ===================================================================== */
-        <div className="hidden md:block section-pad">
-          <div className="page-container space-y-20">
-            {/* Static Intro */}
-            <div className="max-w-4xl">
-              <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-muted">
-                MEMORY ARCHIVE · {counterLabel}
-              </p>
-              <h2 className="mt-4 font-display font-bold tracking-[-0.045em] leading-[0.92] text-[clamp(2.8rem,6.5vw,5.75rem)] text-ink text-balance">
-                {resolvedTitle}
-              </h2>
-              <p className="mt-5 text-base lg:text-lg text-muted max-w-xl leading-relaxed">
-                {resolvedDescription}
-              </p>
+        <div className="hidden md:block relative section-pad">
+          <div
+            aria-hidden="true"
+            className="cinema-grain pointer-events-none absolute inset-0 z-10"
+          />
+          <div
+            aria-hidden="true"
+            className="cinema-vignette pointer-events-none absolute inset-0 z-10"
+          />
+
+          <div className="page-container relative z-20 space-y-24">
+            {/* Static Scene 01: Opening */}
+            <div className="grid grid-cols-12 gap-10 items-center">
+              <div className="col-span-7">
+                <p
+                  style={{ color: "var(--cinema-amber)" }}
+                  className="font-mono text-[11px] tracking-[0.26em] uppercase"
+                >
+                  MEMORY ARCHIVE · REEL 01 · {frameCountLabel}
+                </p>
+                <h2 className="mt-4 font-display font-bold tracking-[-0.045em] leading-[0.92] text-[clamp(2.8rem,6.5vw,5.75rem)] text-balance">
+                  {resolvedTitle}
+                </h2>
+                <p
+                  style={{ color: "var(--cinema-muted)" }}
+                  className="mt-5 text-base lg:text-lg max-w-lg leading-relaxed"
+                >
+                  {resolvedDescription}
+                </p>
+              </div>
+              {openingPhoto && (
+                <div className="col-span-5">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIdx(0)}
+                    className="relative block w-full aspect-[4/5] overflow-hidden rounded-[2px] border border-[var(--cinema-border)] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+                  >
+                    <Image
+                      src={openingPhoto.url}
+                      alt={openingPhotoTitle}
+                      fill
+                      sizes="38vw"
+                      className="object-cover"
+                    />
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Static Asymmetric Scattered Canvas */}
+            {/* Static Scene 02: Scattered Composition */}
             <div className="relative min-h-[760px] w-full">
               {pinnedEntries.map(({ photo, globalIndex }, localIdx) => {
                 const slot = getDesktopMemorySlot(localIdx);
@@ -455,12 +800,12 @@ export function GallerySection({
                     <button
                       type="button"
                       onClick={() => setLightboxIdx(globalIndex)}
-                      aria-label={`Open ${label} in fullscreen lightbox`}
-                      className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                     >
                       <div
+                        style={{ borderColor: "var(--cinema-border)" }}
                         className={cn(
-                          "relative w-full overflow-hidden rounded-[2px] ring-1 ring-ink/12 bg-paper shadow-[0_20px_44px_-22px_rgba(0,0,0,0.45)]",
+                          "relative w-full overflow-hidden rounded-[2px] border shadow-[0_22px_50px_-24px_rgba(0,0,0,0.6)]",
                           slot.aspectClass
                         )}
                       >
@@ -473,8 +818,11 @@ export function GallerySection({
                           className="object-cover"
                         />
                       </div>
-                      <p className="mt-1.5 font-mono text-[10px] tracking-[0.16em] text-muted truncate">
-                        {String(globalIndex + 1).padStart(2, "0")} · {label}
+                      <p
+                        style={{ color: "var(--cinema-muted)" }}
+                        className="mt-1.5 font-mono text-[10px] tracking-[0.16em] truncate"
+                      >
+                        {String(globalIndex + 1).padStart(2, "0")}A · {label}
                       </p>
                     </button>
                   </div>
@@ -482,17 +830,18 @@ export function GallerySection({
               })}
             </div>
 
-            {/* Static Featured Memory */}
-            {featuredEntry && (
-              <div className="grid grid-cols-12 gap-10 items-center pt-10">
+            {/* Static Scene 04: Memory in Focus */}
+            {featuredPhoto && (
+              <div className="grid grid-cols-12 gap-10 items-end pt-8">
                 <div className="col-span-8">
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(featuredGlobalIndex)}
-                    className="relative block w-full aspect-[16/10] overflow-hidden rounded-[2px] ring-1 ring-ink/15 bg-paper cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    style={{ borderColor: "var(--cinema-border)" }}
+                    className="relative block w-full aspect-[16/10] overflow-hidden rounded-[2px] border cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                   >
                     <Image
-                      src={featuredEntry.url}
+                      src={featuredPhoto.url}
                       alt={featuredTitle}
                       fill
                       loading="lazy"
@@ -502,126 +851,106 @@ export function GallerySection({
                   </button>
                 </div>
                 <div className="col-span-4 space-y-3">
-                  <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-accent">
-                    NO. {String(featuredGlobalIndex + 1).padStart(2, "0")} /{" "}
+                  <p
+                    style={{ color: "var(--cinema-amber)" }}
+                    className="font-mono text-[11px] tracking-[0.22em] uppercase"
+                  >
+                    FRAME {String(featuredGlobalIndex + 1).padStart(2, "0")}A /{" "}
                     {String(count).padStart(2, "0")}
                   </p>
-                  <h3 className="font-display font-bold text-3xl text-ink">
+                  <h3 className="font-display font-bold text-3xl">
                     {featuredTitle}
                   </h3>
-                  {featuredEntry.description && (
-                    <p className="text-sm text-muted leading-relaxed">
-                      {featuredEntry.description}
+                  {featuredPhoto.description && (
+                    <p
+                      style={{ color: "var(--cinema-muted)" }}
+                      className="text-sm leading-relaxed"
+                    >
+                      {featuredPhoto.description}
                     </p>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Static Ending */}
-            <div className="pt-8 text-center">
-              <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-muted">
-                {String(count).padStart(2, "0")} PHOTOGRAPHS ARCHIVED
+            {/* Static Scene 06: Contact-Sheet Closing */}
+            <div
+              style={{
+                backgroundColor: "var(--cinema-surface)",
+                borderColor: "var(--cinema-border)",
+              }}
+              className="p-5 rounded-[2px] border"
+            >
+              <p
+                style={{ color: "var(--cinema-amber)" }}
+                className="mb-4 font-mono text-[10px] tracking-[0.24em] uppercase"
+              >
+                CONTACT SHEET · {frameCountLabel}
               </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          EXTENDED ARCHIVE CONTINUATION (Desktop/Tablet only when > 10 photos)
-         ===================================================================== */}
-      {overflowEntries.length > 0 && (
-        <div className="hidden md:block pb-20 lg:pb-28">
-          <div className="page-container">
-            <p className="mb-10 font-mono text-[11px] tracking-[0.22em] uppercase text-muted">
-              CONTINUED ARCHIVE · +{overflowEntries.length} FRAMES
-            </p>
-            <div className="grid grid-cols-12 gap-y-14 gap-x-8 items-start">
-              {overflowEntries.map(({ photo, globalIndex }, idx) => {
-                const label = getPhotoTitle(photo, globalIndex);
-                const colSpans = [
-                  "col-span-5 col-start-1",
-                  "col-span-6 col-start-7 mt-12",
-                  "col-span-6 col-start-3",
-                  "col-span-5 col-start-8 -mt-8",
-                ];
-                const aspects = [
-                  "aspect-[4/5]",
-                  "aspect-[4/3]",
-                  "aspect-[16/10]",
-                  "aspect-[3/4]",
-                ];
-                const rotations = [-2.2, 1.8, -1.2, 2.4];
-
-                return (
-                  <div
-                    key={`ext-${photo.id}`}
-                    style={{
-                      transform: reducedMotion
-                        ? undefined
-                        : `rotate(${rotations[idx % rotations.length]}deg)`,
-                    }}
-                    className={colSpans[idx % colSpans.length]}
+              <div className="grid grid-cols-4 lg:grid-cols-6 gap-3.5">
+                {images.map((photo, idx) => (
+                  <button
+                    key={`static-sheet-${photo.id}`}
+                    type="button"
+                    onClick={() => setLightboxIdx(idx)}
+                    className="block text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIdx(globalIndex)}
-                      aria-label={`Open ${label} in fullscreen lightbox`}
-                      className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    <div
+                      style={{ borderColor: "var(--cinema-border)" }}
+                      className="relative aspect-[4/3] w-full overflow-hidden rounded-[1px] border"
                     >
-                      <div
-                        className={cn(
-                          "relative w-full overflow-hidden rounded-[2px] ring-1 ring-ink/12 bg-paper shadow-[0_20px_48px_-24px_rgba(0,0,0,0.45)]",
-                          aspects[idx % aspects.length]
-                        )}
-                      >
-                        <Image
-                          src={photo.url}
-                          alt={label}
-                          fill
-                          loading="lazy"
-                          sizes="44vw"
-                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                        />
-                      </div>
-                      <div className="mt-2.5 flex items-baseline justify-between gap-3">
-                        <span className="font-display text-sm font-medium text-ink truncate">
-                          {label}
-                        </span>
-                        <span className="font-mono text-[10px] tracking-[0.18em] text-muted shrink-0">
-                          {String(globalIndex + 1).padStart(2, "0")}
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                );
-              })}
+                      <Image
+                        src={photo.url}
+                        alt={getPhotoTitle(photo, idx)}
+                        fill
+                        loading="lazy"
+                        sizes="16vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* =====================================================================
-          MOBILE RESPONSIVE EDITORIAL FLOW (< 768px)
-          Fewer simultaneous items, reduced rotation/zoom, zero overflow
+          MOBILE CINEMATIC FLOW (< 768px)
+          No desktop pinning, simplified scene flow, zero horizontal overflow
          ===================================================================== */}
-      <div className="md:hidden section-pad">
-        <div className="page-container">
-          {/* A. Mobile Archive Introduction */}
+      <div className="md:hidden relative section-pad">
+        <div
+          aria-hidden="true"
+          className="cinema-grain pointer-events-none absolute inset-0 z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="cinema-vignette pointer-events-none absolute inset-0 z-10"
+        />
+
+        <div className="page-container relative z-20">
+          {/* Scene 01: Mobile Opening with partial first frame */}
           <div className="mb-14">
-            <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted">
-              MEMORY ARCHIVE · {counterLabel}
+            <p
+              style={{ color: "var(--cinema-amber)" }}
+              className="font-mono text-[10px] tracking-[0.24em] uppercase"
+            >
+              MEMORY ARCHIVE · REEL 01 · {frameCountLabel}
             </p>
-            <h2 className="mt-3.5 font-display font-bold tracking-[-0.04em] leading-[0.94] text-[clamp(2.35rem,11vw,3.5rem)] text-ink text-balance">
+            <h2 className="mt-3.5 font-display font-bold tracking-[-0.04em] leading-[0.94] text-[clamp(2.35rem,11vw,3.5rem)] text-balance">
               {resolvedTitle}
             </h2>
-            <p className="mt-4 text-sm text-muted leading-relaxed max-w-sm">
+            <p
+              style={{ color: "var(--cinema-muted)" }}
+              className="mt-4 text-sm leading-relaxed max-w-sm"
+            >
               {resolvedDescription}
             </p>
           </div>
 
-          {/* B & C. Mobile Asymmetric Scattered Flow with Subtle Scroll Zoom */}
+          {/* Scene 02 & 03: Mobile Asymmetric Floating Stack with Clip-Path + Gentle Zoom */}
           {count > 1 && (
             <div className="space-y-8">
               {images
@@ -630,7 +959,7 @@ export function GallerySection({
                 .map(({ photo, globalIdx }, mobileIdx) => {
                   const slot = getMobileMemorySlot(mobileIdx);
                   const label = getPhotoTitle(photo, globalIdx);
-                  const num = String(globalIdx + 1).padStart(2, "0");
+                  const code = `${String(globalIdx + 1).padStart(2, "0")}A`;
 
                   return (
                     <div
@@ -659,12 +988,17 @@ export function GallerySection({
                         <button
                           type="button"
                           onClick={() => setLightboxIdx(globalIdx)}
-                          aria-label={`Open ${label} in fullscreen lightbox`}
-                          className="group block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-[2px]"
+                          aria-label={`Inspect ${label} fullscreen`}
+                          className="group block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
                         >
                           <div
+                            data-mobile-frame
+                            style={{
+                              backgroundColor: "var(--cinema-surface)",
+                              borderColor: "var(--cinema-border)",
+                            }}
                             className={cn(
-                              "relative w-full overflow-hidden rounded-[2px] ring-1 ring-ink/12 bg-paper shadow-[0_18px_40px_-20px_rgba(0,0,0,0.45)]",
+                              "relative w-full overflow-hidden rounded-[2px] border shadow-[0_20px_44px_-22px_rgba(0,0,0,0.65)] will-change-[clip-path]",
                               slot.aspectClass
                             )}
                           >
@@ -678,10 +1012,13 @@ export function GallerySection({
                             />
                           </div>
                           <div className="mt-2 flex items-baseline justify-between gap-2 px-0.5">
-                            <span className="font-mono text-[10px] tracking-[0.16em] text-accent shrink-0">
-                              {num}
+                            <span
+                              style={{ color: "var(--cinema-amber)" }}
+                              className="font-mono text-[10px] tracking-[0.18em] shrink-0"
+                            >
+                              {code}
                             </span>
-                            <span className="font-display text-xs font-medium text-ink truncate">
+                            <span className="font-display text-xs font-medium truncate">
                               {label}
                             </span>
                           </div>
@@ -693,21 +1030,32 @@ export function GallerySection({
             </div>
           )}
 
-          {/* D. Mobile Immersive Featured Memory */}
-          {featuredEntry && (
-            <div className="mt-16 pt-12 border-t border-ink/10">
-              <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-accent tabular-nums">
-                FEATURED · NO. {String(featuredGlobalIndex + 1).padStart(2, "0")}{" "}
-                / {String(count).padStart(2, "0")}
+          {/* Scene 04: Mobile Memory in Focus */}
+          {featuredPhoto && (
+            <div
+              style={{ borderColor: "var(--cinema-border)" }}
+              className="mt-16 pt-12 border-t"
+            >
+              <p
+                style={{ color: "var(--cinema-amber)" }}
+                className="font-mono text-[10px] tracking-[0.24em] uppercase tabular-nums"
+              >
+                IN FOCUS · FRAME{" "}
+                {String(featuredGlobalIndex + 1).padStart(2, "0")}A /{" "}
+                {String(count).padStart(2, "0")}
               </p>
               <button
                 type="button"
                 onClick={() => setLightboxIdx(featuredGlobalIndex)}
                 aria-label={`Inspect featured memory ${featuredTitle}`}
-                className="mt-4 relative block w-full aspect-[4/3] overflow-hidden rounded-[2px] ring-1 ring-ink/15 bg-paper shadow-[0_22px_50px_-22px_rgba(0,0,0,0.5)] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                style={{
+                  backgroundColor: "var(--cinema-surface)",
+                  borderColor: "var(--cinema-border)",
+                }}
+                className="mt-4 relative block w-full aspect-[4/3] overflow-hidden rounded-[2px] border shadow-[0_24px_54px_-22px_rgba(0,0,0,0.68)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
               >
                 <Image
-                  src={featuredEntry.url}
+                  src={featuredPhoto.url}
                   alt={featuredTitle}
                   fill
                   loading="lazy"
@@ -716,35 +1064,99 @@ export function GallerySection({
                 />
               </button>
               <div className="mt-4 space-y-1.5">
-                <h3 className="font-display font-bold text-2xl tracking-[-0.025em] text-ink">
+                <h3 className="font-display font-bold text-2xl tracking-[-0.025em]">
                   {featuredTitle}
                 </h3>
-                {featuredEntry.description && (
-                  <p className="text-sm text-muted leading-relaxed">
-                    {featuredEntry.description}
+                {featuredPhoto.description && (
+                  <p
+                    style={{ color: "var(--cinema-muted)" }}
+                    className="text-sm leading-relaxed"
+                  >
+                    {featuredPhoto.description}
                   </p>
                 )}
               </div>
             </div>
           )}
 
-          {/* E. Mobile Collection Ending */}
-          <div className="mt-14 pt-10 border-t border-ink/10 text-center">
-            <p className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted tabular-nums">
-              {String(count).padStart(2, "0")} PHOTOGRAPHS ARCHIVED
-            </p>
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(0)}
-              className="mt-5 min-h-[44px] px-5 py-2.5 rounded-[3px] border border-ink/25 bg-paper/90 text-ink font-mono text-[11px] uppercase tracking-[0.18em] active:scale-95 transition-transform"
+          {/* Scene 06: Mobile Contact-Sheet Closing Sequence */}
+          <div
+            style={{ borderColor: "var(--cinema-border)" }}
+            className="mt-14 pt-10 border-t"
+          >
+            <div className="flex items-baseline justify-between gap-3 mb-4">
+              <p
+                style={{ color: "var(--cinema-amber)" }}
+                className="font-mono text-[10px] tracking-[0.22em] uppercase"
+              >
+                CONTACT SHEET · END OF REEL
+              </p>
+              <span
+                style={{ color: "var(--cinema-muted)" }}
+                className="font-mono text-[10px] tracking-[0.18em] tabular-nums"
+              >
+                {frameCountLabel}
+              </span>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: "var(--cinema-surface)",
+                borderColor: "var(--cinema-border)",
+              }}
+              className="p-3 rounded-[2px] border"
             >
-              Inspect Collection
-            </button>
+              <div className="grid grid-cols-3 gap-2.5">
+                {contactSheetPreview.map((photo, idx) => (
+                  <button
+                    key={`mob-sheet-${photo.id}`}
+                    type="button"
+                    onClick={() => setLightboxIdx(idx)}
+                    aria-label={`Inspect frame ${idx + 1}`}
+                    className="block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+                  >
+                    <span
+                      style={{ color: "var(--cinema-amber)" }}
+                      className="block font-mono text-[8px] tracking-[0.14em] mb-0.5 tabular-nums"
+                    >
+                      {String(idx + 1).padStart(2, "0")}A
+                    </span>
+                    <div
+                      style={{ borderColor: "var(--cinema-border)" }}
+                      className="relative aspect-[4/3] w-full overflow-hidden rounded-[1px] border"
+                    >
+                      <Image
+                        src={photo.url}
+                        alt={getPhotoTitle(photo, idx)}
+                        fill
+                        loading="lazy"
+                        sizes="30vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 text-center">
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(0)}
+                style={{
+                  borderColor: "var(--cinema-border)",
+                  backgroundColor: "var(--cinema-surface)",
+                }}
+                className="min-h-[44px] px-5 py-2.5 rounded-[2px] border font-mono text-[11px] uppercase tracking-[0.18em] active:scale-95 transition-transform"
+              >
+                Open Fullscreen Viewer
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Independent Portal Lightbox (Esc, ArrowLeft/Right, Swipe, Scroll Lock) */}
+      {/* Independent Portal Lightbox (Next / Previous / Escape / Scroll Lock) */}
       <PhotoLightbox
         images={images}
         index={lightboxIdx}

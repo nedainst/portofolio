@@ -523,3 +523,49 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
     cursor: text !important;
   }
 }
+
+/* Memory Archive v3.0: Experimental Cinematic palette & analog film overlays */
+.cinema-archive {
+  --cinema-bg: #f3efe8;
+  --cinema-surface: #e7e1d6;
+  --cinema-fg: #141311;
+  --cinema-muted: #6e6a63;
+  --cinema-amber: #8c6f4c;
+  --cinema-border: rgba(20, 19, 17, 0.13);
+  --cinema-vignette: rgba(20, 19, 17, 0.14);
+  --cinema-dim: rgba(243, 239, 232, 0.68);
+  --cinema-grain-opacity: 0.03;
+  background-color: var(--cinema-bg);
+  color: var(--cinema-fg);
+}
+
+.dark .cinema-archive {
+  --cinema-bg: #090909;
+  --cinema-surface: #171717;
+  --cinema-fg: #e8e5df;
+  --cinema-muted: #85827c;
+  --cinema-amber: #a58b69;
+  --cinema-border: rgba(232, 229, 223, 0.12);
+  --cinema-vignette: rgba(0, 0, 0, 0.68);
+  --cinema-dim: rgba(9, 9, 9, 0.74);
+  --cinema-grain-opacity: 0.045;
+}
+
+.cinema-archive-backdrop {
+  background-color: color-mix(in srgb, var(--cinema-bg) 88%, transparent);
+}
+
+.cinema-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  opacity: var(--cinema-grain-opacity);
+}
+
+.cinema-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 46%,
+    var(--cinema-vignette) 100%
+  );
+}

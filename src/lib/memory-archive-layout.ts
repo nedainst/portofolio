@@ -1,369 +1,335 @@
+export type RevealDirection = "bottom" | "top" | "left" | "right";
+
 export interface MemorySlotConfig {
   /** Left position in % of stage width (0-100) */
   x: number;
   /** Top position in % of stage height (0-100) */
   y: number;
-  /** Responsive CSS width for the scattered photograph */
+  /** Deterministic responsive CSS width */
   width: string;
-  /** Editorial aspect-ratio class for mixed collection variety */
+  /** Deterministic aspect-ratio class (height proportional to width) */
   aspectClass: string;
-  /** Initial resting rotation in degrees (subtle editorial tilt) */
+  /** Controlled resting rotation in degrees */
   rotation: number;
   /** Depth stacking order */
   zIndex: number;
-  /** Initial scale upon entering the scattered stage */
+  /** Initial scale upon entering Scene 02 (15-35%) */
   initialScale: number;
-  /** Target scale at the peak of the 35-60% scroll-driven zoom phase */
+  /** Target scale at the peak of Scene 03 Camera Push-In (35-55%) */
   finalScale: number;
-  /** Horizontal drift in px during the 35-60% movement phase */
+  /** Layered parallax intensity multiplier */
+  parallaxIntensity: number;
+  /** Horizontal camera push-in travel in px */
   driftX: number;
-  /** Vertical drift in px during the 35-60% movement phase */
+  /** Vertical camera push-in travel in px */
   driftY: number;
-  /** Normalized entrance start (0..1 within the 15-35% entrance window) */
-  enterDelay: number;
+  /** Deterministic entrance start (timeline units within 15..35) */
+  enterStart: number;
+  /** Deterministic entrance end (timeline units within 15..35) */
+  enterEnd: number;
+  /** Deterministic exit start (timeline units within 75..90) */
+  exitStart: number;
+  /** Deterministic exit end (timeline units within 75..90) */
+  exitEnd: number;
+  /** Direction for CSS clip-path masked reveal */
+  revealDirection: RevealDirection;
 }
 
 export interface MobileMemorySlotConfig {
-  /** Horizontal alignment in mobile editorial flow */
   align: "left" | "right" | "center";
-  /** Percentage width class within mobile container */
   widthClass: string;
-  /** Editorial aspect-ratio class */
   aspectClass: string;
-  /** Minimal rotation in degrees (<= 2deg for mobile clarity) */
   rotation: number;
-  /** Subtle negative vertical overlap class for asymmetric editorial layering */
   offsetClass: string;
+  revealDirection: RevealDirection;
 }
 
 /**
- * Maximum number of simultaneous scattered photographs in the pinned desktop/tablet stage.
- * Additional photos beyond this count render in a clean deterministic editorial continuation
- * so no CMS images are ever dropped and the pinned stage never becomes cluttered.
+ * Maximum simultaneous layered photographs inside the pinned desktop/tablet cinematic stage.
+ * Additional CMS images remain accessible in the Contact-Sheet Closing Sequence and PhotoLightbox.
  */
 export const MAX_PINNED_SCATTERED_ITEMS = 10;
 
+export const CLIP_OPEN = "inset(0% 0% 0% 0%)";
+
+export function getClosedClipPath(direction: RevealDirection): string {
+  switch (direction) {
+    case "top":
+      return "inset(0% 0% 100% 0%)";
+    case "left":
+      return "inset(0% 100% 0% 0%)";
+    case "right":
+      return "inset(0% 0% 0% 100%)";
+    case "bottom":
+    default:
+      return "inset(100% 0% 0% 0%)";
+  }
+}
+
 /**
- * Deterministic Desktop (>= 1024px) scattered composition slots.
- * Crafted for generous negative space, varied editorial scales, gentle overlaps,
- * and inward convergence during the 35-60% scroll-driven zoom phase.
+ * Deterministic Desktop (>= 1024px) Cinematic Composition Slots.
+ * Intentionally composed with asymmetric negative space, layered z-depth,
+ * varied scales, controlled rotations, and directional clip-path reveals.
  */
 const DESKTOP_SLOTS: readonly MemorySlotConfig[] = [
   {
-    x: 7,
-    y: 12,
-    width: "clamp(185px, 19vw, 295px)",
+    x: 6,
+    y: 13,
+    width: "clamp(195px, 20vw, 315px)",
     aspectClass: "aspect-[4/5]",
-    rotation: -4.2,
+    rotation: -3.8,
     zIndex: 12,
-    initialScale: 0.86,
-    finalScale: 1.14,
-    driftX: 38,
-    driftY: 24,
-    enterDelay: 0.0,
-  },
-  {
-    x: 64,
-    y: 9,
-    width: "clamp(215px, 23vw, 355px)",
-    aspectClass: "aspect-[4/3]",
-    rotation: 3.1,
-    zIndex: 14,
-    initialScale: 0.84,
-    finalScale: 1.16,
-    driftX: -46,
-    driftY: 28,
-    enterDelay: 0.1,
-  },
-  {
-    x: 36,
-    y: 20,
-    width: "clamp(205px, 21vw, 330px)",
-    aspectClass: "aspect-[3/4]",
-    rotation: -1.6,
-    zIndex: 18,
     initialScale: 0.88,
-    finalScale: 1.18,
-    driftX: 8,
-    driftY: -18,
-    enterDelay: 0.2,
+    finalScale: 1.12,
+    parallaxIntensity: 1.15,
+    driftX: -54,
+    driftY: -28,
+    enterStart: 15,
+    enterEnd: 24,
+    exitStart: 75,
+    exitEnd: 84,
+    revealDirection: "bottom",
   },
   {
-    x: 13,
-    y: 52,
-    width: "clamp(210px, 22vw, 340px)",
+    x: 62,
+    y: 10,
+    width: "clamp(225px, 24vw, 375px)",
     aspectClass: "aspect-[16/11]",
-    rotation: 2.8,
-    zIndex: 15,
-    initialScale: 0.85,
+    rotation: 2.6,
+    zIndex: 14,
+    initialScale: 0.86,
     finalScale: 1.15,
-    driftX: 44,
-    driftY: -36,
-    enterDelay: 0.3,
+    parallaxIntensity: 1.25,
+    driftX: 62,
+    driftY: -34,
+    enterStart: 16.5,
+    enterEnd: 25.5,
+    exitStart: 76,
+    exitEnd: 85,
+    revealDirection: "left",
   },
   {
-    x: 68,
-    y: 48,
-    width: "clamp(190px, 19.5vw, 305px)",
-    aspectClass: "aspect-[4/5]",
-    rotation: -3.5,
+    x: 35,
+    y: 19,
+    width: "clamp(220px, 23vw, 355px)",
+    aspectClass: "aspect-[3/4]",
+    rotation: -1.3,
+    zIndex: 19,
+    initialScale: 0.9,
+    finalScale: 1.22,
+    parallaxIntensity: 0.75,
+    driftX: 6,
+    driftY: -12,
+    enterStart: 18,
+    enterEnd: 27,
+    exitStart: 77,
+    exitEnd: 86,
+    revealDirection: "bottom",
+  },
+  {
+    x: 11,
+    y: 53,
+    width: "clamp(215px, 22vw, 345px)",
+    aspectClass: "aspect-[4/3]",
+    rotation: 2.4,
     zIndex: 16,
-    initialScale: 0.84,
-    finalScale: 1.16,
+    initialScale: 0.87,
+    finalScale: 1.14,
+    parallaxIntensity: 1.1,
     driftX: -48,
-    driftY: -32,
-    enterDelay: 0.4,
+    driftY: 42,
+    enterStart: 19.5,
+    enterEnd: 28.5,
+    exitStart: 76.5,
+    exitEnd: 85.5,
+    revealDirection: "right",
   },
   {
-    x: 42,
-    y: 56,
-    width: "clamp(175px, 17.5vw, 270px)",
+    x: 66,
+    y: 49,
+    width: "clamp(195px, 20vw, 315px)",
+    aspectClass: "aspect-[4/5]",
+    rotation: -3.1,
+    zIndex: 17,
+    initialScale: 0.86,
+    finalScale: 1.15,
+    parallaxIntensity: 1.2,
+    driftX: 58,
+    driftY: 38,
+    enterStart: 21,
+    enterEnd: 30,
+    exitStart: 78,
+    exitEnd: 87,
+    revealDirection: "top",
+  },
+  {
+    x: 41,
+    y: 57,
+    width: "clamp(180px, 18vw, 280px)",
     aspectClass: "aspect-[5/4]",
-    rotation: 4.1,
+    rotation: 3.4,
     zIndex: 13,
-    initialScale: 0.83,
-    finalScale: 1.13,
-    driftX: -12,
-    driftY: -44,
-    enterDelay: 0.5,
+    initialScale: 0.85,
+    finalScale: 1.12,
+    parallaxIntensity: 1.0,
+    driftX: -14,
+    driftY: 46,
+    enterStart: 22.5,
+    enterEnd: 31.5,
+    exitStart: 77.5,
+    exitEnd: 86.5,
+    revealDirection: "bottom",
   },
   {
-    x: 24,
-    y: 8,
+    x: 23,
+    y: 9,
     width: "clamp(155px, 15vw, 235px)",
     aspectClass: "aspect-[1/1]",
-    rotation: 2.2,
+    rotation: 1.9,
     zIndex: 11,
-    initialScale: 0.82,
-    finalScale: 1.1,
-    driftX: 26,
-    driftY: 32,
-    enterDelay: 0.6,
-  },
-  {
-    x: 54,
-    y: 28,
-    width: "clamp(165px, 16vw, 250px)",
-    aspectClass: "aspect-[3/4]",
-    rotation: -2.9,
-    zIndex: 17,
-    initialScale: 0.85,
-    finalScale: 1.14,
-    driftX: -24,
-    driftY: 16,
-    enterDelay: 0.7,
-  },
-  {
-    x: 5,
-    y: 34,
-    width: "clamp(150px, 14.5vw, 225px)",
-    aspectClass: "aspect-[4/3]",
-    rotation: -5.1,
-    zIndex: 10,
-    initialScale: 0.82,
+    initialScale: 0.84,
     finalScale: 1.09,
-    driftX: 52,
-    driftY: 8,
-    enterDelay: 0.8,
+    parallaxIntensity: 1.3,
+    driftX: -34,
+    driftY: -44,
+    enterStart: 23.5,
+    enterEnd: 32.5,
+    exitStart: 75.5,
+    exitEnd: 84.5,
+    revealDirection: "top",
   },
   {
-    x: 78,
-    y: 27,
-    width: "clamp(155px, 15vw, 230px)",
+    x: 53,
+    y: 28,
+    width: "clamp(165px, 16.5vw, 260px)",
+    aspectClass: "aspect-[3/4]",
+    rotation: -2.4,
+    zIndex: 18,
+    initialScale: 0.87,
+    finalScale: 1.13,
+    parallaxIntensity: 0.95,
+    driftX: 32,
+    driftY: 16,
+    enterStart: 24.5,
+    enterEnd: 33.5,
+    exitStart: 78.5,
+    exitEnd: 87.5,
+    revealDirection: "left",
+  },
+  {
+    x: 4,
+    y: 35,
+    width: "clamp(155px, 15vw, 235px)",
+    aspectClass: "aspect-[4/3]",
+    rotation: -4.4,
+    zIndex: 10,
+    initialScale: 0.84,
+    finalScale: 1.08,
+    parallaxIntensity: 1.35,
+    driftX: -66,
+    driftY: 10,
+    enterStart: 25.5,
+    enterEnd: 34,
+    exitStart: 75,
+    exitEnd: 84,
+    revealDirection: "right",
+  },
+  {
+    x: 77,
+    y: 28,
+    width: "clamp(160px, 15.5vw, 240px)",
     aspectClass: "aspect-[4/5]",
-    rotation: 4.6,
+    rotation: 4.1,
     zIndex: 11,
-    initialScale: 0.82,
-    finalScale: 1.1,
-    driftX: -54,
-    driftY: 12,
-    enterDelay: 0.9,
+    initialScale: 0.84,
+    finalScale: 1.09,
+    parallaxIntensity: 1.35,
+    driftX: 66,
+    driftY: -12,
+    enterStart: 26,
+    enterEnd: 34.5,
+    exitStart: 79,
+    exitEnd: 88,
+    revealDirection: "left",
   },
 ];
 
 /**
  * Deterministic Tablet (768px-1023px) slots:
- * Reduced overlap and tighter drift distances while preserving editorial asymmetry.
+ * Reduced image overlap and shorter movement distances while keeping visual hierarchy.
  */
-const TABLET_SLOTS: readonly MemorySlotConfig[] = [
-  {
-    x: 6,
-    y: 12,
-    width: "clamp(165px, 27vw, 235px)",
-    aspectClass: "aspect-[4/5]",
-    rotation: -3.2,
-    zIndex: 12,
-    initialScale: 0.88,
-    finalScale: 1.08,
-    driftX: 20,
-    driftY: 16,
-    enterDelay: 0.0,
-  },
-  {
-    x: 58,
-    y: 10,
-    width: "clamp(185px, 31vw, 265px)",
-    aspectClass: "aspect-[4/3]",
-    rotation: 2.4,
-    zIndex: 14,
-    initialScale: 0.88,
-    finalScale: 1.1,
-    driftX: -22,
-    driftY: 18,
-    enterDelay: 0.12,
-  },
-  {
-    x: 33,
-    y: 27,
-    width: "clamp(175px, 28vw, 245px)",
-    aspectClass: "aspect-[3/4]",
-    rotation: -1.4,
-    zIndex: 16,
-    initialScale: 0.9,
-    finalScale: 1.12,
-    driftX: 6,
-    driftY: -12,
-    enterDelay: 0.24,
-  },
-  {
-    x: 10,
-    y: 54,
-    width: "clamp(180px, 30vw, 255px)",
-    aspectClass: "aspect-[16/11]",
-    rotation: 2.1,
-    zIndex: 15,
-    initialScale: 0.88,
-    finalScale: 1.09,
-    driftX: 22,
-    driftY: -20,
-    enterDelay: 0.36,
-  },
-  {
-    x: 60,
-    y: 52,
-    width: "clamp(170px, 28vw, 240px)",
-    aspectClass: "aspect-[4/5]",
-    rotation: -2.6,
-    zIndex: 15,
-    initialScale: 0.88,
-    finalScale: 1.1,
-    driftX: -24,
-    driftY: -18,
-    enterDelay: 0.48,
-  },
-  {
-    x: 36,
-    y: 62,
-    width: "clamp(160px, 25vw, 220px)",
-    aspectClass: "aspect-[5/4]",
-    rotation: 3.0,
-    zIndex: 13,
-    initialScale: 0.86,
-    finalScale: 1.08,
-    driftX: -8,
-    driftY: -24,
-    enterDelay: 0.6,
-  },
-  {
-    x: 18,
-    y: 24,
-    width: "clamp(145px, 23vw, 200px)",
-    aspectClass: "aspect-[1/1]",
-    rotation: 1.8,
-    zIndex: 11,
-    initialScale: 0.86,
-    finalScale: 1.06,
-    driftX: 16,
-    driftY: 16,
-    enterDelay: 0.72,
-  },
-  {
-    x: 62,
-    y: 32,
-    width: "clamp(150px, 24vw, 205px)",
-    aspectClass: "aspect-[3/4]",
-    rotation: -2.0,
-    zIndex: 13,
-    initialScale: 0.87,
-    finalScale: 1.07,
-    driftX: -16,
-    driftY: 10,
-    enterDelay: 0.82,
-  },
-  {
-    x: 7,
-    y: 38,
-    width: "clamp(145px, 22vw, 195px)",
-    aspectClass: "aspect-[4/3]",
-    rotation: -3.5,
-    zIndex: 10,
-    initialScale: 0.86,
-    finalScale: 1.05,
-    driftX: 20,
-    driftY: 6,
-    enterDelay: 0.9,
-  },
-  {
-    x: 68,
-    y: 20,
-    width: "clamp(145px, 22vw, 195px)",
-    aspectClass: "aspect-[4/5]",
-    rotation: 3.2,
-    zIndex: 11,
-    initialScale: 0.86,
-    finalScale: 1.06,
-    driftX: -20,
-    driftY: 10,
-    enterDelay: 0.96,
-  },
-];
+const TABLET_SLOTS: readonly MemorySlotConfig[] = DESKTOP_SLOTS.map(
+  (slot, idx) => ({
+    ...slot,
+    x: Math.max(5, Math.min(64, slot.x * 0.86 + (idx % 2 === 0 ? 1 : 2))),
+    width:
+      idx % 3 === 1
+        ? "clamp(180px, 30vw, 255px)"
+        : "clamp(155px, 26vw, 225px)",
+    rotation: Number((slot.rotation * 0.72).toFixed(2)),
+    finalScale: Number(
+      (slot.initialScale + (slot.finalScale - slot.initialScale) * 0.65).toFixed(
+        2
+      )
+    ),
+    parallaxIntensity: Number((slot.parallaxIntensity * 0.65).toFixed(2)),
+    driftX: Math.round(slot.driftX * 0.55),
+    driftY: Math.round(slot.driftY * 0.55),
+  })
+);
 
 /**
- * Deterministic Mobile (< 768px) asymmetric editorial stack slots:
- * Clean alternating rhythm, gentle rotation (<= 1.8deg), zero horizontal overflow.
+ * Deterministic Mobile (< 768px) slots:
+ * Asymmetric rhythm, minimal rotation, zero horizontal overflow.
  */
 const MOBILE_SLOTS: readonly MobileMemorySlotConfig[] = [
   {
     align: "left",
     widthClass: "w-[82%]",
     aspectClass: "aspect-[4/5]",
-    rotation: -1.4,
+    rotation: -1.3,
     offsetClass: "mt-0",
+    revealDirection: "bottom",
   },
   {
     align: "right",
     widthClass: "w-[86%]",
-    aspectClass: "aspect-[4/3]",
-    rotation: 1.2,
-    offsetClass: "-mt-4",
+    aspectClass: "aspect-[16/11]",
+    rotation: 1.1,
+    offsetClass: "-mt-3",
+    revealDirection: "left",
   },
   {
     align: "center",
     widthClass: "w-[78%]",
     aspectClass: "aspect-[3/4]",
-    rotation: -0.9,
+    rotation: -0.8,
     offsetClass: "mt-4",
+    revealDirection: "bottom",
   },
   {
     align: "left",
     widthClass: "w-[88%]",
-    aspectClass: "aspect-[16/11]",
-    rotation: 1.5,
-    offsetClass: "-mt-3",
+    aspectClass: "aspect-[4/3]",
+    rotation: 1.4,
+    offsetClass: "-mt-2",
+    revealDirection: "right",
   },
   {
     align: "right",
     widthClass: "w-[76%]",
     aspectClass: "aspect-[4/5]",
-    rotation: -1.6,
+    rotation: -1.4,
     offsetClass: "mt-4",
+    revealDirection: "bottom",
   },
   {
     align: "center",
     widthClass: "w-[84%]",
     aspectClass: "aspect-[5/4]",
-    rotation: 0.8,
+    rotation: 0.7,
     offsetClass: "mt-3",
+    revealDirection: "left",
   },
 ];
 
@@ -380,8 +346,7 @@ export function getMobileMemorySlot(index: number): MobileMemorySlotConfig {
 }
 
 /**
- * Deterministically picks the Featured Memory index:
- * Respects `isCover` set in /studio Gallery Manager, falling back to the first photograph.
+ * Deterministically picks the Featured Memory index (CMS `isCover` -> fallback index 0).
  */
 export function resolveFeaturedMemoryIndex(
   images: ReadonlyArray<{ isCover?: boolean }>
@@ -389,4 +354,16 @@ export function resolveFeaturedMemoryIndex(
   if (images.length === 0) return -1;
   const coverIdx = images.findIndex((img) => Boolean(img.isCover));
   return coverIdx >= 0 ? coverIdx : 0;
+}
+
+/**
+ * Deterministically picks a companion memory for Scene 05 Cross-Dissolve Transition.
+ */
+export function resolveCompanionMemoryIndex(
+  count: number,
+  featuredIndex: number
+): number {
+  if (count <= 0) return -1;
+  if (count === 1) return 0;
+  return (featuredIndex + 1) % count;
 }
