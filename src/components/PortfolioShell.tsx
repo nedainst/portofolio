@@ -305,6 +305,20 @@ export function PortfolioShell({
               enabled={sectionCopy.steam.enabled}
               copy={sectionCopy.steam}
             />
+
+            {/* 08B. SCROLL-ZOOM PERSONAL LETTER PORTAL (Light #fafafa -> Dark #030712) */}
+            {(sectionCopy.music.enabled ||
+              sectionCopy.landscape.enabled ||
+              sectionCopy.waifu.enabled) && (
+              <PortfolioPortalSection
+                id="personal-portal"
+                word="PERSONAL"
+                direction="light-to-dark"
+                defaultLetterIndex={4}
+                jumpToId="#personal-zone"
+                ariaLabel="Personal Zone Portal"
+              />
+            )}
           </div>
 
           {/* =================================================================
@@ -318,11 +332,6 @@ export function PortfolioShell({
               id="personal-zone"
               className="zone-dark zone-dark-topo relative"
             >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none h-20 w-full bg-gradient-to-b from-[#fafafa] to-[#030712]"
-              />
-
               <MusicSection
                 enabled={sectionCopy.music.enabled}
                 doodlesVisible={doodlesVisible}

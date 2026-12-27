@@ -5,30 +5,40 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDownRight } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
+import { cn } from "@/lib/utils";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-const PORTAL_LETTERS = ["P", "O", "R", "T", "O", "F", "O", "L", "I", "O"] as const;
-
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
+export interface PortfolioPortalSectionProps {
+  id?: string;
+  word?: string;
+  direction?: "dark-to-light" | "light-to-dark";
+  defaultLetterIndex?: number;
+  jumpToId?: string;
+  ariaLabel?: string;
+}
+
 /**
- * Signature Scroll-Driven `PORTOFOLIO` Letter-Zoom Portal:
- * - Edge-to-edge ultra-bold white wordmark on Dark Zone (#030712)
- * - Every letter is selectable (default: "R", index 2) as the zoom target
+ * Reusable Scroll-Driven Letter-Zoom Portal (`PORTOFOLIO` Dark->Light & `PERSONAL` Light->Dark):
+ * - Edge-to-edge ultra-bold selectable wordmark (every letter is a clickable zoom target)
  * - Uses scale-invariant offset metrics + capped vector-crisp scale (`force3D: false`)
- *   paired with an expanding `#fafafa` portal bloom centered on the chosen letter,
- *   completely eliminating Chrome GPU texture-tile clipping glitches!
+ *   paired with an expanding destination-color portal bloom centered on the chosen letter,
+ *   eliminating GPU texture-tile clipping completely
  * - 100% reversible on scroll up, native CSS sticky (zero GSAP pin jitter)
  */
 export function PortfolioPortalSection({
+  id = "portfolio-portal",
   word = "PORTOFOLIO",
-}: {
-  word?: string;
-}) {
+  direction = "dark-to-light",
+  defaultLetterIndex = 2,
+  jumpToId = "#portfolio-content",
+  ariaLabel = "Portfolio Portal",
+}: PortfolioPortalSectionProps) {
   const letters = React.useMemo(() => {
     const clean = (word || "PORTOFOLIO")
       .trim()
@@ -36,13 +46,13 @@ export function PortfolioPortalSection({
       .replace(/\s+/g, "")
       .slice(0, 14);
     const chars = Array.from(clean || "PORTOFOLIO");
-    return chars.length > 0 ? chars : [...PORTAL_LETTERS];
+    return chars.length > 0 ? chars : ["P", "O", "R", "T", "O", "F", "O", "L", "I", "O"];
   }, [word]);
 
-  const [selectedIdx, setSelectedIdx] = useState<number>(2); // "R" default
+  const [selectedIdx, setSelectedIdx] = useState<number>(defaultLetterIndex);
   const safeSelectedIdx = Math.min(selectedIdx, Math.max(0, letters.length - 1));
-  const [originPct, setOriginPct] = useState<number>(25);
-  const [stageOriginPct, setStageOriginPct] = useState<number>(30);
+  const [originPct, setOriginPct] = useState<number>(30);
+  const [stageOriginPct, setStageOriginPct] = useState<number>(35);
 
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -50,11 +60,14 @@ export function PortfolioPortalSection({
   const letterRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const dotRef = useRef<HTMLSpanElement>(null);
   const portalBloomRef = useRef<HTMLDivElement>(null);
-  const lightVeilRef = useRef<HTMLDivElement>(null);
+  const targetVeilRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
 
   const { gsapEnabled, reducedMotion, scrollTo } = useAnimationConfig();
   const shouldZoom = gsapEnabled && !reducedMotion;
+
+  const isLightToDark = direction === "light-to-dark";
+  const destinationBg = isLightToDark ? "#030712" : "#fafafa";
 
   // Scale-invariant center measurement using layout offsetLeft / offsetWidth
   useIsomorphicLayoutEffect(() => {
@@ -81,12 +94,12 @@ export function PortfolioPortalSection({
     return () => window.removeEventListener("resize", measureOrigin);
   }, [safeSelectedIdx, letters.length]);
 
-  // Glitch-free scrubbed letter-zoom + centered light-portal handoff
+  // Glitch-free scrubbed letter-zoom + centered destination-portal handoff
   useEffect(() => {
     const runway = runwayRef.current;
     const wordEl = wordRef.current;
     const bloomEl = portalBloomRef.current;
-    const lightVeil = lightVeilRef.current;
+    const targetVeil = targetVeilRef.current;
     const hintEl = hintRef.current;
     const dotEl = dotRef.current;
     if (!shouldZoom || !runway || !wordEl) return;
@@ -105,7 +118,7 @@ export function PortfolioPortalSection({
 
       tl.to({}, { duration: 100 }, 0);
 
-      // Keep zoom scale within safe crisp vector range (force3D: false avoids GPU tile clipping)
+      // Safe crisp vector zoom (force3D: false avoids Chrome GPU tile clipping)
       tl.fromTo(
         wordEl,
         { scale: 1, opacity: 1 },
@@ -113,7 +126,6 @@ export function PortfolioPortalSection({
         0
       );
 
-      // Fade selection dot & bottom hint cleanly as zoom starts
       if (dotEl) {
         tl.to(dotEl, { opacity: 0, scale: 0, duration: 12, ease: "power1.out" }, 0);
       }
@@ -121,20 +133,25 @@ export function PortfolioPortalSection({
         tl.to(hintEl, { opacity: 0, y: 12, duration: 18, ease: "power1.out" }, 0);
       }
 
-      // Centered `#fafafa` portal bloom expanding directly out of the chosen letter
       if (bloomEl) {
         tl.fromTo(
           bloomEl,
           { xPercent: -50, yPercent: -50, scale: 0, opacity: 0 },
-          { xPercent: -50, yPercent: -50, scale: 1, opacity: 1, duration: 40, ease: "power2.inOut" },
+          {
+            xPercent: -50,
+            yPercent: -50,
+            scale: 1,
+            opacity: 1,
+            duration: 40,
+            ease: "power2.inOut",
+          },
           44
         );
       }
 
-      // Final full-bleed `#fafafa` handoff matching Light Zone seamlessly
-      if (lightVeil) {
+      if (targetVeil) {
         tl.fromTo(
-          lightVeil,
+          targetVeil,
           { opacity: 0 },
           { opacity: 1, duration: 24, ease: "power1.inOut" },
           72
@@ -147,8 +164,8 @@ export function PortfolioPortalSection({
 
   return (
     <section
-      id="portfolio-portal"
-      aria-label="Portfolio Portal"
+      id={id}
+      aria-label={ariaLabel}
       className="relative z-10 w-full"
     >
       <div
@@ -163,11 +180,11 @@ export function PortfolioPortalSection({
           ref={stageRef}
           className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center justify-center"
         >
-          {/* Interactive Selectable PORTOFOLIO Wordmark (uniform pure white, zero tile clip) */}
+          {/* Interactive Selectable Giant Wordmark */}
           <div
             ref={wordRef}
             role="radiogroup"
-            aria-label="Choose a zoom target letter in PORTOFOLIO"
+            aria-label={`Choose a zoom target letter in ${letters.join("")}`}
             style={{ transformOrigin: `${originPct}% 50%` }}
             className="relative z-10 inline-flex items-center justify-center px-3 sm:px-6 select-none"
           >
@@ -184,7 +201,12 @@ export function PortfolioPortalSection({
                   aria-checked={isSelected}
                   aria-label={`Letter ${char} (${idx + 1} of ${letters.length})`}
                   onClick={() => setSelectedIdx(idx)}
-                  className="relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] text-white hover:text-[#60a5fa] transition-colors duration-200 focus:outline-none focus-visible:text-[#2c67ed]"
+                  className={cn(
+                    "relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] transition-colors duration-200 focus:outline-none focus-visible:text-[#2c67ed]",
+                    isLightToDark
+                      ? "text-[#09090b] hover:text-[#2c67ed]"
+                      : "text-white hover:text-[#60a5fa]"
+                  )}
                 >
                   <span>{char}</span>
                   {isSelected && (
@@ -199,7 +221,7 @@ export function PortfolioPortalSection({
             })}
           </div>
 
-          {/* Smooth Expanding Light Portal Centered Directly on the Selected Letter */}
+          {/* Smooth Expanding Destination Portal Centered Directly on Selected Letter */}
           <div
             ref={portalBloomRef}
             aria-hidden="true"
@@ -207,8 +229,9 @@ export function PortfolioPortalSection({
               left: `${stageOriginPct}%`,
               top: "50%",
               opacity: 0,
+              backgroundColor: destinationBg,
             }}
-            className="pointer-events-none absolute z-20 w-[240vmax] h-[240vmax] rounded-full bg-[#fafafa]"
+            className="pointer-events-none absolute z-20 w-[240vmax] h-[240vmax] rounded-full"
           />
 
           {/* Bottom-Left Jump Anchor & Subtle Instruction */}
@@ -218,23 +241,33 @@ export function PortfolioPortalSection({
           >
             <button
               type="button"
-              onClick={() => scrollTo("#portfolio-content")}
-              aria-label="Jump to Portfolio showcase"
-              className="w-11 h-11 rounded-full border border-white/20 bg-white/[0.06] hover:bg-[#2c67ed] hover:border-[#2c67ed] text-white flex items-center justify-center transition-colors"
+              onClick={() => scrollTo(jumpToId)}
+              aria-label={`Jump to ${ariaLabel}`}
+              className={cn(
+                "w-11 h-11 rounded-full border flex items-center justify-center transition-colors",
+                isLightToDark
+                  ? "border-zinc-900/20 bg-zinc-900/[0.05] hover:bg-[#2c67ed] hover:border-[#2c67ed] text-zinc-900 hover:text-white"
+                  : "border-white/20 bg-white/[0.06] hover:bg-[#2c67ed] hover:border-[#2c67ed] text-white"
+              )}
             >
               <ArrowDownRight className="w-5 h-5" aria-hidden="true" />
             </button>
-            <span className="hidden sm:inline text-xs text-zinc-400">
-              Click any letter & scroll to enter
+            <span
+              className={cn(
+                "hidden sm:inline text-xs",
+                isLightToDark ? "text-zinc-500" : "text-zinc-400"
+              )}
+            >
+              Click any letter &amp; scroll to enter
             </span>
           </div>
 
-          {/* Seamless Light-Zone Reveal Veil (#fafafa) */}
+          {/* Seamless Final Destination Veil */}
           <div
-            ref={lightVeilRef}
+            ref={targetVeilRef}
             aria-hidden="true"
-            style={{ opacity: 0 }}
-            className="pointer-events-none absolute inset-0 z-30 bg-[#fafafa]"
+            style={{ opacity: 0, backgroundColor: destinationBg }}
+            className="pointer-events-none absolute inset-0 z-30"
           />
         </div>
       </div>
@@ -242,7 +275,12 @@ export function PortfolioPortalSection({
       {!shouldZoom && (
         <div
           aria-hidden="true"
-          className="h-24 w-full bg-gradient-to-b from-[#030712] to-[#fafafa]"
+          style={{
+            background: isLightToDark
+              ? "linear-gradient(to bottom, #fafafa, #030712)"
+              : "linear-gradient(to bottom, #030712, #fafafa)",
+          }}
+          className="h-24 w-full"
         />
       )}
     </section>
