@@ -3,10 +3,7 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  getDesktopSatelliteSlot,
-  getTabletSatelliteSlot,
-} from "@/lib/memory-archive-layout";
+import { getTunnelSlot } from "@/lib/memory-archive-layout";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -14,102 +11,58 @@ if (typeof window !== "undefined") {
 
 export interface MemoryArchiveScrollRefs {
   runwayRef: RefObject<HTMLDivElement | null>;
-  featuredWrapRef: RefObject<HTMLDivElement | null>;
-  featuredCaptionRef: RefObject<HTMLDivElement | null>;
-  satelliteRefs: MutableRefObject<Array<HTMLDivElement | null>>;
+  cardRefs: MutableRefObject<Array<HTMLDivElement | null>>;
   progressFillRef: RefObject<HTMLDivElement | null>;
-  stageHintRef: RefObject<HTMLSpanElement | null>;
 }
 
 interface UseMemoryArchiveScrollOptions {
   enabled: boolean;
-  satelliteCount: number;
+  itemCount: number;
   gsapEnabled: boolean;
   reducedMotion: boolean;
-  intensity: "subtle" | "balanced" | "expressive";
   refs: MemoryArchiveScrollRefs;
 }
 
 /**
- * Smooth Sticky Camera Push-In Controller (Zero GSAP `pin: true` DOM mutation!)
- *
- * Uses a native CSS `sticky top-0 h-[100svh]` stage inside a tall scroll runway,
- * synchronized 1:1 to scroll progress via GSAP ScrollTrigger scrub:
- * - 00-64%: Camera Push-In: Featured Memory smoothly scales up and levels at center
- *           while orbiting satellite frames glide radially outward with depth parallax.
- * - 64-92%: Memory in Focus: Featured Memory holds crisp at full scale and its quiet
- *           editorial caption rises smoothly beneath the frame.
- * - 92-100%: Gentle settle before releasing cleanly to the full archive index below.
- *
- * 100% reversible on upward scroll, zero pin jitter with Lenis or ScrollExpand.
+ * 3D Z-Axis Fly-Through Photo Tunnel Controller:
+ * - Native CSS sticky stage inside a smooth scroll runway (zero GSAP `pin: true`)
+ * - Photos emerge softly from the distant center and fly outward/forward in 3D perspective
+ * - 100% reversible when scrolling upward
  */
 export function useMemoryArchiveScroll({
   enabled,
-  satelliteCount,
+  itemCount,
   gsapEnabled,
   reducedMotion,
-  intensity,
   refs,
 }: UseMemoryArchiveScrollOptions) {
   useEffect(() => {
     const runway = refs.runwayRef.current;
-    if (!enabled || !runway || reducedMotion || !gsapEnabled) {
+    if (!enabled || itemCount === 0 || !runway || reducedMotion || !gsapEnabled) {
       return;
     }
 
-    const mult =
-      intensity === "subtle" ? 0.8 : intensity === "expressive" ? 1.15 : 1;
-
     const mm = gsap.matchMedia();
 
-    const bindStickyCamera = (mode: "desktop" | "tablet") => {
+    const bindTunnel = (spreadMult: number) => {
       if (!runway.isConnected) return;
 
-      const featuredWrap = refs.featuredWrapRef.current;
-      const featuredCaption = refs.featuredCaptionRef.current;
-      const satellites = refs.satelliteRefs.current
-        .slice(0, satelliteCount)
+      const cards = refs.cardRefs.current
+        .slice(0, itemCount)
         .filter((el): el is HTMLDivElement => Boolean(el));
 
-      const getSlot =
-        mode === "desktop" ? getDesktopSatelliteSlot : getTabletSatelliteSlot;
-
-      const startScale = satelliteCount > 0 ? 0.56 : 0.82;
-      const startRotation = satelliteCount > 0 ? -1.1 : 0;
-
-      // Clean deterministic starting state: EVERYTHING is crisp and visible on arrival
-      if (featuredWrap) {
-        gsap.set(featuredWrap, {
-          scale: startScale,
-          rotation: startRotation,
-          y: 0,
-          transformOrigin: "center center",
-        });
-      }
-
-      if (featuredCaption) {
-        gsap.set(featuredCaption, {
-          autoAlpha: 0,
-          y: 14,
-          pointerEvents: "none",
-        });
-      }
-
-      satellites.forEach((el, idx) => {
-        const slot = getSlot(idx);
-        gsap.set(el, {
-          left: `${slot.cx}%`,
-          top: `${slot.cy}%`,
-          width: slot.width,
+      cards.forEach((card, idx) => {
+        const slot = getTunnelSlot(idx);
+        gsap.set(card, {
           xPercent: -50,
           yPercent: -50,
-          x: 0,
-          y: 0,
-          scale: 1,
-          rotation: slot.rotation,
-          autoAlpha: 0.94,
+          x: `${(slot.endX * 0.14 * spreadMult).toFixed(2)}vw`,
+          y: `${(slot.endY * 0.14 * spreadMult).toFixed(2)}vh`,
+          scale: 0.24,
+          rotation: slot.rotation * 0.5,
+          autoAlpha: 0,
           transformOrigin: "center center",
-          pointerEvents: "auto",
+          pointerEvents: "none",
         });
       });
 
@@ -123,100 +76,73 @@ export function useMemoryArchiveScroll({
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const p = self.progress;
-
             if (refs.progressFillRef.current) {
               refs.progressFillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
             }
 
-            if (refs.stageHintRef.current) {
-              const nextText =
-                p < 0.52 ? "Scroll to zoom in" : "Click frame to inspect";
-              if (refs.stageHintRef.current.textContent !== nextText) {
-                refs.stageHintRef.current.textContent = nextText;
-              }
-            }
-
-            // Disable clicks on faded satellites once focus is dominant
-            const satClickable = p < 0.55;
-            satellites.forEach((el) => {
-              el.style.pointerEvents = satClickable ? "auto" : "none";
+            // Enable clicking only for cards currently visible in the mid-flight sweet spot
+            const timelinePos = p * 100;
+            cards.forEach((card, idx) => {
+              const slot = getTunnelSlot(idx);
+              const inWindow =
+                timelinePos >= slot.startAt + 4 &&
+                timelinePos <= slot.startAt + slot.duration - 4;
+              card.style.pointerEvents = inWindow ? "auto" : "none";
             });
-
-            if (featuredCaption) {
-              featuredCaption.style.pointerEvents = p >= 0.52 ? "auto" : "none";
-            }
           },
         },
       });
 
-      // Normalize entire timeline to 100 units
       tl.to({}, { duration: 100 }, 0);
 
-      // 0..64: Center Featured Memory smoothly zooms into full hero prominence
-      if (featuredWrap) {
-        tl.to(
-          featuredWrap,
-          {
-            scale: 1,
-            rotation: 0,
-            y: -18,
-            duration: 64,
-            ease: "power2.out",
-          },
-          0
-        );
-        // Subtle calm breathe during hold (64..100)
-        tl.to(
-          featuredWrap,
-          {
-            scale: 1.025,
-            duration: 36,
-            ease: "none",
-          },
-          64
-        );
-      }
+      cards.forEach((card, idx) => {
+        const slot = getTunnelSlot(idx);
+        const start = slot.startAt;
+        const dur = slot.duration;
 
-      // 0..64: Surrounding satellite constellation glides radially outward in depth
-      satellites.forEach((el, idx) => {
-        const slot = getSlot(idx);
+        // Fly from distant center outward toward viewer in 3D depth
         tl.to(
-          el,
+          card,
           {
-            x: `${(slot.outX * mult).toFixed(2)}vw`,
-            y: `${(slot.outY * mult).toFixed(2)}vh`,
-            scale: slot.outScale,
-            rotation: slot.rotation * 1.35,
-            autoAlpha: 0.06,
-            duration: 62,
-            ease: "power2.inOut",
+            x: `${(slot.endX * spreadMult).toFixed(2)}vw`,
+            y: `${(slot.endY * spreadMult).toFixed(2)}vh`,
+            scale: 1.28,
+            rotation: slot.rotation,
+            duration: dur,
+            ease: "power1.in",
           },
-          0
+          start
         );
-      });
 
-      // 52..72: Quiet editorial caption rises beneath the Featured Memory
-      if (featuredCaption) {
+        // Smooth fade-in as frame sharpens into middle depth
         tl.to(
-          featuredCaption,
+          card,
           {
             autoAlpha: 1,
-            y: 0,
-            duration: 20,
+            duration: dur * 0.32,
             ease: "power2.out",
           },
-          52
+          start
         );
-      }
+
+        // Soft fade-out as frame glides past the camera edge
+        tl.to(
+          card,
+          {
+            autoAlpha: 0,
+            duration: dur * 0.22,
+            ease: "power1.in",
+          },
+          start + dur * 0.78
+        );
+      });
     };
 
-    mm.add("(min-width: 1024px)", () => bindStickyCamera("desktop"));
-    mm.add("(min-width: 768px) and (max-width: 1023px)", () =>
-      bindStickyCamera("tablet")
-    );
+    mm.add("(min-width: 1024px)", () => bindTunnel(1));
+    mm.add("(min-width: 768px) and (max-width: 1023px)", () => bindTunnel(0.8));
 
     return () => {
       mm.revert();
     };
-  }, [enabled, satelliteCount, gsapEnabled, reducedMotion, intensity, refs]);
+  }, [enabled, itemCount, gsapEnabled, reducedMotion, refs]);
 }

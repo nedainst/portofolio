@@ -5,11 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight, Camera } from "lucide-react";
 import { PhotoLightbox } from "../ui/PhotoLightbox";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
-import {
-  MAX_STAGE_SATELLITES,
-  getDesktopSatelliteSlot,
-  resolveFeaturedMemoryIndex,
-} from "@/lib/memory-archive-layout";
+import { MAX_TUNNEL_ITEMS, getTunnelSlot } from "@/lib/memory-archive-layout";
 import { useMemoryArchiveScroll } from "./useMemoryArchiveScroll";
 import { cn } from "@/lib/utils";
 
@@ -35,80 +31,65 @@ export interface GallerySectionProps {
 function getPhotoTitle(photo: ArchivePhotoItem, index: number): string {
   const clean = (photo.title || "").trim();
   if (clean && clean.toLowerCase() !== "untitled") return clean;
-  return `Frame ${String(index + 1).padStart(2, "0")}`;
+  return `Moment ${String(index + 1).padStart(2, "0")}`;
 }
 
 /**
- * Clean Editorial Memory Archive:
- * - Natural, unclipped editorial header above the stage
- * - Desktop & Tablet: native CSS sticky camera push-in stage (scroll down = zoom in,
- *   scroll up = zoom out, zero GSAP pin jitter, zero duplicate ghost fades, zero fake HUD)
- * - Clean unboxed editorial gallery grid below so every single CMS photograph is
- *   directly browsable and inspectable in the independent PhotoLightbox
- * - Dedicated mobile editorial layout without crooked clipping or duplicate grids
+ * 3D Z-Axis Fly-Through Photo Gallery (Light Zone #fafafa):
+ * - Desktop & Tablet: Pinned sticky 3D perspective tunnel where photographs emerge from
+ *   the distant center and fly smoothly forward & outward toward the viewer on scroll
+ * - Clean white-framed rounded-2xl gallery index below so every photo is 1-click inspectable
+ * - Mobile: Crisp 2-column white-framed rounded-2xl photo mosaic with full PhotoLightbox
  */
 export function GallerySection({
   id = "archive",
   images,
   title,
   description,
-  emptyTitle = "Archive Ready",
-  emptyBody = "Upload your photographs in /studio -> Gallery Manager to populate the Memory Archive.",
+  emptyTitle = "Gallery Ready",
+  emptyBody = "Upload your photographs in /studio -> Gallery Manager to populate the 3D photo gallery.",
   hasBackdrop = false,
 }: GallerySectionProps) {
   void hasBackdrop;
-  const { gsapEnabled, reducedMotion, intensity } = useAnimationConfig();
+  const { gsapEnabled, reducedMotion } = useAnimationConfig();
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const runwayRef = useRef<HTMLDivElement>(null);
-  const featuredWrapRef = useRef<HTMLDivElement>(null);
-  const featuredCaptionRef = useRef<HTMLDivElement>(null);
-  const satelliteRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
   const progressFillRef = useRef<HTMLDivElement>(null);
-  const stageHintRef = useRef<HTMLSpanElement>(null);
 
   const count = images.length;
-
-  const featuredGlobalIndex = useMemo(
-    () => resolveFeaturedMemoryIndex(images),
+  const tunnelEntries = useMemo(
+    () =>
+      images
+        .slice(0, MAX_TUNNEL_ITEMS)
+        .map((photo, globalIndex) => ({ photo, globalIndex })),
     [images]
   );
-
-  // Orbiting satellite photos around the center Featured Memory (never duplicates featured)
-  const satelliteEntries = useMemo(() => {
-    return images
-      .map((photo, globalIndex) => ({ photo, globalIndex }))
-      .filter(({ globalIndex }) => globalIndex !== featuredGlobalIndex)
-      .slice(0, MAX_STAGE_SATELLITES);
-  }, [images, featuredGlobalIndex]);
 
   const scrollRefs = useMemo(
     () => ({
       runwayRef,
-      featuredWrapRef,
-      featuredCaptionRef,
-      satelliteRefs,
+      cardRefs,
       progressFillRef,
-      stageHintRef,
     }),
     []
   );
 
-  const animateScroll = gsapEnabled && !reducedMotion && count > 0;
+  const animateTunnel = gsapEnabled && !reducedMotion && count > 0;
 
   useMemoryArchiveScroll({
-    enabled: animateScroll,
-    satelliteCount: satelliteEntries.length,
+    enabled: animateTunnel,
+    itemCount: tunnelEntries.length,
     gsapEnabled,
     reducedMotion,
-    intensity,
     refs: scrollRefs,
   });
 
   const resolvedTitle = useMemo(() => {
     const clean = (title || "").trim();
     if (!clean || clean === "Contact Sheet & Frames.") {
-      return "The moments I keep.";
+      return "Memory Archive";
     }
     return clean;
   }, [title]);
@@ -116,57 +97,25 @@ export function GallerySection({
   const resolvedDescription = useMemo(() => {
     const clean = (description || "").trim();
     if (!clean || clean === "swipe or pick frame") {
-      return "Personal frames, quiet light, and moments collected along the way.";
+      return "Moments, places, and frames captured along the journey.";
     }
     return clean;
   }, [description]);
 
-  const featuredPhoto =
-    featuredGlobalIndex >= 0 ? images[featuredGlobalIndex] : null;
-  const featuredTitle = featuredPhoto
-    ? getPhotoTitle(featuredPhoto, featuredGlobalIndex)
-    : "";
-
-  // Empty State
   if (count === 0) {
     return (
-      <section
-        id={id}
-        aria-label="Memory Archive"
-        className="cinema-archive relative section-pad"
-      >
-        <div className="page-container">
-          <div className="max-w-2xl space-y-4">
-            <h2 className="font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(2.25rem,5.5vw,4.5rem)] text-balance">
-              {resolvedTitle}
-            </h2>
-            <p
-              style={{ color: "var(--cinema-muted)" }}
-              className="text-sm sm:text-base leading-relaxed"
-            >
-              {resolvedDescription}
-            </p>
-          </div>
-
-          <div
-            style={{
-              backgroundColor: "var(--cinema-surface)",
-              borderColor: "var(--cinema-border)",
-            }}
-            className="mt-12 max-w-lg border border-dashed p-8"
-          >
-            <Camera
-              style={{ color: "var(--cinema-muted)" }}
-              className="w-5 h-5 mb-3"
-              aria-hidden="true"
-            />
-            <p className="font-display font-semibold text-lg">{emptyTitle}</p>
-            <p
-              style={{ color: "var(--cinema-muted)" }}
-              className="mt-1.5 text-sm leading-relaxed"
-            >
-              {emptyBody}
-            </p>
+      <section id={id} aria-label="Memory Archive" className="relative z-10 py-16">
+        <div className="page-container text-center">
+          <h2 className="font-display font-black tracking-[-0.03em] text-4xl sm:text-5xl text-zinc-950">
+            {resolvedTitle}
+          </h2>
+          <p className="mt-3 text-sm sm:text-base text-zinc-500 max-w-lg mx-auto">
+            {resolvedDescription}
+          </p>
+          <div className="mt-10 max-w-md mx-auto rounded-2xl light-elevated-card p-8 text-center">
+            <Camera className="w-6 h-6 text-[#2c67ed] mx-auto mb-3" aria-hidden="true" />
+            <p className="font-display font-bold text-lg text-zinc-950">{emptyTitle}</p>
+            <p className="mt-1.5 text-sm text-zinc-500">{emptyBody}</p>
           </div>
         </div>
       </section>
@@ -174,84 +123,64 @@ export function GallerySection({
   }
 
   return (
-    <section
-      id={id}
-      aria-label="Memory Archive"
-      className="cinema-archive relative"
-    >
-      {/* =====================================================================
-          1. CLEAN EDITORIAL INTRO (Always crisp and readable in normal flow)
-         ===================================================================== */}
-      <div className="page-container pt-16 sm:pt-24 pb-10 sm:pb-12">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--cinema-border)]">
-          <div className="max-w-3xl">
-            <h2 className="font-display font-bold tracking-[-0.035em] leading-[0.98] text-[clamp(2.25rem,5.5vw,4.5rem)] text-balance">
-              {resolvedTitle}
-            </h2>
-            <p
-              style={{ color: "var(--cinema-muted)" }}
-              className="mt-3 text-sm sm:text-base max-w-xl leading-relaxed"
-            >
-              {resolvedDescription}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-6 shrink-0 text-sm">
-            <span
-              style={{ color: "var(--cinema-muted)" }}
-              className="tabular-nums"
-            >
-              {count} {count === 1 ? "frame" : "frames"}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(0)}
-              className="inline-flex items-center gap-1.5 underline underline-offset-4 decoration-[var(--cinema-border)] hover:decoration-current transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-            >
-              <span>Open viewer</span>
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
+    <section id={id} aria-label="Memory Archive" className="relative z-10">
+      {/* Section Header */}
+      <div className="page-container pt-14 sm:pt-20 pb-8 text-center">
+        <h2 className="font-display font-black tracking-[-0.03em] text-4xl sm:text-5xl text-zinc-950">
+          {resolvedTitle}
+        </h2>
+        <p className="mt-3 text-sm sm:text-base text-zinc-500 max-w-xl mx-auto">
+          {resolvedDescription}
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={() => setLightboxIdx(0)}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white text-sm font-semibold brand-blue-glow transition-all"
+          >
+            <span>Open Gallery ({count})</span>
+            <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      {/* =====================================================================
-          2. DESKTOP & TABLET STICKY CAMERA ZOOM STAGE (No GSAP `pin: true`!)
-         ===================================================================== */}
-      {animateScroll && featuredPhoto ? (
+      {/* DESKTOP & TABLET 3D Z-AXIS FLY-THROUGH PHOTO TUNNEL */}
+      {animateTunnel && (
         <div
           ref={runwayRef}
-          className="hidden md:block relative h-[215svh] lg:h-[245svh] w-full"
+          className="hidden md:block relative h-[230svh] lg:h-[260svh] w-full"
         >
-          <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
-            {/* Very subtle film grain & edge vignette */}
+          <div
+            style={{ perspective: "1200px" }}
+            className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center justify-center"
+          >
+            {/* Subtle Center Tunnel Anchor Text */}
             <div
               aria-hidden="true"
-              className="cinema-grain pointer-events-none absolute inset-0 z-30"
-            />
-            <div
-              aria-hidden="true"
-              className="cinema-vignette pointer-events-none absolute inset-0 z-25"
-            />
+              className="pointer-events-none select-none text-center px-6 z-0"
+            >
+              <p className="font-display font-black uppercase tracking-[-0.04em] text-[clamp(3rem,8vw,7rem)] text-zinc-950/[0.06] leading-none">
+                ARCHIVE
+              </p>
+            </div>
 
-            {/* Orbiting Perimeter Constellation (glides outward smoothly on scroll) */}
+            {/* Flying 3D White-Framed Photographs */}
             <div className="absolute inset-0 z-10">
-              {satelliteEntries.map(({ photo, globalIndex }, satIdx) => {
-                const slot = getDesktopSatelliteSlot(satIdx);
+              {tunnelEntries.map(({ photo, globalIndex }, idx) => {
+                const slot = getTunnelSlot(idx);
                 const label = getPhotoTitle(photo, globalIndex);
 
                 return (
                   <div
                     key={photo.id}
                     ref={(el) => {
-                      satelliteRefs.current[satIdx] = el;
+                      cardRefs.current[idx] = el;
                     }}
                     style={{
-                      left: `${slot.cx}%`,
-                      top: `${slot.cy}%`,
+                      left: "50%",
+                      top: "50%",
                       width: slot.width,
-                      zIndex: slot.zIndex,
-                      transform: `translate(-50%, -50%) rotate(${slot.rotation}deg)`,
+                      zIndex: 10 + idx,
                     }}
                     className="absolute will-change-transform"
                   >
@@ -259,15 +188,11 @@ export function GallerySection({
                       type="button"
                       onClick={() => setLightboxIdx(globalIndex)}
                       aria-label={`Inspect ${label}`}
-                      className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
+                      className="group block w-full rounded-2xl bg-white p-2 border border-zinc-200/80 shadow-[0_24px_54px_-18px_rgba(9,9,11,0.22)] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
                     >
                       <div
-                        style={{
-                          backgroundColor: "var(--cinema-surface)",
-                          borderColor: "var(--cinema-border)",
-                        }}
                         className={cn(
-                          "relative w-full overflow-hidden border shadow-[0_24px_56px_-28px_rgba(0,0,0,0.62)]",
+                          "relative w-full rounded-xl overflow-hidden bg-zinc-100",
                           slot.aspectClass
                         )}
                       >
@@ -275,328 +200,66 @@ export function GallerySection({
                           src={photo.url}
                           alt={label}
                           fill
-                          loading={satIdx < 4 ? "eager" : "lazy"}
-                          sizes="(max-width: 1024px) 22vw, 18vw"
-                          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                          loading={idx < 4 ? "eager" : "lazy"}
+                          sizes="(max-width: 1024px) 28vw, 24vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                       </div>
-                      <p
-                        style={{ color: "var(--cinema-muted)" }}
-                        className="mt-1.5 text-[11px] truncate opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300"
-                      >
-                        {label}
-                      </p>
                     </button>
                   </div>
                 );
               })}
             </div>
 
-            {/* Single True Centerpiece Featured Memory (zooms cleanly without duplicate fade) */}
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-8 lg:px-16 pointer-events-none">
-              <div
-                ref={featuredWrapRef}
-                className="pointer-events-auto w-[min(74vw,760px)] will-change-transform"
-              >
-                <button
-                  type="button"
-                  onClick={() => setLightboxIdx(featuredGlobalIndex)}
-                  aria-label={`Inspect featured frame ${featuredTitle}`}
-                  className="group block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-                >
-                  <div
-                    style={{
-                      backgroundColor: "var(--cinema-surface)",
-                      borderColor: "var(--cinema-border)",
-                    }}
-                    className="relative w-full aspect-[16/10] max-h-[60vh] overflow-hidden border shadow-[0_36px_84px_-32px_rgba(0,0,0,0.72)]"
-                  >
-                    <Image
-                      src={featuredPhoto.url}
-                      alt={featuredTitle}
-                      fill
-                      priority={false}
-                      sizes="(max-width: 1280px) 74vw, 760px"
-                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]"
-                    />
-                  </div>
-                </button>
-              </div>
-
-              {/* Quiet Editorial Caption Rising Beneath the Featured Memory */}
-              <div
-                ref={featuredCaptionRef}
-                className="w-[min(74vw,760px)] mt-4 flex items-baseline justify-between gap-6 will-change-transform"
-              >
-                <div className="min-w-0">
-                  <h3 className="font-display font-semibold text-lg lg:text-xl tracking-[-0.02em] truncate">
-                    {featuredTitle}
-                  </h3>
-                  {featuredPhoto.description && (
-                    <p
-                      style={{ color: "var(--cinema-muted)" }}
-                      className="mt-0.5 text-xs lg:text-sm line-clamp-1"
-                    >
-                      {featuredPhoto.description}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setLightboxIdx(featuredGlobalIndex)}
-                  className="inline-flex items-center gap-1 text-xs shrink-0 underline underline-offset-4 decoration-[var(--cinema-border)] hover:decoration-current transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-                >
-                  <span>Inspect</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {/* Subtle Bottom Progress Hairline */}
+            {/* Quiet Bottom Tunnel Progress Bar */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-6 z-35 px-8 lg:px-14"
+              className="pointer-events-none absolute inset-x-0 bottom-7 z-20 flex flex-col items-center gap-2"
             >
-              <div className="max-w-[72rem] mx-auto flex items-center justify-between gap-6">
-                <span
-                  ref={stageHintRef}
-                  style={{ color: "var(--cinema-muted)" }}
-                  className="text-xs"
-                >
-                  Scroll to zoom in
-                </span>
+              <span className="text-xs font-medium text-zinc-400">
+                Scroll to fly through frames
+              </span>
+              <div className="w-36 h-1 rounded-full bg-zinc-200 overflow-hidden">
                 <div
-                  style={{ backgroundColor: "var(--cinema-border)" }}
-                  className="w-28 lg:w-40 h-px overflow-hidden"
-                >
-                  <div
-                    ref={progressFillRef}
-                    style={{
-                      transform: "scaleX(0)",
-                      backgroundColor: "var(--cinema-fg)",
-                    }}
-                    className="h-full w-full origin-left will-change-transform"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* Reduced-motion Desktop Featured Frame */
-        featuredPhoto && (
-          <div className="hidden md:block page-container pb-12">
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(featuredGlobalIndex)}
-              className="group block w-full text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-            >
-              <div
-                style={{
-                  backgroundColor: "var(--cinema-surface)",
-                  borderColor: "var(--cinema-border)",
-                }}
-                className="relative w-full aspect-[16/9] max-h-[68vh] overflow-hidden border"
-              >
-                <Image
-                  src={featuredPhoto.url}
-                  alt={featuredTitle}
-                  fill
-                  sizes="(max-width: 1280px) 92vw, 1152px"
-                  className="object-cover"
+                  ref={progressFillRef}
+                  style={{ transform: "scaleX(0)" }}
+                  className="h-full w-full bg-[#2c67ed] origin-left will-change-transform"
                 />
               </div>
-              <div className="mt-3 flex items-baseline justify-between gap-4">
-                <h3 className="font-display font-semibold text-xl">
-                  {featuredTitle}
-                </h3>
-                {featuredPhoto.description && (
-                  <p
-                    style={{ color: "var(--cinema-muted)" }}
-                    className="text-sm truncate max-w-md"
-                  >
-                    {featuredPhoto.description}
-                  </p>
-                )}
-              </div>
-            </button>
-          </div>
-        )
-      )}
-
-      {/* =====================================================================
-          3. ALL FRAMES EDITORIAL INDEX (Desktop & Tablet, Unboxed, Every Photo Accessible)
-         ===================================================================== */}
-      {count > 1 && (
-        <div className="hidden md:block page-container pt-10 pb-20 lg:pb-28">
-          <div className="flex items-baseline justify-between gap-4 mb-8">
-            <h3 className="font-display font-semibold text-lg tracking-[-0.02em]">
-              All frames
-            </h3>
-            <span
-              style={{ color: "var(--cinema-muted)" }}
-              className="text-xs tabular-nums"
-            >
-              Click any photo to view fullscreen
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8 lg:gap-x-6 lg:gap-y-10">
-            {images.map((photo, idx) => {
-              const label = getPhotoTitle(photo, idx);
-              const aspect =
-                idx % 5 === 0
-                  ? "aspect-[4/5]"
-                  : idx % 5 === 2
-                    ? "aspect-[1/1]"
-                    : "aspect-[4/3]";
-
-              return (
-                <button
-                  key={`idx-${photo.id}`}
-                  type="button"
-                  onClick={() => setLightboxIdx(idx)}
-                  aria-label={`Inspect ${label}`}
-                  className="group block text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-                >
-                  <div
-                    style={{
-                      backgroundColor: "var(--cinema-surface)",
-                      borderColor: "var(--cinema-border)",
-                    }}
-                    className={cn(
-                      "relative w-full overflow-hidden border",
-                      aspect
-                    )}
-                  >
-                    <Image
-                      src={photo.url}
-                      alt={label}
-                      fill
-                      loading="lazy"
-                      sizes="(max-width: 1024px) 30vw, 23vw"
-                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium truncate">
-                      {label}
-                    </span>
-                    <span
-                      style={{ color: "var(--cinema-muted)" }}
-                      className="font-mono text-[11px] tabular-nums shrink-0"
-                    >
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+            </div>
           </div>
         </div>
       )}
 
-      {/* =====================================================================
-          4. MOBILE EDITORIAL FLOW (< 768px: Crisp, Zero Crooked Clipping, No Duplicates)
-         ===================================================================== */}
-      <div className="md:hidden page-container pb-16 space-y-10">
-        {featuredPhoto && (
-          <button
-            type="button"
-            onClick={() => setLightboxIdx(featuredGlobalIndex)}
-            aria-label={`Inspect ${featuredTitle}`}
-            className="block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-current"
-          >
-            <div
-              style={{
-                backgroundColor: "var(--cinema-surface)",
-                borderColor: "var(--cinema-border)",
-              }}
-              className="relative w-full aspect-[4/3] overflow-hidden border"
-            >
-              <Image
-                src={featuredPhoto.url}
-                alt={featuredTitle}
-                fill
-                sizes="94vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="mt-3 space-y-1">
-              <h3 className="font-display font-semibold text-lg tracking-[-0.02em]">
-                {featuredTitle}
-              </h3>
-              {featuredPhoto.description && (
-                <p
-                  style={{ color: "var(--cinema-muted)" }}
-                  className="text-xs leading-relaxed"
-                >
-                  {featuredPhoto.description}
-                </p>
-              )}
-            </div>
-          </button>
-        )}
-
-        {count > 1 && (
-          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6">
-            {images
-              .map((photo, globalIdx) => ({ photo, globalIdx }))
-              .filter(({ globalIdx }) => globalIdx !== featuredGlobalIndex)
-              .map(({ photo, globalIdx }, mobileIdx) => {
-                const label = getPhotoTitle(photo, globalIdx);
-                const isWide = mobileIdx % 5 === 2;
-
-                return (
-                  <button
-                    key={`mob-${photo.id}`}
-                    type="button"
-                    onClick={() => setLightboxIdx(globalIdx)}
-                    aria-label={`Inspect ${label}`}
-                    className={cn(
-                      "block text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-current",
-                      isWide && "col-span-2"
-                    )}
-                  >
-                    <div
-                      style={{
-                        backgroundColor: "var(--cinema-surface)",
-                        borderColor: "var(--cinema-border)",
-                      }}
-                      className={cn(
-                        "relative w-full overflow-hidden border",
-                        isWide ? "aspect-[16/10]" : "aspect-[4/5]"
-                      )}
-                    >
-                      <Image
-                        src={photo.url}
-                        alt={label}
-                        fill
-                        loading={mobileIdx < 4 ? "eager" : "lazy"}
-                        sizes={isWide ? "94vw" : "46vw"}
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="mt-2 flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-medium truncate">
-                        {label}
-                      </span>
-                      <span
-                        style={{ color: "var(--cinema-muted)" }}
-                        className="font-mono text-[10px] tabular-nums shrink-0"
-                      >
-                        {String(globalIdx + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-          </div>
-        )}
+      {/* CLEAN WHITE-FRAMED MOSAIC (Always accessible on Mobile + Quick Index on Desktop) */}
+      <div className="page-container pt-6 pb-16 sm:pb-24">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+          {images.map((photo, idx) => {
+            const label = getPhotoTitle(photo, idx);
+            return (
+              <button
+                key={`tile-${photo.id}`}
+                type="button"
+                onClick={() => setLightboxIdx(idx)}
+                aria-label={`Inspect ${label}`}
+                className="group block rounded-2xl light-elevated-card p-2 text-left transition-transform duration-300 hover:-translate-y-1 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
+              >
+                <div className="relative aspect-[4/3] w-full rounded-xl overflow-hidden bg-zinc-100">
+                  <Image
+                    src={photo.url}
+                    alt={label}
+                    fill
+                    loading="lazy"
+                    sizes="(max-width: 768px) 46vw, 24vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Independent Portal Lightbox (Next / Previous / Escape / Scroll Lock) */}
       <PhotoLightbox
         images={images}
         index={lightboxIdx}

@@ -2,21 +2,21 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(.zone-light, .zone-light *));
 
 :root {
-  --bg-canvas: #f5f5f3;
+  --bg-canvas: #fafafa;
   --bg-paper: #ffffff;
-  --bg-surface-2: #eaeae6;
-  --fg-primary: #0d0d0d;
-  --fg-muted: #62625e;
-  --accent-primary: #0d0d0d;
-  --accent-secondary: #0d0d0d;
-  --accent-lavender: #ecece8;
-  --border-ink: #0d0d0d;
-  --hairline: color-mix(in srgb, var(--fg-primary) 12%, transparent);
-  --texture-opacity: 0.015;
-  --card-radius: 2px;
+  --bg-surface-2: #f4f4f5;
+  --fg-primary: #09090b;
+  --fg-muted: #71717a;
+  --accent-primary: #2c67ed;
+  --accent-secondary: #1d4ed8;
+  --accent-lavender: #eff4ff;
+  --border-ink: #09090b;
+  --hairline: color-mix(in srgb, var(--fg-primary) 10%, transparent);
+  --texture-opacity: 0.012;
+  --card-radius: 16px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -52,17 +52,17 @@
 }
 
 .dark {
-  --bg-canvas: #080808;
-  --bg-paper: #111111;
-  --bg-surface-2: #1a1a1a;
-  --fg-primary: #f2f2f0;
-  --fg-muted: #8a8a86;
-  --accent-primary: #f2f2f0;
-  --accent-secondary: #f2f2f0;
-  --accent-lavender: #1a1a1a;
-  --border-ink: #f2f2f0;
+  --bg-canvas: #030712;
+  --bg-paper: #0b1120;
+  --bg-surface-2: #111827;
+  --fg-primary: #f0f0ff;
+  --fg-muted: #a1a1aa;
+  --accent-primary: #2c67ed;
+  --accent-secondary: #1d4ed8;
+  --accent-lavender: #111c3a;
+  --border-ink: #f0f0ff;
   --hairline: color-mix(in srgb, var(--fg-primary) 12%, transparent);
-  --texture-opacity: 0.018;
+  --texture-opacity: 0.014;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -528,31 +528,102 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
   }
 }
 
-/* Raw Minimal Editorial Cinema Archive tokens */
-.cinema-archive {
-  --cinema-bg: #f5f5f3;
-  --cinema-surface: #eaeae6;
-  --cinema-fg: #0d0d0d;
-  --cinema-muted: #62625e;
-  --cinema-amber: #0d0d0d;
-  --cinema-border: rgba(13, 13, 13, 0.12);
-  --cinema-vignette: rgba(13, 13, 13, 0.1);
-  --cinema-dim: rgba(245, 245, 243, 0.78);
-  --cinema-grain-opacity: 0.022;
-  background-color: var(--cinema-bg);
-  color: var(--cinema-fg);
+/* Two-Zone Organic Dark -> Light Portfolio System */
+.zone-dark {
+  --bg-canvas: #030712;
+  --bg-paper: #0b1120;
+  --bg-surface-2: #111827;
+  --fg-primary: #f0f0ff;
+  --fg-muted: #a1a1aa;
+  --accent-primary: #2c67ed;
+  --accent-secondary: #1d4ed8;
+  --accent-lavender: #111c3a;
+  --border-ink: rgba(255, 255, 255, 0.16);
+  --hairline: rgba(255, 255, 255, 0.12);
+  background-color: #030712;
+  color: #f0f0ff;
+  position: relative;
 }
 
-.dark .cinema-archive {
-  --cinema-bg: #080808;
-  --cinema-surface: #121212;
-  --cinema-fg: #f2f2f0;
-  --cinema-muted: #8a8a86;
-  --cinema-amber: #f2f2f0;
-  --cinema-border: rgba(242, 242, 240, 0.12);
-  --cinema-vignette: rgba(0, 0, 0, 0.65);
-  --cinema-dim: rgba(8, 8, 8, 0.78);
-  --cinema-grain-opacity: 0.032;
+.zone-dark-topo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-color: #ffffff;
+  opacity: 0.075;
+  -webkit-mask-image: url("/topography.svg");
+  mask-image: url("/topography.svg");
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 560px 560px;
+  mask-size: 560px 560px;
+  -webkit-mask-position: center top;
+  mask-position: center top;
+}
+
+.zone-light {
+  --bg-canvas: #fafafa;
+  --bg-paper: #ffffff;
+  --bg-surface-2: #f4f4f5;
+  --fg-primary: #09090b;
+  --fg-muted: #71717a;
+  --accent-primary: #2c67ed;
+  --accent-secondary: #1d4ed8;
+  --accent-lavender: #eff4ff;
+  --border-ink: rgba(9, 9, 11, 0.12);
+  --hairline: rgba(9, 9, 11, 0.09);
+  background-color: #fafafa;
+  color: #09090b;
+  position: relative;
+}
+
+.zone-light-topo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-color: #09090b;
+  opacity: 0.06;
+  -webkit-mask-image: url("/topography.svg");
+  mask-image: url("/topography.svg");
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 560px 560px;
+  mask-size: 560px 560px;
+  -webkit-mask-position: center top;
+  mask-position: center top;
+}
+
+.brand-blue-glow {
+  box-shadow:
+    0 8px 18px rgba(44, 103, 237, 0.28),
+    0 2px 6px rgba(44, 103, 237, 0.16);
+}
+
+.light-elevated-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(9, 9, 11, 0.06);
+  box-shadow:
+    0 18px 42px -20px rgba(9, 9, 11, 0.13),
+    0 2px 8px -2px rgba(9, 9, 11, 0.05);
+}
+
+/* Cinema Archive tokens synced to Light Zone */
+.cinema-archive {
+  --cinema-bg: transparent;
+  --cinema-surface: #ffffff;
+  --cinema-fg: #09090b;
+  --cinema-muted: #71717a;
+  --cinema-amber: #2c67ed;
+  --cinema-border: rgba(9, 9, 11, 0.1);
+  --cinema-vignette: rgba(9, 9, 11, 0.06);
+  --cinema-dim: rgba(250, 250, 250, 0.8);
+  --cinema-grain-opacity: 0.014;
+  background-color: transparent;
+  color: var(--cinema-fg);
 }
 
 .font-editorial {

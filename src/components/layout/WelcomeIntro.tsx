@@ -40,32 +40,6 @@ export function useWelcomeIntroState() {
   return useContext(WelcomeContext);
 }
 
-function shouldSkipIntroOnClient(isDisabled: boolean): boolean {
-  if (isDisabled) return true;
-  if (typeof window === "undefined") return false;
-
-  const forceIntro = window.location.search.includes("intro=1");
-  if (forceIntro) {
-    try {
-      sessionStorage.removeItem(STORAGE_KEY);
-      delete document.documentElement.dataset.skipWelcome;
-    } catch {
-      // ignore storage errors
-    }
-    return false;
-  }
-
-  let seen = false;
-  try {
-    seen = sessionStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    seen = false;
-  }
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return seen || reduced;
-}
-
 export function WelcomeHomeGate({
   children,
   initialMeta,
@@ -73,9 +47,9 @@ export function WelcomeHomeGate({
   children: React.ReactNode;
   initialMeta?: WelcomeMeta;
 }) {
-  const isDisabled = initialMeta?.copy?.enabled === false;
-  const [introActive, setIntroActive] = useState(!isDisabled);
-  const [introRevealed, setIntroRevealed] = useState(isDisabled);
+  // Open straight into the Hero Parallax (like reference), only run intro on ?intro=1 or replayIntro()
+  const [introActive, setIntroActive] = useState(false);
+  const [introRevealed, setIntroRevealed] = useState(true);
   const [portfolioReady, setPortfolioReady] = useState(Boolean(initialMeta));
   const [replayNonce, setReplayNonce] = useState(0);
   const [meta, setMeta] = useState<WelcomeMeta>(
@@ -89,35 +63,24 @@ export function WelcomeHomeGate({
     }
   );
 
-  // Safe client lifecycle synchronization (respects sessionStorage, ?intro=1, and prefers-reduced-motion)
   useIsomorphicLayoutEffect(() => {
     if (replayNonce > 0) return;
+    if (typeof window === "undefined") return;
 
-    const skip = shouldSkipIntroOnClient(isDisabled);
-    if (skip) {
-      try {
-        sessionStorage.setItem(STORAGE_KEY, "1");
-        document.documentElement.dataset.skipWelcome = "1";
-      } catch {
-        // ignore
-      }
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
+    const forceIntro = window.location.search.includes("intro=1");
+    if (forceIntro && initialMeta?.copy?.enabled !== false) {
       const raf = window.requestAnimationFrame(() => {
-        setIntroActive(false);
-        setIntroRevealed(true);
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        setIntroRevealed(false);
+        setIntroActive(true);
       });
       return () => window.cancelAnimationFrame(raf);
     }
 
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
-    };
-  }, [isDisabled, replayNonce]);
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }, [initialMeta?.copy?.enabled, replayNonce]);
 
   const notifyPortfolioReady = useCallback((nextMeta: WelcomeMeta) => {
     setMeta((prev) => ({

@@ -1,15 +1,11 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
+import { Code2, MessageSquare } from "lucide-react";
 import { type LanyardSettingsConfig } from "../3d/SceneLoader";
-import {
-  ScrollStaggerGroup,
-  ScrollStaggerItem,
-} from "../animations/AnimationWrappers";
 import { DiscordProfileCard } from "../ui/DiscordProfileCard";
-import { SectionHeader } from "../ui/SectionHeader";
+import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import type { StatisticItem } from "@/lib/portfolio";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
@@ -41,6 +37,15 @@ interface AboutSectionProps {
   showReadMoreLink?: boolean;
 }
 
+/**
+ * Dark-Zone About Me Section (#030712 + Topographic contour):
+ * - Centered bold "About Me" heading
+ * - 3-Column Editorial Intro:
+ *   Left: "Hi, I'm" (#2c67ed) + bold white owner name + primary blue CTA
+ *   Center: Cutout portrait melting smoothly into #030712 with interactive hover aura
+ *   Right: Bio paragraph + "</> View Projects" blue CTA
+ * - Live Discord Profile Card & Philosophy/Interests cleanly integrated beneath
+ */
 export function AboutSection({
   about,
   lanyard,
@@ -58,9 +63,10 @@ export function AboutSection({
   void lightAccent;
   void darkAccent;
   void doodlesVisible;
+  void showReadMoreLink;
 
   const c = copy ?? DEFAULT_SECTION_COPY.about;
-  const annotationText = about.annotation || "";
+  const { scrollTo } = useAnimationConfig();
 
   const fallbackHandle =
     ownerName
@@ -76,17 +82,100 @@ export function AboutSection({
     .filter(Boolean)
     .slice(0, 5);
 
-  return (
-    <section id="about" className="section-pad overflow-x-clip bg-transparent">
-      <div className="page-container">
-        <SectionHeader
-          title={about.introTitle}
-          aside={annotationText || undefined}
-        />
+  const nameLines = ownerName.trim().split(/\s+/);
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 items-start">
-          {/* Left Sticky Column: Live Discord Profile */}
-          <div className="md:col-span-5 lg:col-span-4 md:sticky md:top-24 flex flex-col items-center md:items-start">
+  return (
+    <section id="about" className="relative z-10 pt-16 sm:pt-24 pb-12 sm:pb-16">
+      <div className="page-container">
+        {/* Centered Bold Section Label */}
+        <h2 className="text-center font-display font-bold tracking-[-0.03em] leading-[1.1] text-[clamp(2.25rem,5vw,3.75rem)] text-[#f0f0ff]">
+          About Me
+        </h2>
+
+        {/* 3-Column Reference Editorial Intro */}
+        <div className="mt-12 sm:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* LEFT 4 COLS: Hi, I'm + Stacked Name + CTA */}
+          <div className="order-2 lg:order-1 lg:col-span-4 space-y-6 text-center lg:text-left">
+            <div className="space-y-1.5">
+              <p className="font-display font-bold text-2xl sm:text-3xl tracking-[-0.02em] text-[#2c67ed]">
+                Hi, I&apos;m
+              </p>
+              <h3 className="font-display font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(2.5rem,5vw,4.5rem)] text-white">
+                {nameLines.length > 1 ? (
+                  <>
+                    <span className="block">{nameLines.slice(0, -1).join(" ")}</span>
+                    <span className="block">{nameLines[nameLines.length - 1]}</span>
+                  </>
+                ) : (
+                  ownerName
+                )}
+              </h3>
+            </div>
+
+            <div className="flex justify-center lg:justify-start">
+              <button
+                type="button"
+                onClick={() => scrollTo("#contact")}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white font-semibold text-base brand-blue-glow hover:scale-[1.03] active:scale-[0.99] transition-all"
+              >
+                <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                <span>Hubungi Saya</span>
+              </button>
+            </div>
+          </div>
+
+          {/* CENTER 4 COLS: Cutout Portrait melting smoothly into #030712 */}
+          <div className="order-1 lg:order-2 lg:col-span-4 flex justify-center">
+            <div className="group relative w-64 h-80 sm:w-72 sm:h-96 lg:w-80 lg:h-[430px] flex items-end justify-center">
+              {/* Subtle electric blue glow aura on hover */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-6 rounded-full bg-[#2c67ed]/0 group-hover:bg-[#2c67ed]/22 blur-3xl transition-colors duration-500"
+              />
+              {about.profileImage ? (
+                <Image
+                  src={about.profileImage}
+                  alt={ownerName}
+                  fill
+                  sizes="(max-width: 1024px) 288px, 320px"
+                  style={{
+                    WebkitMaskImage:
+                      "linear-gradient(to bottom, black 68%, transparent 100%)",
+                    maskImage:
+                      "linear-gradient(to bottom, black 68%, transparent 100%)",
+                  }}
+                  className="object-contain object-bottom transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                />
+              ) : (
+                <div className="w-56 h-72 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] flex items-center justify-center text-xs text-zinc-400">
+                  {c.emptyPortraitLabel}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT 4 COLS: Bio Paragraph + View Projects CTA */}
+          <div className="order-3 lg:col-span-4 space-y-6 text-center lg:text-left">
+            <p className="text-base sm:text-[17px] leading-relaxed text-zinc-300">
+              {about.biography}
+            </p>
+
+            <div className="flex justify-center lg:justify-start">
+              <button
+                type="button"
+                onClick={() => scrollTo("#portfolio-content")}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white font-semibold text-base brand-blue-glow hover:scale-[1.03] active:scale-[0.99] transition-all"
+              >
+                <Code2 className="w-4 h-4" aria-hidden="true" />
+                <span>View Projects</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Discord Presence & Personal Philosophy Strip */}
+        <div className="mt-16 sm:mt-20 pt-12 border-t border-white/10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-5 flex justify-center lg:justify-start">
             <DiscordProfileCard
               discordUserId={c.discordUserId}
               displayName={ownerName}
@@ -116,83 +205,44 @@ export function AboutSection({
             />
           </div>
 
-          {/* Right Column: Pure Raw Editorial Prose */}
-          <ScrollStaggerGroup
-            stagger={0.07}
-            className="md:col-span-7 lg:col-span-8 relative z-20 min-w-0 space-y-10 sm:space-y-12"
-          >
-            <ScrollStaggerItem variant="up">
-              <p className="font-display font-normal tracking-[-0.02em] text-xl sm:text-2xl lg:text-[1.85rem] leading-[1.38] text-ink max-w-[38ch]">
-                {about.biography}
-              </p>
-            </ScrollStaggerItem>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 pt-8 border-t border-ink/10">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {about.workingPhilosophy && (
-                <ScrollStaggerItem variant="up" className="min-w-0 space-y-2.5">
-                  <h3 className="text-xs font-medium text-muted">
-                    {c.philosophyTitle}
-                  </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-ink/85">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-2">
+                  <p className="text-xs font-semibold text-[#60a5fa]">
+                    {c.philosophyTitle || "Philosophy"}
+                  </p>
+                  <p className="text-sm leading-relaxed text-zinc-300">
                     {about.workingPhilosophy}
                   </p>
-                </ScrollStaggerItem>
+                </div>
               )}
 
               {about.currentFocus && (
-                <ScrollStaggerItem variant="up" className="min-w-0 space-y-2.5">
-                  <h3 className="text-xs font-medium text-muted">
-                    {c.focusTitle}
-                  </h3>
-                  <p className="text-sm sm:text-[15px] leading-relaxed text-ink/85">
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-2">
+                  <p className="text-xs font-semibold text-[#60a5fa]">
+                    {c.focusTitle || "Current Focus"}
+                  </p>
+                  <p className="text-sm leading-relaxed text-zinc-300">
                     {about.currentFocus}
                   </p>
-                </ScrollStaggerItem>
+                </div>
               )}
             </div>
 
             {about.interestsList.length > 0 && (
-              <ScrollStaggerItem
-                variant="up"
-                className="pt-8 border-t border-ink/10 space-y-3"
-              >
-                <h3 className="text-xs font-medium text-muted">
-                  {c.interestsTitle}
-                </h3>
-                <p className="text-sm sm:text-base text-ink/90 leading-relaxed">
-                  {about.interestsList.join(" · ")}
-                </p>
-              </ScrollStaggerItem>
-            )}
-
-            {about.statisticsList.length > 0 && (
-              <ScrollStaggerItem
-                variant="up"
-                className="pt-8 border-t border-ink/10 grid grid-cols-2 sm:grid-cols-3 gap-6"
-              >
-                {about.statisticsList.map((stat, idx) => (
-                  <div key={`${stat.label}-${idx}`} className="space-y-1">
-                    <p className="font-display font-semibold tracking-[-0.03em] text-3xl sm:text-4xl text-ink tabular-nums">
-                      {stat.value}
-                    </p>
-                    <p className="text-xs text-muted">{stat.label}</p>
-                  </div>
+              <div className="flex flex-wrap gap-2">
+                {about.interestsList.map((interest) => (
+                  <span
+                    key={interest}
+                    className="px-3.5 py-1.5 rounded-full border border-white/12 bg-white/[0.04] text-xs font-medium text-zinc-200"
+                  >
+                    {interest}
+                  </span>
                 ))}
-              </ScrollStaggerItem>
+              </div>
             )}
-
-            {showReadMoreLink && (
-              <ScrollStaggerItem variant="up">
-                <Link
-                  href="/#works"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:opacity-65 transition-opacity"
-                >
-                  <span>Selected Works</span>
-                  <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </ScrollStaggerItem>
-            )}
-          </ScrollStaggerGroup>
+          </div>
         </div>
       </div>
     </section>

@@ -3,14 +3,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import {
-  ScrollStaggerGroup,
-  ScrollStaggerItem,
-} from "../animations/AnimationWrappers";
-import {
   LanguageBrandLogo,
   resolveLanguageAccent,
 } from "../ui/LanguageBrandLogo";
-import { SectionHeader } from "../ui/SectionHeader";
 import type { GithubLanguagesResult } from "@/lib/github-languages";
 import { cn } from "@/lib/utils";
 
@@ -39,10 +34,10 @@ function formatByteVolume(bytes: number): string {
 }
 
 /**
- * Raw Minimal Editorial GitHub Programming Languages Index
+ * Light-Zone GitHub-Based Programming Languages Showcase:
  * - GitHub REST API (/api/github/languages) is the single source of truth
- * - Zero spreadsheet box grids, zero progress bars, zero proficiency claims
- * - Open typographic rows with official Simple Icons logos, byte volume, repo count, and code share %
+ * - Clean pure white elevated rounded-2xl logo tiles on #fafafa canvas
+ * - Zero fake skill bars or proficiency labels; shows real code share % & repo count
  */
 export function LanguagesSection({
   content,
@@ -126,7 +121,7 @@ export function LanguagesSection({
     return () => controller.abort();
   }, [queryUsername, reloadTick]);
 
-  const title = content?.sectionTitle?.trim() || "What I Can Do";
+  const title = content?.sectionTitle?.trim() || "Tech Stack";
   const items = result?.languages ?? [];
   const resolvedUser = result?.username || queryUsername || "nedainst";
 
@@ -134,168 +129,127 @@ export function LanguagesSection({
     <section
       id="skills"
       aria-label="Programming Languages from GitHub"
-      className="section-pad overflow-x-clip bg-transparent"
+      className="relative z-10 py-14 sm:py-20"
     >
       <div className="page-container">
-        <SectionHeader
-          title={title}
-          aside={
-            <div className="space-y-1.5">
-              <p>Code share across public repositories on GitHub.</p>
-              <a
-                href={`https://github.com/${resolvedUser}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-ink hover:opacity-65 transition-opacity font-mono text-xs"
-              >
-                <span>
-                  @{resolvedUser}
-                  {result?.status === "ok" && result.scannedRepos > 0
-                    ? ` · ${result.scannedRepos} repos`
-                    : ""}
-                </span>
-                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          }
-        />
+        <div className="text-center max-w-2xl mx-auto">
+          <h2 className="font-display font-black tracking-[-0.03em] text-3xl sm:text-4xl text-zinc-950">
+            {title}
+          </h2>
+          <p className="mt-2.5 text-sm text-zinc-500">
+            Live programming languages aggregated from public repositories on{" "}
+            <a
+              href={`https://github.com/${resolvedUser}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#2c67ed] hover:underline inline-flex items-center gap-0.5"
+            >
+              <span>@{resolvedUser}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </p>
+        </div>
 
-        {loading ? (
-          <div
-            role="status"
-            aria-label="Loading programming languages from GitHub"
-            className="divide-y divide-ink/10 border-y border-ink/10"
-          >
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="py-5 flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-7 h-7 rounded-[2px] bg-ink/10 animate-pulse" />
-                  <div className="h-5 w-32 rounded-[2px] bg-ink/10 animate-pulse" />
+        <div className="mt-10">
+          {loading ? (
+            <div
+              role="status"
+              aria-label="Loading programming languages from GitHub"
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"
+            >
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-2xl light-elevated-card p-5 space-y-3"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-zinc-100 animate-pulse" />
+                  <div className="h-4 w-24 rounded bg-zinc-100 animate-pulse" />
+                  <div className="h-3 w-16 rounded bg-zinc-100 animate-pulse" />
                 </div>
-                <div className="h-4 w-16 rounded-[2px] bg-ink/10 animate-pulse" />
-              </div>
-            ))}
-          </div>
-        ) : !result || result.status !== "ok" || items.length === 0 ? (
-          <div className="py-10 border-y border-ink/12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="space-y-1.5 max-w-xl">
-              <p className="text-base font-medium text-ink">
-                {result?.message ||
-                  "GitHub language statistics are currently unavailable."}
-              </p>
-              <p className="text-sm text-muted">
-                This list is derived strictly from live GitHub repository byte
-                counts and never uses static placeholder data.
-              </p>
+              ))}
             </div>
-
-            <div className="flex items-center gap-5 shrink-0 text-sm">
+          ) : !result || result.status !== "ok" || items.length === 0 ? (
+            <div className="rounded-2xl light-elevated-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 max-w-2xl mx-auto">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-zinc-900">
+                  {result?.message ||
+                    "GitHub language statistics are currently unavailable."}
+                </p>
+                <p className="text-xs text-zinc-500">
+                  Data is sourced strictly from live GitHub repository bytes.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={triggerReload}
-                className="inline-flex items-center gap-1.5 min-h-[44px] text-ink hover:opacity-65 transition-opacity"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white text-xs font-semibold brand-blue-glow shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Retry</span>
               </button>
-              <a
-                href={`https://github.com/${resolvedUser}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 min-h-[44px] text-muted hover:text-ink transition-colors"
-              >
-                <span>GitHub</span>
-                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
             </div>
-          </div>
-        ) : (
-          <div>
-            <ScrollStaggerGroup
-              stagger={0.04}
-              className="divide-y divide-ink/10 border-y border-ink/10"
-            >
-              {items.map((lang) => {
-                const brandColor = resolveLanguageAccent(
-                  lang.color,
-                  lang.name,
-                  lang.name
-                );
-                const isActive = activeLangName === lang.name;
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {items.map((lang) => {
+                  const brandColor = resolveLanguageAccent(
+                    lang.color,
+                    lang.name,
+                    lang.name
+                  );
+                  const isActive = activeLangName === lang.name;
 
-                return (
-                  <ScrollStaggerItem key={lang.name} variant="up">
+                  return (
                     <div
+                      key={lang.name}
                       tabIndex={0}
                       onMouseEnter={() => setActiveLangName(lang.name)}
                       onMouseLeave={() => setActiveLangName(null)}
                       onFocus={() => setActiveLangName(lang.name)}
                       onBlur={() => setActiveLangName(null)}
-                      onClick={() =>
-                        setActiveLangName((prev) =>
-                          prev === lang.name ? null : lang.name
-                        )
-                      }
-                      className="group py-5 sm:py-6 flex items-center justify-between gap-4 transition-colors focus:outline-none focus-visible:bg-ink/[0.03]"
+                      className={cn(
+                        "group rounded-2xl light-elevated-card p-5 flex flex-col justify-between gap-4 transition-all duration-250 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
+                        isActive && "border-[#2c67ed]/40"
+                      )}
                     >
-                      <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
                         <span
-                          style={{
-                            color: isActive ? brandColor : undefined,
-                          }}
-                          className={cn(
-                            "inline-flex items-center justify-center transition-all duration-300 shrink-0",
-                            isActive
-                              ? "scale-110"
-                              : "text-ink/80 group-hover:scale-110"
-                          )}
+                          style={{ color: brandColor }}
+                          className="w-10 h-10 rounded-xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
                         >
                           <LanguageBrandLogo
                             logoKey={lang.name}
                             name={lang.name}
-                            className="w-7 h-7 sm:w-8 sm:h-8"
+                            className="w-5 h-5"
                           />
                         </span>
-                        <span className="font-display font-medium text-xl sm:text-2xl tracking-[-0.025em] text-ink truncate">
-                          {lang.name}
-                        </span>
-                      </div>
-
-                      <div className="flex items-baseline gap-4 sm:gap-8 shrink-0 font-mono tabular-nums">
-                        <span className="text-xs text-muted">
-                          {lang.repoCount}{" "}
-                          {lang.repoCount === 1 ? "repo" : "repos"}
-                          <span className="hidden sm:inline">
-                            {" "}
-                            · {formatByteVolume(lang.bytes)}
-                          </span>
-                        </span>
-                        <span className="text-sm sm:text-base font-medium text-ink w-14 text-right">
+                        <span className="font-mono text-xs font-bold text-[#2c67ed] tabular-nums">
                           {lang.percentage}%
                         </span>
                       </div>
-                    </div>
-                  </ScrollStaggerItem>
-                );
-              })}
-            </ScrollStaggerGroup>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted font-mono tabular-nums">
-              <span>
-                Total code volume: {formatByteVolume(result.totalBytes)}
-              </span>
-              {result.partialFailure && (
-                <span>
-                  Sampled {result.scannedRepos} of {result.eligibleRepos} public
-                  repos
-                </span>
-              )}
-            </div>
-          </div>
-        )}
+                      <div>
+                        <p className="font-display font-bold text-base text-zinc-950 truncate">
+                          {lang.name}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-zinc-500 font-mono tabular-nums">
+                          {lang.repoCount}{" "}
+                          {lang.repoCount === 1 ? "repo" : "repos"} ·{" "}
+                          {formatByteVolume(lang.bytes)}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="mt-5 text-center text-xs text-zinc-400 font-mono tabular-nums">
+                {result.scannedRepos} repositories scanned ·{" "}
+                {formatByteVolume(result.totalBytes)} total code volume
+              </p>
+            </>
+          )}
+        </div>
       </div>
     </section>
   );
