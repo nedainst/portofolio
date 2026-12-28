@@ -65,8 +65,6 @@ export function PortfolioPortalSection({
   const topMetaRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const shockwaveRingRef = useRef<HTMLDivElement>(null);
-  const portalBloomRef = useRef<HTMLDivElement>(null);
   const targetVeilRef = useRef<HTMLDivElement>(null);
 
   const { gsapEnabled, reducedMotion, scrollTo } = useAnimationConfig();
@@ -128,8 +126,6 @@ export function PortfolioPortalSection({
     const topMetaEl = topMetaRef.current;
     const hintEl = hintRef.current;
     const progressEl = progressBarRef.current;
-    const ringEl = shockwaveRingRef.current;
-    const bloomEl = portalBloomRef.current;
     const targetVeil = targetVeilRef.current;
     if (!shouldZoom || !runway || !stageEl || !wordEl) return;
 
@@ -245,64 +241,28 @@ export function PortfolioPortalSection({
         );
       }
 
-      // Stage 2: Separate scale & opacity tweens on wordEl (zero property collision on reverse scroll)
+      // Stage 2: Pure crisp vector zoom through the selected letter (no circle overlays)
       // (force3D: false avoids Chrome GPU tile clipping at high scale)
       tl.fromTo(
         wordEl,
         { scale: 1 },
-        { scale: 10.5, duration: 72, ease: "power2.in", force3D: false },
+        { scale: 11.5, duration: 80, ease: "power2.in", force3D: false },
         4
       );
       tl.fromTo(
         wordEl,
         { opacity: 1 },
-        { opacity: 0, duration: 22, ease: "power1.in" },
-        52
+        { opacity: 0, duration: 24, ease: "power1.in" },
+        62
       );
 
-      // Electric-blue energy shockwave leading the destination aperture (compact GPU texture scaled cleanly)
-      if (ringEl) {
-        tl.fromTo(
-          ringEl,
-          { xPercent: -50, yPercent: -50, scale: 0, opacity: 1 },
-          {
-            xPercent: -50,
-            yPercent: -50,
-            scale: 9.8,
-            opacity: 1,
-            duration: 44,
-            ease: "power2.inOut",
-            force3D: true,
-          },
-          36
-        );
-      }
-
-      // Destination zone core expanding seamlessly right inside the blue shockwave
-      if (bloomEl) {
-        tl.fromTo(
-          bloomEl,
-          { xPercent: -50, yPercent: -50, scale: 0, opacity: 1 },
-          {
-            xPercent: -50,
-            yPercent: -50,
-            scale: 9.4,
-            opacity: 1,
-            duration: 44,
-            ease: "power2.inOut",
-            force3D: true,
-          },
-          42
-        );
-      }
-
-      // Stage 3 (76 -> 96): Final lock onto destination canvas (#fafafa or #030712)
+      // Stage 3 (52 -> 92): Pure smooth crossfade into destination canvas (#fafafa or #030712)
       if (targetVeil) {
         tl.fromTo(
           targetVeil,
           { opacity: 0 },
-          { opacity: 1, duration: 20, ease: "power1.inOut" },
-          76
+          { opacity: 1, duration: 40, ease: "power2.inOut" },
+          52
         );
       }
     }, runway);
@@ -414,33 +374,6 @@ export function PortfolioPortalSection({
             <span className="w-2.5 h-2.5 rounded-full bg-[#2c67ed] shadow-[0_0_18px_rgba(44,103,237,0.95)]" />
             <span className="w-px h-7 bg-gradient-to-b from-[#2c67ed] to-transparent" />
           </div>
-
-          {/* Layer A: Leading Electric-Blue Aperture Shockwave Ring (lightweight 28vmax texture -> zero VRAM eviction) */}
-          <div
-            ref={shockwaveRingRef}
-            aria-hidden="true"
-            style={{
-              left: `${stageOriginPct}%`,
-              top: "50%",
-              opacity: 0,
-              background:
-                "radial-gradient(circle, #2c67ed 0%, #2c67ed 92%, rgba(44,103,237,0.35) 100%)",
-            }}
-            className="pointer-events-none absolute z-[19] w-[28vmax] h-[28vmax] rounded-full will-change-transform"
-          />
-
-          {/* Layer B: Smooth Expanding Destination Portal Core Centered on Chosen Letter */}
-          <div
-            ref={portalBloomRef}
-            aria-hidden="true"
-            style={{
-              left: `${stageOriginPct}%`,
-              top: "50%",
-              opacity: 0,
-              backgroundColor: destinationBg,
-            }}
-            className="pointer-events-none absolute z-20 w-[28vmax] h-[28vmax] rounded-full will-change-transform"
-          />
 
           {/* Bottom Controls: Jump Anchor + Thin Progress Hairline */}
           <div
