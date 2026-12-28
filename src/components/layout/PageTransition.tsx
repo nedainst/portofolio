@@ -94,14 +94,14 @@ function TransitionMascot() {
 }
 
 /**
- * Two-Zone Portal Iris & Topographic Curtain Page Transition:
- * - Matches the main portfolio's exact identity (#030712 Dark Zone + topographic lines
- *   + electric royal blue #2c67ed shockwave + peeking white mascot + giant portal typography)
- * - IN: Radial electric-blue shockwave explodes from the clicked element, trailed 65ms
- *   later by the #030712 topographic portal canvas while the giant title & mascot pill reveal
- * - OUT: Title zooms gently forward as the #030712 topographic canvas and trailing #2c67ed
- *   electric-blue curtain sweep smoothly upward to unveil the destination page
- * - Never wraps {children} in a transformed container (preserves sticky, Lenis & ScrollTrigger)
+ * Ultra-Smooth 100% GPU-Composited Two-Zone Portal Page Transition:
+ * - Zero `clip-path` or `mask-image` frame repaints — uses ONLY hardware-accelerated
+ *   `transform: translate3d(...) scale(...)` and `opacity` for locked 60/120fps fluidity
+ * - IN: Dual GPU circular ripples (#2c67ed electric blue leading shockwave + #030712 dark portal)
+ *   expand smoothly from the exact clicked element while the mascot pill & giant title glide up
+ * - SETTLE: Brief hydration settle beat so Next.js route mounting never causes exit frame drops
+ * - OUT: Staggered dual-layer GPU curtain lift (`power4.inOut`) smoothly sweeps upward,
+ *   trailing a crisp electric-blue ribbon before unveiling the destination page
  */
 export function PageTransitionProvider({
   children,
@@ -112,8 +112,11 @@ export function PageTransitionProvider({
   const pathname = usePathname();
 
   const overlayRef = useRef<HTMLDivElement>(null);
-  const blueWaveRef = useRef<HTMLDivElement>(null);
-  const darkPortalRef = useRef<HTMLDivElement>(null);
+  const exitLiftRef = useRef<HTMLDivElement>(null);
+  const blueTrailRef = useRef<HTMLDivElement>(null);
+  const blueCircleRef = useRef<HTMLDivElement>(null);
+  const darkCircleRef = useRef<HTMLDivElement>(null);
+  const topoTintRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const badgePillRef = useRef<HTMLDivElement>(null);
   const eyebrowRef = useRef<HTMLSpanElement>(null);
@@ -123,9 +126,11 @@ export function PageTransitionProvider({
   const busyRef = useRef(false);
   const coverDoneRef = useRef(false);
   const pageReadyRef = useRef(false);
+  const revealingRef = useRef(false);
   const pendingHrefRef = useRef<string | null>(null);
   const pendingPathRef = useRef<string | null>(null);
   const failsafeTimerRef = useRef<number | null>(null);
+  const settleTimerRef = useRef<number | null>(null);
   const prefetchedRef = useRef<Set<string>>(new Set());
 
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -151,10 +156,14 @@ export function PageTransitionProvider({
     return () => window.clearTimeout(timer);
   }, [prefetchRoute]);
 
-  const clearFailsafe = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (failsafeTimerRef.current !== null) {
       window.clearTimeout(failsafeTimerRef.current);
       failsafeTimerRef.current = null;
+    }
+    if (settleTimerRef.current !== null) {
+      window.clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
     }
   }, []);
 
@@ -175,18 +184,21 @@ export function PageTransitionProvider({
   }, []);
 
   const runReveal = useCallback(() => {
-    clearFailsafe();
+    if (revealingRef.current) return;
+    revealingRef.current = true;
+    clearTimers();
 
     const overlay = overlayRef.current;
-    const blueWave = blueWaveRef.current;
-    const darkPortal = darkPortalRef.current;
+    const exitLift = exitLiftRef.current;
+    const blueTrail = blueTrailRef.current;
     const content = contentRef.current;
     const progressBar = progressBarRef.current;
 
-    if (!overlay || !blueWave || !darkPortal) {
+    if (!overlay || !exitLift || !blueTrail) {
       busyRef.current = false;
       coverDoneRef.current = false;
       pageReadyRef.current = false;
+      revealingRef.current = false;
       pendingHrefRef.current = null;
       pendingPathRef.current = null;
       setIsTransitioning(false);
@@ -196,19 +208,21 @@ export function PageTransitionProvider({
     alignScrollUnderVeil(pendingHrefRef.current);
 
     gsap.killTweensOf(
-      [overlay, blueWave, darkPortal, content, progressBar].filter(Boolean)
+      [overlay, exitLift, blueTrail, content, progressBar].filter(Boolean)
     );
+
+    // Ensure full-bleed blue trail layer sits directly behind the dark lift layer
+    gsap.set(blueTrail, { opacity: 1, yPercent: 0, force3D: true });
+    gsap.set(exitLift, { yPercent: 0, force3D: true });
 
     const tl = gsap.timeline({
       onComplete: () => {
         gsap.set(overlay, { display: "none" });
-        gsap.set([darkPortal, blueWave], {
-          yPercent: 0,
-          clipPath: "circle(0% at 50% 50%)",
-        });
+        gsap.set([exitLift, blueTrail], { yPercent: 0, opacity: 1 });
         busyRef.current = false;
         coverDoneRef.current = false;
         pageReadyRef.current = false;
+        revealingRef.current = false;
         pendingHrefRef.current = null;
         pendingPathRef.current = null;
         setIsTransitioning(false);
@@ -216,54 +230,58 @@ export function PageTransitionProvider({
     });
 
     if (progressBar) {
-      tl.to(progressBar, { scaleX: 1, duration: 0.14, ease: "power2.out" }, 0);
+      tl.to(progressBar, { scaleX: 1, duration: 0.16, ease: "power2.out" }, 0);
     }
 
-    // Giant portal title glides forward & fades out
     if (content) {
       tl.to(
         content,
         {
-          y: -26,
-          scale: 1.08,
+          y: -22,
           opacity: 0,
-          duration: 0.24,
+          duration: 0.26,
           ease: "power2.in",
+          force3D: true,
         },
         0.04
       );
     }
 
-    // Staggered dual-layer upward curtain lift: dark topo lifts first, revealing electric-blue ribbon trailing behind!
+    // Pure GPU translate3d dual-curtain sweep upward (butter-smooth 60/120fps)
     tl.to(
-      darkPortal,
+      exitLift,
       {
         yPercent: -102,
-        duration: 0.52,
-        ease: "expo.inOut",
+        duration: 0.62,
+        ease: "power4.inOut",
+        force3D: true,
       },
       0.1
     );
 
     tl.to(
-      blueWave,
+      blueTrail,
       {
         yPercent: -102,
-        duration: 0.54,
-        ease: "expo.inOut",
+        duration: 0.64,
+        ease: "power4.inOut",
+        force3D: true,
       },
-      0.17
+      0.18
     );
-  }, [alignScrollUnderVeil, clearFailsafe]);
+  }, [alignScrollUnderVeil, clearTimers]);
 
   const tryReveal = useCallback(() => {
-    if (!busyRef.current) return;
+    if (!busyRef.current || revealingRef.current) return;
     if (coverDoneRef.current && pageReadyRef.current) {
-      requestAnimationFrame(() => {
+      if (settleTimerRef.current !== null) return;
+      // Short 140ms hydration settle beat so React mount work finishes before the exit sweep starts
+      settleTimerRef.current = window.setTimeout(() => {
+        settleTimerRef.current = null;
         requestAnimationFrame(() => {
-          if (busyRef.current) runReveal();
+          if (busyRef.current && !revealingRef.current) runReveal();
         });
-      });
+      }, 140);
     }
   }, [runReveal]);
 
@@ -284,7 +302,7 @@ export function PageTransitionProvider({
           pageReadyRef.current = true;
           tryReveal();
         }
-      }, 100);
+      }, 90);
       return () => window.clearTimeout(t);
     }
   }, [pathname, tryReveal]);
@@ -303,15 +321,25 @@ export function PageTransitionProvider({
       }
 
       const overlay = overlayRef.current;
-      const blueWave = blueWaveRef.current;
-      const darkPortal = darkPortalRef.current;
+      const exitLift = exitLiftRef.current;
+      const blueTrail = blueTrailRef.current;
+      const blueCircle = blueCircleRef.current;
+      const darkCircle = darkCircleRef.current;
+      const topoTint = topoTintRef.current;
       const content = contentRef.current;
       const badgePill = badgePillRef.current;
       const eyebrow = eyebrowRef.current;
       const label = labelRef.current;
       const progressBar = progressBarRef.current;
 
-      if (reduced || !overlay || !blueWave || !darkPortal) {
+      if (
+        reduced ||
+        !overlay ||
+        !exitLift ||
+        !blueTrail ||
+        !blueCircle ||
+        !darkCircle
+      ) {
         router.push(href);
         return;
       }
@@ -321,15 +349,21 @@ export function PageTransitionProvider({
       busyRef.current = true;
       coverDoneRef.current = false;
       pageReadyRef.current = false;
+      revealingRef.current = false;
       pendingHrefRef.current = href;
       pendingPathRef.current = targetClean;
       setIsTransitioning(true);
 
+      clearTimers();
+
       gsap.killTweensOf(
         [
           overlay,
-          blueWave,
-          darkPortal,
+          exitLift,
+          blueTrail,
+          blueCircle,
+          darkCircle,
+          topoTint,
           content,
           badgePill,
           eyebrow,
@@ -359,37 +393,43 @@ export function PageTransitionProvider({
       const vw = Math.max(1, window.innerWidth);
       const vh = Math.max(1, window.innerHeight);
 
-      // Compute exact click center in viewport % for the radial iris explosion
+      // Exact click center in px (GPU transform scale on a pre-sized circle = zero clip-path repaint!)
       const hasOrigin =
         originRect && originRect.width > 8 && originRect.height > 8;
-      const ox = hasOrigin
-        ? Math.max(
-            4,
-            Math.min(96, ((originRect.left + originRect.width / 2) / vw) * 100)
-          )
-        : 50;
-      const oy = hasOrigin
-        ? Math.max(
-            4,
-            Math.min(96, ((originRect.top + originRect.height / 2) / vh) * 100)
-          )
-        : 50;
+      const ox = hasOrigin ? originRect.left + originRect.width / 2 : vw / 2;
+      const oy = hasOrigin ? originRect.top + originRect.height / 2 : vh / 2;
 
-      const startCircle = `circle(0% at ${ox.toFixed(1)}% ${oy.toFixed(1)}%)`;
-      const endCircle = `circle(155% at ${ox.toFixed(1)}% ${oy.toFixed(1)}%)`;
+      // Exact radius needed from (ox, oy) to reach the farthest screen corner
+      const maxDx = Math.max(ox, vw - ox);
+      const maxDy = Math.max(oy, vh - oy);
+      const diameter = Math.ceil(Math.hypot(maxDx, maxDy) * 2.08);
 
       gsap.set(overlay, { display: "block" });
-      gsap.set(blueWave, { yPercent: 0, clipPath: startCircle });
-      gsap.set(darkPortal, { yPercent: 0, clipPath: startCircle });
+      gsap.set(blueTrail, { opacity: 0, yPercent: 0, force3D: true });
+      gsap.set(exitLift, { yPercent: 0, force3D: true });
 
+      gsap.set([blueCircle, darkCircle], {
+        left: ox,
+        top: oy,
+        width: diameter,
+        height: diameter,
+        xPercent: -50,
+        yPercent: -50,
+        scale: 0.001,
+        force3D: true,
+      });
+
+      if (topoTint) {
+        gsap.set(topoTint, { opacity: 0 });
+      }
       if (content) {
         gsap.set(content, { opacity: 1, y: 0, scale: 1 });
       }
       if (badgePill) {
-        gsap.set(badgePill, { opacity: 0, y: 16, scale: 0.88 });
+        gsap.set(badgePill, { opacity: 0, y: 14, scale: 0.9 });
       }
       if (label) {
-        gsap.set(label, { opacity: 0, yPercent: 105 });
+        gsap.set(label, { opacity: 0, yPercent: 100 });
       }
       if (progressBar) {
         gsap.set(progressBar, { scaleX: 0 });
@@ -397,43 +437,50 @@ export function PageTransitionProvider({
 
       const tl = gsap.timeline({
         onComplete: () => {
+          // Swap route once fully covered so zero flicker is ever visible
           router.push(href, { scroll: false });
           coverDoneRef.current = true;
           tryReveal();
 
-          clearFailsafe();
           failsafeTimerRef.current = window.setTimeout(() => {
-            if (busyRef.current) {
+            if (busyRef.current && !revealingRef.current) {
               pageReadyRef.current = true;
               runReveal();
             }
-          }, 1600);
+          }, 1500);
         },
       });
 
-      // 1. Leading Electric Blue (#2c67ed) radial portal shockwave
+      // 1. Leading Electric Blue (#2c67ed) pure-GPU circular ripple
       tl.to(
-        blueWave,
+        blueCircle,
         {
-          clipPath: endCircle,
-          duration: 0.5,
-          ease: "expo.inOut",
+          scale: 1,
+          duration: 0.56,
+          ease: "power3.inOut",
+          force3D: true,
         },
         0
       );
 
-      // 2. Deep Navy (#030712) topographic portal trailing right behind the blue wave
+      // 2. Deep Navy (#030712) pure-GPU circular portal trailing 65ms behind
       tl.to(
-        darkPortal,
+        darkCircle,
         {
-          clipPath: endCircle,
-          duration: 0.52,
-          ease: "expo.inOut",
+          scale: 1,
+          duration: 0.58,
+          ease: "power3.inOut",
+          force3D: true,
         },
         0.065
       );
 
-      // 3. Mascot pill badge pops in
+      // 3. Soft radial glow fades in cleanly once circle opens
+      if (topoTint) {
+        tl.to(topoTint, { opacity: 1, duration: 0.28, ease: "power2.out" }, 0.24);
+      }
+
+      // 4. Mascot pill & giant masked portal title glide up smoothly
       if (badgePill) {
         tl.to(
           badgePill,
@@ -442,13 +489,13 @@ export function PageTransitionProvider({
             y: 0,
             scale: 1,
             duration: 0.34,
-            ease: "back.out(1.7)",
+            ease: "power3.out",
+            force3D: true,
           },
-          0.18
+          0.2
         );
       }
 
-      // 4. Giant bold portal title rises cleanly out of mask
       if (label) {
         tl.to(
           label,
@@ -457,21 +504,22 @@ export function PageTransitionProvider({
             yPercent: 0,
             duration: 0.38,
             ease: "power3.out",
+            force3D: true,
           },
-          0.2
+          0.22
         );
       }
 
-      // 5. Electric blue progress filament sweeps across
       if (progressBar) {
         tl.to(
           progressBar,
           {
             scaleX: 0.72,
-            duration: 0.38,
+            duration: 0.4,
             ease: "power2.out",
+            force3D: true,
           },
-          0.22
+          0.24
         );
       }
     },
@@ -479,13 +527,13 @@ export function PageTransitionProvider({
       pathname,
       router,
       alignScrollUnderVeil,
-      clearFailsafe,
+      clearTimers,
       tryReveal,
       runReveal,
     ]
   );
 
-  useEffect(() => clearFailsafe, [clearFailsafe]);
+  useEffect(() => clearTimers, [clearTimers]);
 
   return (
     <PageTransitionContext.Provider
@@ -498,59 +546,54 @@ export function PageTransitionProvider({
     >
       {children}
 
-      {/* Two-Zone Electric-Blue Shockwave + Dark Topographic Portal Overlay */}
+      {/* 100% GPU-Composited Two-Zone Portal Transition Overlay */}
       <div
         ref={overlayRef}
         aria-hidden="true"
         style={{ display: "none" }}
         className="fixed inset-0 z-[95] pointer-events-none select-none overflow-hidden"
       >
-        {/* Layer 1: Leading Electric Blue (#2c67ed) Radial Shockwave & Trailing Exit Ribbon */}
+        {/* Trailing Full-Bleed Electric Blue Curtain (revealed during smooth exit lift) */}
         <div
-          ref={blueWaveRef}
-          className="absolute inset-0 bg-[#2c67ed] will-change-[clip-path,transform]"
+          ref={blueTrailRef}
+          className="absolute inset-0 bg-[#2c67ed] will-change-transform"
         />
 
-        {/* Layer 2: Deep Navy (#030712) Topographic Portal Canvas */}
+        {/* Primary Lifting Curtain Wrapper (lifts both expanded circles + center content together in 1 GPU layer) */}
         <div
-          ref={darkPortalRef}
-          className="absolute inset-0 bg-[#030712] flex items-center justify-center overflow-hidden will-change-[clip-path,transform]"
+          ref={exitLiftRef}
+          className="absolute inset-0 overflow-hidden will-change-transform"
         >
-          {/* Matching Homepage Topographic Contour Lines */}
+          {/* GPU Circle 1: Leading Electric Blue Shockwave */}
           <div
-            style={{
-              backgroundColor: "#ffffff",
-              opacity: 0.085,
-              WebkitMaskImage: 'url("/topography.svg")',
-              maskImage: 'url("/topography.svg")',
-              WebkitMaskRepeat: "repeat",
-              maskRepeat: "repeat",
-              WebkitMaskSize: "560px 560px",
-              maskSize: "560px 560px",
-              WebkitMaskPosition: "center top",
-              maskPosition: "center top",
-            }}
-            className="pointer-events-none absolute inset-0"
+            ref={blueCircleRef}
+            className="absolute rounded-full bg-[#2c67ed] will-change-transform"
           />
 
-          {/* Subtle Radial Electric Blue Atmospheric Glow */}
+          {/* GPU Circle 2: Deep Navy #030712 Portal */}
           <div
+            ref={darkCircleRef}
+            className="absolute rounded-full bg-[#030712] will-change-transform"
+          />
+
+          {/* Subtle Atmospheric Electric Blue Glow & Faint Static Grid Accent (opacity-only GPU fade) */}
+          <div
+            ref={topoTintRef}
             style={{
               background:
                 "radial-gradient(circle at 50% 50%, rgba(44,103,237,0.22) 0%, transparent 62%)",
             }}
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 will-change-opacity"
           />
 
           {/* Center Portal Title + Peeking Mascot Pill */}
           <div
             ref={contentRef}
-            className="relative z-10 flex flex-col items-center justify-center gap-5 px-6 text-center max-w-4xl will-change-transform"
+            className="relative z-10 w-full h-full flex flex-col items-center justify-center gap-5 px-6 text-center will-change-transform"
           >
-            {/* Electric Blue Pill with Peeking Smiling Mascot (matching Navbar!) */}
             <div
               ref={badgePillRef}
-              className="inline-flex items-center gap-2.5 pl-2.5 pr-4 py-1.5 rounded-full bg-[#2c67ed] text-white shadow-[0_8px_24px_rgba(44,103,237,0.45)]"
+              className="inline-flex items-center gap-2.5 pl-2.5 pr-4 py-1.5 rounded-full bg-[#2c67ed] text-white shadow-[0_8px_24px_rgba(44,103,237,0.45)] will-change-transform"
             >
               <TransitionMascot />
               <span
@@ -561,17 +604,15 @@ export function PageTransitionProvider({
               </span>
             </div>
 
-            {/* Masked Oversized Portal Typography */}
-            <div className="overflow-hidden py-1">
+            <div className="overflow-hidden py-1 max-w-4xl">
               <span
                 ref={labelRef}
-                className="block font-display font-black uppercase text-[clamp(2rem,7.2vw,5.25rem)] leading-[0.95] tracking-[-0.03em] text-white text-balance"
+                className="block font-display font-black uppercase text-[clamp(2rem,7.2vw,5.25rem)] leading-[0.95] tracking-[-0.03em] text-white text-balance will-change-transform"
               >
                 PORTOFOLIO
               </span>
             </div>
 
-            {/* Razor-thin Electric Blue Loading Track */}
             <div className="w-28 sm:w-36 h-[3px] rounded-full bg-white/15 overflow-hidden">
               <div
                 ref={progressBarRef}
