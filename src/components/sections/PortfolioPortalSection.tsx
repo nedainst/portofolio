@@ -134,11 +134,11 @@ export function PortfolioPortalSection({
     if (!shouldZoom || !runway || !stageEl || !wordEl) return;
 
     const ctx = gsap.context(() => {
-      // 1. Subtle kinetic approach as the portal enters the viewport before sticky lock
+      // 1. Subtle kinetic approach finishing cleanly BEFORE sticky lock (zero dual-trigger overlap on scroll up)
       if (entryWrap) {
         gsap.fromTo(
           entryWrap,
-          { yPercent: 14, scale: 0.9, opacity: 0.45 },
+          { yPercent: 10, scale: 0.92, opacity: 0.55 },
           {
             yPercent: 0,
             scale: 1,
@@ -147,8 +147,8 @@ export function PortfolioPortalSection({
             force3D: true,
             scrollTrigger: {
               trigger: runway,
-              start: "top 88%",
-              end: "top top",
+              start: "top 92%",
+              end: "top 20%",
               scrub: 0.15,
               invalidateOnRefresh: true,
             },
@@ -157,6 +157,7 @@ export function PortfolioPortalSection({
       }
 
       // 2. Main 3-stage sticky dive-through timeline (0 -> 100 normalized units)
+      // Strict rule: NEVER overlap two tweens on the same property of the same element (guarantees 100% glitch-free reverse scroll)
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -189,75 +190,85 @@ export function PortfolioPortalSection({
         0
       );
 
-      // Spotlight behind selected letter intensifies as you dive in
+      // Spotlight behind selected letter (strictly non-overlapping opacity segments)
       if (spotlightEl) {
         tl.fromTo(
           spotlightEl,
-          { xPercent: -50, yPercent: -50, scale: 0.65, opacity: 0.35 },
+          { xPercent: -50, yPercent: -50, scale: 0.65 },
           {
             xPercent: -50,
             yPercent: -50,
-            scale: 1.55,
-            opacity: 0.9,
-            duration: 46,
+            scale: 1.5,
+            duration: 56,
             ease: "power2.out",
             force3D: true,
           },
           0
         );
-        tl.to(
+        tl.fromTo(
           spotlightEl,
-          { opacity: 0, duration: 18, ease: "power1.in" },
-          48
+          { opacity: 0.35 },
+          { opacity: 0.85, duration: 32, ease: "power1.out" },
+          0
+        );
+        tl.fromTo(
+          spotlightEl,
+          { opacity: 0.85 },
+          { opacity: 0, duration: 20, ease: "power1.in", immediateRender: false },
+          36
         );
       }
 
       // Dismiss top metadata, sliding dot & bottom controls gracefully
       if (indicatorEl) {
-        tl.to(
+        tl.fromTo(
           indicatorEl,
+          { opacity: 1, scaleY: 1 },
           { opacity: 0, scaleY: 0, duration: 14, ease: "power1.out" },
           0
         );
       }
       if (topMetaEl) {
-        tl.to(
+        tl.fromTo(
           topMetaEl,
+          { opacity: 1, y: 0 },
           { opacity: 0, y: -16, duration: 18, ease: "power1.out" },
           0
         );
       }
       if (hintEl) {
-        tl.to(
+        tl.fromTo(
           hintEl,
+          { opacity: 1, y: 0 },
           { opacity: 0, y: 16, duration: 18, ease: "power1.out" },
           0
         );
       }
 
-      // Stage 2 (4 -> 76): Smooth crisp vector zoom through the selected letter
+      // Stage 2: Separate scale & opacity tweens on wordEl (zero property collision on reverse scroll)
       // (force3D: false avoids Chrome GPU tile clipping at high scale)
       tl.fromTo(
         wordEl,
-        { scale: 1, opacity: 1 },
-        { scale: 11.5, duration: 72, ease: "power2.in", force3D: false },
+        { scale: 1 },
+        { scale: 10.5, duration: 72, ease: "power2.in", force3D: false },
         4
       );
-      tl.to(
+      tl.fromTo(
         wordEl,
+        { opacity: 1 },
         { opacity: 0, duration: 22, ease: "power1.in" },
-        56
+        52
       );
 
-      // Electric-blue energy shockwave leading the destination aperture
+      // Electric-blue energy shockwave leading the destination aperture (compact GPU texture scaled cleanly)
       if (ringEl) {
         tl.fromTo(
           ringEl,
-          { xPercent: -50, yPercent: -50, scale: 0, opacity: 0 },
+          { xPercent: -50, yPercent: -50, scale: 0, opacity: 1 },
           {
             xPercent: -50,
             yPercent: -50,
-            scale: 1.04,
+            scale: 9.8,
             opacity: 1,
             duration: 44,
             ease: "power2.inOut",
@@ -275,7 +286,7 @@ export function PortfolioPortalSection({
           {
             xPercent: -50,
             yPercent: -50,
-            scale: 1,
+            scale: 9.4,
             opacity: 1,
             duration: 44,
             ease: "power2.inOut",
@@ -285,7 +296,7 @@ export function PortfolioPortalSection({
         );
       }
 
-      // Stage 3 (76 -> 98): Final lock onto destination canvas (#fafafa or #030712)
+      // Stage 3 (76 -> 96): Final lock onto destination canvas (#fafafa or #030712)
       if (targetVeil) {
         tl.fromTo(
           targetVeil,
@@ -404,7 +415,7 @@ export function PortfolioPortalSection({
             <span className="w-px h-7 bg-gradient-to-b from-[#2c67ed] to-transparent" />
           </div>
 
-          {/* Layer A: Leading Electric-Blue Aperture Shockwave Ring */}
+          {/* Layer A: Leading Electric-Blue Aperture Shockwave Ring (lightweight 28vmax texture -> zero VRAM eviction) */}
           <div
             ref={shockwaveRingRef}
             aria-hidden="true"
@@ -415,7 +426,7 @@ export function PortfolioPortalSection({
               background:
                 "radial-gradient(circle, #2c67ed 0%, #2c67ed 92%, rgba(44,103,237,0.35) 100%)",
             }}
-            className="pointer-events-none absolute z-[19] w-[248vmax] h-[248vmax] rounded-full will-change-transform"
+            className="pointer-events-none absolute z-[19] w-[28vmax] h-[28vmax] rounded-full will-change-transform"
           />
 
           {/* Layer B: Smooth Expanding Destination Portal Core Centered on Chosen Letter */}
@@ -428,7 +439,7 @@ export function PortfolioPortalSection({
               opacity: 0,
               backgroundColor: destinationBg,
             }}
-            className="pointer-events-none absolute z-20 w-[242vmax] h-[242vmax] rounded-full will-change-transform"
+            className="pointer-events-none absolute z-20 w-[28vmax] h-[28vmax] rounded-full will-change-transform"
           />
 
           {/* Bottom Controls: Jump Anchor + Thin Progress Hairline */}
