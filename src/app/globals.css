@@ -523,6 +523,19 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
   animation: eq-bar 0.78s ease-in-out infinite;
 }
 
+@keyframes tour-guide-bob {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-tour-bob {
+  animation: tour-guide-bob 3.2s ease-in-out infinite;
+}
+
 @media (hover: hover) and (pointer: fine) {
   html.has-dot-ring-cursor,
   html.has-dot-ring-cursor * {

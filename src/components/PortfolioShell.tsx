@@ -22,12 +22,14 @@ import { WaifuParallaxSection } from "./parallax/WaifuParallaxSection";
 import { ContactSection } from "./sections/ContactSection";
 import { Footer } from "./layout/Footer";
 import { MobileExperienceEnhancer } from "./layout/MobileExperienceEnhancer";
+import { WaifuTourGuide } from "./ui/WaifuTourGuide";
 import type { GlassFolderCardData } from "./sections/GlassFoldersRow";
 import {
   isArchiveGalleryImage,
   isPhotographyGalleryImage,
   isShortFilmProject,
   isWaifuGalleryImage,
+  resolveWaifuStageLayout,
 } from "@/lib/works";
 
 /**
@@ -74,6 +76,9 @@ export function PortfolioShell({
   }, [signalPageReady]);
 
   const waifuImages = galleryImages.filter((img) => isWaifuGalleryImage(img));
+  const tourGuidePhoto = sectionCopy.waifu.enabled
+    ? resolveWaifuStageLayout(waifuImages).centerPhoto
+    : null;
   const photographyImages = galleryImages.filter((img) =>
     isPhotographyGalleryImage(img)
   );
@@ -359,6 +364,8 @@ export function PortfolioShell({
               doodlesVisible={doodlesVisible}
               copy={sectionCopy.contact}
               featurePhotoUrl={contactHighlightPhoto}
+              tourGuidePhotoUrl={tourGuidePhoto?.url ?? null}
+              tourGuideName={tourGuidePhoto?.title ?? null}
             />
 
             {/* 10. MINIMALIST CENTERED FOOTER */}
@@ -372,6 +379,14 @@ export function PortfolioShell({
               copy={sectionCopy.footer}
             />
           </div>
+          {/* Interactive Waifu Tour Guide (Roams #about -> #waifu, settles in #contact) */}
+          {!isPreview && (
+            <WaifuTourGuide
+              photoUrl={tourGuidePhoto?.url ?? null}
+              ownerName={siteSettings.ownerName}
+              guideName={tourGuidePhoto?.title ?? null}
+            />
+          )}
         </main>
         {!isPreview && <MobileExperienceEnhancer />}
       </LenisGsapProvider>
