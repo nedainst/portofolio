@@ -8,6 +8,7 @@ import { ImageIcon } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import type { ParallaxPhotoAsset } from "./ParallaxVisuals";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
+import { resolveWaifuStageLayout } from "@/lib/works";
 import { cn } from "@/lib/utils";
 
 if (typeof window !== "undefined") {
@@ -137,8 +138,10 @@ export function WaifuParallaxSection({
   const mobileRootRef = useRef<HTMLDivElement>(null);
 
   const count = images.length;
-  const centerPhoto = images[0] ?? null;
-  const wingPhotos = images.slice(1, 5);
+  const { centerPhoto, wingPhotos } = resolveWaifuStageLayout(images);
+  const mobileSidePhotos = wingPhotos.filter(
+    (p): p is ParallaxPhotoAsset => Boolean(p)
+  );
 
   const sectionTitle = (c.title || "Favorite Characters").trim();
   const sharedNote = (c.spotlightBody || "").trim();
@@ -146,6 +149,20 @@ export function WaifuParallaxSection({
   const showDistinctSubtitle =
     Boolean(sectionSubtitle) &&
     sectionSubtitle.toLowerCase() !== sharedNote.toLowerCase();
+
+  const centerPhotoScale = Math.max(
+    65,
+    Math.min(160, Number(c.centerPhotoScale) || 100)
+  );
+  const centerPhotoOffsetY = Math.max(
+    -100,
+    Math.min(100, Number(c.centerPhotoOffsetY) || 0)
+  );
+  const sidePhotoScale = Math.max(
+    65,
+    Math.min(140, Number(c.sidePhotoScale) || 100)
+  );
+  const showStars = c.showStars !== false;
 
   // 1. Desktop Hero-Style Sticky ScrollTrigger Parallax + Mobile Staggered Parallax
   useEffect(() => {
@@ -424,23 +441,25 @@ export function WaifuParallaxSection({
                 <div className="absolute inset-0 bg-gradient-to-b from-[#030712] via-transparent to-[#030712]" />
               </div>
 
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 w-full h-full z-[1]"
-              >
-                {WAIFU_STARS.map((star, idx) => (
-                  <circle
-                    key={idx}
-                    cx={star.x}
-                    cy={star.y}
-                    r={star.r * 0.13}
-                    fill="#E0EEFF"
-                    opacity={star.o}
-                  />
-                ))}
-              </svg>
+              {showStars && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-0 w-full h-full z-[1]"
+                >
+                  {WAIFU_STARS.map((star, idx) => (
+                    <circle
+                      key={idx}
+                      cx={star.x}
+                      cy={star.y}
+                      r={star.r * 0.13}
+                      fill="#E0EEFF"
+                      opacity={star.o}
+                    />
+                  ))}
+                </svg>
+              )}
 
               {/* LAYER 2: GIANT SANDWICHED TITLE (Rises cleanly behind center photo) */}
               <div
@@ -458,11 +477,10 @@ export function WaifuParallaxSection({
               {/* LAYER 3: FLANKING SIDE PHOTOS (Left & Right Parallax Wings) */}
               {wingPhotos.map((photo, slotIdx) => {
                 const slot = WING_SLOTS[slotIdx];
-                if (!slot) return null;
-                const realIdx = slotIdx + 1;
+                if (!slot || !photo) return null;
                 const label =
                   getRealTitle(photo.title) ||
-                  `${sectionTitle} ${String(realIdx + 1).padStart(2, "0")}`;
+                  `${sectionTitle} ${String(slotIdx + 2).padStart(2, "0")}`;
 
                 return (
                   <div
@@ -484,7 +502,12 @@ export function WaifuParallaxSection({
                       data-waifu-wing-pointer={slotIdx}
                       className="w-full h-full will-change-transform"
                     >
-                      <div className="relative w-full h-full rounded-[22px] p-2 bg-[#0b1120]/90 border border-white/14 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)]">
+                      <div
+                        style={{
+                          transform: `scale(${sidePhotoScale / 100})`,
+                        }}
+                        className="relative w-full h-full rounded-[22px] p-2 bg-[#0b1120]/90 border border-white/14 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)]"
+                      >
                         <div className="relative w-full h-full rounded-[15px] overflow-hidden bg-[#060912]">
                           <Image
                             src={photo.url}
@@ -511,7 +534,12 @@ export function WaifuParallaxSection({
                     ref={centerPointerRef}
                     className="will-change-transform"
                   >
-                    <div className="relative w-[34vw] max-w-[430px] min-w-[280px] h-[58vh] max-h-[560px] min-h-[380px] rounded-[28px] p-3 bg-[#0c1222]/95 border border-white/20 shadow-[0_40px_110px_-24px_rgba(0,0,0,0.96),0_0_80px_-30px_rgba(44,103,237,0.4)]">
+                    <div
+                      style={{
+                        transform: `translateY(${centerPhotoOffsetY}px) scale(${centerPhotoScale / 100})`,
+                      }}
+                      className="relative w-[34vw] max-w-[430px] min-w-[280px] h-[58vh] max-h-[560px] min-h-[380px] rounded-[28px] p-3 bg-[#0c1222]/95 border border-white/20 shadow-[0_40px_110px_-24px_rgba(0,0,0,0.96),0_0_80px_-30px_rgba(44,103,237,0.4)]"
+                    >
                       <div className="relative w-full h-full rounded-[20px] overflow-hidden bg-[#070b15]">
                         <Image
                           src={centerPhoto.url}
@@ -601,14 +629,13 @@ export function WaifuParallaxSection({
               )}
 
               {/* Flanking Side Photos in Staggered 2-Column Counter-Parallax */}
-              {images.length > 1 && (
+              {mobileSidePhotos.length > 0 && (
                 <div className="w-full grid grid-cols-2 gap-3.5 items-start">
-                  {images.slice(1).map((photo, idx) => {
-                    const realIdx = idx + 1;
+                  {mobileSidePhotos.map((photo, idx) => {
                     const col = idx % 2 === 0 ? "left" : "right";
                     const label =
                       getRealTitle(photo.title) ||
-                      `${sectionTitle} ${String(realIdx + 1).padStart(2, "0")}`;
+                      `${sectionTitle} ${String(idx + 2).padStart(2, "0")}`;
 
                     return (
                       <div

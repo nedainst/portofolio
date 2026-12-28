@@ -120,6 +120,10 @@ export interface SectionCopyConfig {
     annotation: string;
     spotlightTitle: string;
     spotlightBody: string;
+    centerPhotoScale?: number;
+    centerPhotoOffsetY?: number;
+    sidePhotoScale?: number;
+    showStars?: boolean;
   };
   music: {
     enabled: boolean;
@@ -338,12 +342,15 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     enabled: true,
     eyebrow: "06 / WAIFU SHOWCASE",
     title: "My Favorite Anime Waifus.",
-    subtitle:
-      "Portrait gallery of favorite anime characters arranged in layered parallax.",
+    subtitle: "",
     annotation: "character portraits in motion",
     spotlightTitle: "Favorite anime characters in one frame.",
     spotlightBody:
       "A dedicated corner for favorite anime portraits, managed directly from Studio.",
+    centerPhotoScale: 100,
+    centerPhotoOffsetY: 0,
+    sidePhotoScale: 100,
+    showStars: true,
   },
   music: {
     enabled: true,

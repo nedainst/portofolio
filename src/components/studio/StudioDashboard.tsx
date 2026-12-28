@@ -248,10 +248,10 @@ const SIDEBAR_GROUPS: Array<{
       {
         id: "waifu",
         label: "Waifu Showcase",
-        description: "Kelola foto karakter anime dan pengaturan posisi lane parallax.",
+        description: "Atur foto utama tengah, foto pinggir kiri-kanan, skala, posisi, dan teks parallax Waifu.",
         saveMode: "instant",
         icon: Sparkles,
-        keywords: "waifu anime character portrait showcase parallax",
+        keywords: "waifu anime character portrait showcase parallax tengah pinggir",
       },
       {
         id: "socials",
@@ -751,9 +751,11 @@ export function StudioDashboard({
   };
 
   useEffect(() => {
-    if (activeTab === "feedback") {
-      loadStudioFeedback();
-    }
+    if (activeTab !== "feedback") return;
+    const raf = window.requestAnimationFrame(() => {
+      void loadStudioFeedback();
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [activeTab]);
 
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
@@ -1227,11 +1229,10 @@ export function StudioDashboard({
                     },
                     {
                       num: "07",
-                      title: "Favorite Songs & Showcase",
-                      desc: "Pemutar musik vinyl, Landscape ScrollExpand & Waifu parallax.",
+                      title: "Personal Zone (Songs & Waifu)",
+                      desc: "Pemutar Favorite Songs ala Spotify/Apple Music & Waifu Hero-style parallax.",
                       actions: [
                         { label: "Songs", tab: "music" as TabId },
-                        { label: "Landscape", tab: "landscape" as TabId },
                         { label: "Waifu", tab: "waifu" as TabId },
                       ],
                     },
@@ -3915,55 +3916,153 @@ export function StudioDashboard({
                   )}
 
                   {mode === "waifu" && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        placeholder="Eyebrow"
-                        value={copyCfg.waifu.eyebrow}
-                        onChange={(e) =>
-                          patchCopy("waifu", { eyebrow: e.target.value })
-                        }
-                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
-                      />
-                      <input
-                        placeholder="Section Title"
-                        value={copyCfg.waifu.title}
-                        onChange={(e) =>
-                          patchCopy("waifu", { title: e.target.value })
-                        }
-                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
-                      />
-                      <input
-                        placeholder="Subtitle"
-                        value={copyCfg.waifu.subtitle}
-                        onChange={(e) =>
-                          patchCopy("waifu", { subtitle: e.target.value })
-                        }
-                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
-                      />
-                      <input
-                        placeholder="Hand-drawn Annotation"
-                        value={copyCfg.waifu.annotation}
-                        onChange={(e) =>
-                          patchCopy("waifu", { annotation: e.target.value })
-                        }
-                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
-                      />
-                      <input
-                        placeholder="Spotlight Heading"
-                        value={copyCfg.waifu.spotlightTitle}
-                        onChange={(e) =>
-                          patchCopy("waifu", { spotlightTitle: e.target.value })
-                        }
-                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
-                      />
-                      <input
-                        placeholder="Spotlight Description"
-                        value={copyCfg.waifu.spotlightBody}
-                        onChange={(e) =>
-                          patchCopy("waifu", { spotlightBody: e.target.value })
-                        }
-                        className="px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm sm:col-span-2"
-                      />
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label className="space-y-1.5 sm:col-span-2">
+                          <span className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+                            Judul Raksasa (di belakang foto tengah)
+                          </span>
+                          <input
+                            placeholder="Contoh: MBG Guwah BTW"
+                            value={copyCfg.waifu.title}
+                            onChange={(e) =>
+                              patchCopy("waifu", { title: e.target.value })
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                          />
+                        </label>
+                        <label className="space-y-1.5">
+                          <span className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+                            Catatan / Quote Bawah
+                          </span>
+                          <input
+                            placeholder="Contoh: Imupp banget..."
+                            value={copyCfg.waifu.spotlightBody}
+                            onChange={(e) =>
+                              patchCopy("waifu", {
+                                spotlightBody: e.target.value,
+                              })
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                          />
+                        </label>
+                        <label className="space-y-1.5">
+                          <span className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+                            Sub-catatan Opsional
+                          </span>
+                          <input
+                            placeholder="Kosongkan jika tidak perlu"
+                            value={copyCfg.waifu.subtitle}
+                            onChange={(e) =>
+                              patchCopy("waifu", { subtitle: e.target.value })
+                            }
+                            className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                          />
+                        </label>
+                      </div>
+
+                      {/* Hero-Style Parallax Stage Scale & Position Sliders */}
+                      <div className="pt-3 border-t border-ink/12 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <label className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-ink">
+                              Skala Foto Tengah
+                            </span>
+                            <span className="font-mono text-[11px] text-muted tabular-nums">
+                              {copyCfg.waifu.centerPhotoScale ?? 100}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={65}
+                            max={160}
+                            step={5}
+                            value={copyCfg.waifu.centerPhotoScale ?? 100}
+                            onChange={(e) =>
+                              patchCopy("waifu", {
+                                centerPhotoScale: Number(e.target.value),
+                              })
+                            }
+                            className="w-full accent-[#2c67ed]"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-ink">
+                              Posisi Vertikal Tengah
+                            </span>
+                            <span className="font-mono text-[11px] text-muted tabular-nums">
+                              {copyCfg.waifu.centerPhotoOffsetY ?? 0}px
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-100}
+                            max={100}
+                            step={5}
+                            value={copyCfg.waifu.centerPhotoOffsetY ?? 0}
+                            onChange={(e) =>
+                              patchCopy("waifu", {
+                                centerPhotoOffsetY: Number(e.target.value),
+                              })
+                            }
+                            className="w-full accent-[#2c67ed]"
+                          />
+                        </label>
+
+                        <label className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-ink">
+                              Skala Foto Pinggir
+                            </span>
+                            <span className="font-mono text-[11px] text-muted tabular-nums">
+                              {copyCfg.waifu.sidePhotoScale ?? 100}%
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={65}
+                            max={140}
+                            step={5}
+                            value={copyCfg.waifu.sidePhotoScale ?? 100}
+                            onChange={(e) =>
+                              patchCopy("waifu", {
+                                sidePhotoScale: Number(e.target.value),
+                              })
+                            }
+                            className="w-full accent-[#2c67ed]"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <Toggle
+                          label="Tampilkan Bintang Latar Malam"
+                          checked={copyCfg.waifu.showStars !== false}
+                          onChange={(v) =>
+                            patchCopy("waifu", { showStars: v })
+                          }
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patchCopy("waifu", {
+                              centerPhotoScale: 100,
+                              centerPhotoOffsetY: 0,
+                              sidePhotoScale: 100,
+                              showStars: true,
+                            })
+                          }
+                          className="px-3 py-1.5 rounded-lg border border-ink/20 text-[11px] font-mono text-muted hover:text-ink hover:bg-canvas transition-colors"
+                        >
+                          Reset Ukuran
+                        </button>
+                      </div>
+
+                      <p className="text-[11px] text-muted leading-relaxed">
+                        Atur slot tiap foto lewat dropdown posisi di daftar bawah: <strong>Tengah (Foto Utama)</strong> tampil di tengah depan judul, sedangkan 4 slot <strong>Pinggir (Kiri/Kanan Atas &amp; Bawah)</strong> mengapit di sisi layar dengan efek parallax. Foto berlabel <strong>Auto (Urutan)</strong> otomatis mengisi slot kosong sesuai urutan.
+                      </p>
                     </div>
                   )}
 
@@ -4097,7 +4196,7 @@ export function StudioDashboard({
                     {mode === "landscape"
                       ? "Upload Landscape Photo (16:9 / 21:9)"
                       : mode === "waifu"
-                        ? "Upload Waifu Anime Photo (Portrait 3:4 / 4:5)"
+                        ? "Upload Foto Waifu (Foto Utama Tengah / Pinggir Kiri-Kanan, mendukung GIF)"
                         : mode === "photography"
                           ? "Upload Photography Photo"
                           : "Upload Visual Archive / Documentation Photo"}

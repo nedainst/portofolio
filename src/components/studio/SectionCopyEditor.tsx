@@ -247,15 +247,13 @@ const SECTION_GROUPS: Array<{
   {
     key: "waifu",
     tabLabel: "Waifu Showcase",
-    title: "Waifu Anime Parallax Showcase",
+    title: "Waifu Hero-Style Parallax Showcase (#waifu)",
     description:
-      "Atur judul, subtitle, dan teks Spotlight untuk section Waifu Showcase.",
+      "Atur judul raksasa di belakang foto tengah, catatan bawah, dan sub-catatan untuk section Waifu Showcase.",
     fields: [
-      { field: "title", label: "Main Heading" },
-      { field: "subtitle", label: "Right Column Subtitle", multiline: true },
-      { field: "annotation", label: "Right Note" },
-      { field: "spotlightTitle", label: "Spotlight Band Headline", multiline: true },
-      { field: "spotlightBody", label: "Spotlight Band Description", multiline: true },
+      { field: "title", label: "Judul Raksasa (di belakang foto tengah)" },
+      { field: "spotlightBody", label: "Catatan / Quote Bawah", multiline: true },
+      { field: "subtitle", label: "Sub-catatan Opsional", multiline: true },
     ],
   },
   {
