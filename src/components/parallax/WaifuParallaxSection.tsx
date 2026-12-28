@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ImageIcon, Maximize2 } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
-import { PhotoLightbox, type LightboxPhotoItem } from "../ui/PhotoLightbox";
 import type { ParallaxPhotoAsset } from "./ParallaxVisuals";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { cn } from "@/lib/utils";
@@ -47,7 +46,7 @@ const WAIFU_STARS = [
   { x: 86, y: 78, r: 1.2, o: 0.46 },
 ];
 
-// Deterministic wing positions for up to 4 flanking side photos around the centerpiece
+// Deterministic wing positions for flanking side photos around the centerpiece
 interface WingSlotConfig {
   positionClass: string;
   sizeClass: string;
@@ -102,14 +101,11 @@ const WING_SLOTS: WingSlotConfig[] = [
 ];
 
 /**
- * Hero-Style Multi-Depth Waifu Parallax Stage (#waifu):
- * - Mirrors HeroSection's signature sticky parallax architecture:
- *   glowing moonlit night aura -> giant sandwiched typography -> centerpiece portrait
- *   flanked by multi-depth floating side photos on the left & right edges
- * - All artwork (portrait fanart, 16:9 art, animated GIFs) renders 100% uncropped inside
- *   crisp dark gallery frames with zero text colliding over images
+ * Pure Hero-Style Multi-Depth Waifu Parallax Stage (#waifu):
+ * - Mirrors HeroSection's sticky parallax architecture with centerpiece portrait
+ *   and flanking side photos on the left & right edges
+ * - Pure visual showcase (no photo preview lightbox or gallery buttons)
  * - Smooth Lenis-synced ScrollTrigger parallax (scrub: 0.15) + 60fps desktop mouse depth
- * - Dedicated clean staggered mobile layout with zero overlap or horizontal overflow
  */
 export function WaifuParallaxSection({
   enabled = true,
@@ -124,8 +120,6 @@ export function WaifuParallaxSection({
   const c = copy ?? DEFAULT_SECTION_COPY.waifu;
   const { gsapEnabled, parallaxEnabled, reducedMotion } = useAnimationConfig();
   const shouldParallax = gsapEnabled && parallaxEnabled && !reducedMotion;
-
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   // Desktop sticky parallax ScrollTrigger refs
   const runwayRef = useRef<HTMLDivElement>(null);
@@ -145,7 +139,6 @@ export function WaifuParallaxSection({
   const count = images.length;
   const centerPhoto = images[0] ?? null;
   const wingPhotos = images.slice(1, 5);
-  const extraPhotos = images.slice(5);
 
   const sectionTitle = (c.title || "Favorite Characters").trim();
   const sharedNote = (c.spotlightBody || "").trim();
@@ -153,22 +146,6 @@ export function WaifuParallaxSection({
   const showDistinctSubtitle =
     Boolean(sectionSubtitle) &&
     sectionSubtitle.toLowerCase() !== sharedNote.toLowerCase();
-
-  const lightboxImages: LightboxPhotoItem[] = useMemo(
-    () =>
-      images.map((photo, idx) => {
-        const customTitle = getRealTitle(photo.title);
-        const serial = `${String(idx + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
-        return {
-          id: photo.id,
-          url: photo.url,
-          title: customTitle || `${sectionTitle} (${serial})`,
-          description: (photo.description || sharedNote || "").trim() || null,
-          category: photo.category,
-        };
-      }),
-    [images, count, sectionTitle, sharedNote]
-  );
 
   // 1. Desktop Hero-Style Sticky ScrollTrigger Parallax + Mobile Staggered Parallax
   useEffect(() => {
@@ -430,7 +407,7 @@ export function WaifuParallaxSection({
               ref={stageRef}
               className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center justify-center bg-[#030712]"
             >
-              {/* LAYER 1: NIGHT ATMOSPHERE + AMBIENT COLOR AURA + STARS */}
+              {/* LAYER 1: NIGHT ATMOSPHERE + STARS */}
               <div
                 ref={auraScrollRef}
                 aria-hidden="true"
@@ -444,16 +421,6 @@ export function WaifuParallaxSection({
                   }}
                   className="absolute inset-0"
                 />
-                {centerPhoto && (
-                  <Image
-                    src={centerPhoto.url}
-                    alt=""
-                    fill
-                    sizes="50vw"
-                    unoptimized={isGifUrl(centerPhoto.url)}
-                    className="object-cover scale-115 blur-3xl opacity-[0.18] saturate-150"
-                  />
-                )}
                 <div className="absolute inset-0 bg-gradient-to-b from-[#030712] via-transparent to-[#030712]" />
               </div>
 
@@ -507,7 +474,7 @@ export function WaifuParallaxSection({
                         : `rotate(${slot.initialRotate}deg)`,
                     }}
                     className={cn(
-                      "absolute will-change-transform",
+                      "pointer-events-none absolute will-change-transform",
                       slot.positionClass,
                       slot.sizeClass,
                       slot.zIndexClass
@@ -517,33 +484,18 @@ export function WaifuParallaxSection({
                       data-waifu-wing-pointer={slotIdx}
                       className="w-full h-full will-change-transform"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIdx(realIdx)}
-                        aria-label={`Inspect ${label}`}
-                        className="group relative block w-full h-full rounded-[22px] p-2 bg-[#0b1120]/90 border border-white/14 hover:border-[#2c67ed]/75 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)] hover:scale-[1.04] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
-                      >
+                      <div className="relative w-full h-full rounded-[22px] p-2 bg-[#0b1120]/90 border border-white/14 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)]">
                         <div className="relative w-full h-full rounded-[15px] overflow-hidden bg-[#060912]">
-                          {/* Subtle matte backdrop behind uncropped side print */}
-                          <Image
-                            src={photo.url}
-                            alt=""
-                            aria-hidden="true"
-                            fill
-                            sizes="280px"
-                            unoptimized={isGifUrl(photo.url)}
-                            className="pointer-events-none object-cover scale-115 blur-xl opacity-25"
-                          />
                           <Image
                             src={photo.url}
                             alt={label}
                             fill
                             sizes="(max-width: 1280px) 22vw, 285px"
                             unoptimized={isGifUrl(photo.url)}
-                            className="relative z-10 object-contain p-1 transition-transform duration-500 group-hover:scale-[1.03]"
+                            className="object-contain p-1"
                           />
                         </div>
-                      </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -553,28 +505,14 @@ export function WaifuParallaxSection({
               {centerPhoto && (
                 <div
                   ref={centerScrollRef}
-                  className="relative z-[12] flex flex-col items-center justify-center will-change-transform"
+                  className="pointer-events-none relative z-[12] flex flex-col items-center justify-center will-change-transform"
                 >
                   <div
                     ref={centerPointerRef}
                     className="will-change-transform"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIdx(0)}
-                      aria-label={`Inspect ${getRealTitle(centerPhoto.title) || sectionTitle}`}
-                      className="group relative block w-[34vw] max-w-[430px] min-w-[280px] h-[58vh] max-h-[560px] min-h-[380px] rounded-[28px] p-3 bg-[#0c1222]/95 border border-white/20 hover:border-[#2c67ed]/80 shadow-[0_40px_110px_-24px_rgba(0,0,0,0.96),0_0_80px_-30px_rgba(44,103,237,0.4)] hover:scale-[1.02] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
-                    >
+                    <div className="relative w-[34vw] max-w-[430px] min-w-[280px] h-[58vh] max-h-[560px] min-h-[380px] rounded-[28px] p-3 bg-[#0c1222]/95 border border-white/20 shadow-[0_40px_110px_-24px_rgba(0,0,0,0.96),0_0_80px_-30px_rgba(44,103,237,0.4)]">
                       <div className="relative w-full h-full rounded-[20px] overflow-hidden bg-[#070b15]">
-                        <Image
-                          src={centerPhoto.url}
-                          alt=""
-                          aria-hidden="true"
-                          fill
-                          sizes="430px"
-                          unoptimized={isGifUrl(centerPhoto.url)}
-                          className="pointer-events-none object-cover scale-115 blur-2xl opacity-25"
-                        />
                         <Image
                           src={centerPhoto.url}
                           alt={getRealTitle(centerPhoto.title) || sectionTitle}
@@ -582,64 +520,32 @@ export function WaifuParallaxSection({
                           priority
                           sizes="(max-width: 1280px) 36vw, 430px"
                           unoptimized={isGifUrl(centerPhoto.url)}
-                          className="relative z-10 object-contain p-1.5 drop-shadow-[0_18px_36px_rgba(0,0,0,0.5)] transition-transform duration-500 group-hover:scale-[1.025]"
+                          className="object-contain p-1.5 drop-shadow-[0_18px_36px_rgba(0,0,0,0.5)]"
                         />
                       </div>
-                    </button>
+                    </div>
                   </div>
                 </div>
               )}
 
-              {/* LAYER 5: CLEAN BOTTOM CAPTION & FULLSCREEN TRIGGER (Never collides with photos) */}
-              <div
-                ref={captionScrollRef}
-                className="absolute inset-x-0 bottom-7 lg:bottom-9 z-[20] flex flex-col items-center justify-center gap-3 px-6 text-center pointer-events-none will-change-transform"
-              >
-                {sharedNote && (
-                  <p className="font-editorial italic text-xl lg:text-2xl text-zinc-200 drop-shadow-[0_4px_18px_rgba(3,7,18,0.95)]">
-                    &ldquo;{sharedNote}&rdquo;
-                  </p>
-                )}
-                {showDistinctSubtitle && (
-                  <p className="text-xs sm:text-sm text-zinc-400 max-w-md">
-                    {sectionSubtitle}
-                  </p>
-                )}
-
-                <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIdx(0)}
-                    className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-white/[0.08] hover:bg-[#2c67ed] backdrop-blur-md border border-white/15 hover:border-[#2c67ed] text-white text-xs font-semibold transition-all"
-                  >
-                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Inspect Gallery ({count})</span>
-                  </button>
-
-                  {extraPhotos.length > 0 &&
-                    extraPhotos.map((extra, extraIdx) => {
-                      const fullIndex = extraIdx + 5;
-                      return (
-                        <button
-                          key={`extra-${extra.id}`}
-                          type="button"
-                          onClick={() => setLightboxIdx(fullIndex)}
-                          aria-label={`Inspect photo ${fullIndex + 1}`}
-                          className="relative w-10 h-10 rounded-full overflow-hidden border border-white/25 hover:border-[#2c67ed] hover:scale-110 transition-all"
-                        >
-                          <Image
-                            src={extra.url}
-                            alt=""
-                            fill
-                            sizes="40px"
-                            unoptimized={isGifUrl(extra.url)}
-                            className="object-cover object-top"
-                          />
-                        </button>
-                      );
-                    })}
+              {/* LAYER 5: CLEAN BOTTOM CAPTION (No preview buttons) */}
+              {(sharedNote || showDistinctSubtitle) && (
+                <div
+                  ref={captionScrollRef}
+                  className="pointer-events-none absolute inset-x-0 bottom-8 lg:bottom-10 z-[20] flex flex-col items-center justify-center gap-2 px-6 text-center will-change-transform"
+                >
+                  {sharedNote && (
+                    <p className="font-editorial italic text-xl lg:text-2xl text-zinc-200 drop-shadow-[0_4px_18px_rgba(3,7,18,0.95)]">
+                      &ldquo;{sharedNote}&rdquo;
+                    </p>
+                  )}
+                  {showDistinctSubtitle && (
+                    <p className="text-xs sm:text-sm text-zinc-400 max-w-md">
+                      {sectionSubtitle}
+                    </p>
+                  )}
                 </div>
-              </div>
+              )}
 
               {/* Seamless Top & Bottom Blend into Personal Dark Zone */}
               <div
@@ -679,32 +585,18 @@ export function WaifuParallaxSection({
               {/* Centerpiece Photo */}
               {centerPhoto && (
                 <div data-mob-center className="w-full will-change-transform">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIdx(0)}
-                    aria-label={`Inspect ${getRealTitle(centerPhoto.title) || sectionTitle}`}
-                    className="block w-full aspect-[4/5] rounded-[24px] p-2.5 bg-[#0c1222]/95 border border-white/18 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
-                  >
+                  <div className="w-full aspect-[4/5] rounded-[24px] p-2.5 bg-[#0c1222]/95 border border-white/18 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)]">
                     <div className="relative w-full h-full rounded-[16px] overflow-hidden bg-[#070b15]">
-                      <Image
-                        src={centerPhoto.url}
-                        alt=""
-                        aria-hidden="true"
-                        fill
-                        sizes="90vw"
-                        unoptimized={isGifUrl(centerPhoto.url)}
-                        className="pointer-events-none object-cover scale-115 blur-xl opacity-25"
-                      />
                       <Image
                         src={centerPhoto.url}
                         alt={getRealTitle(centerPhoto.title) || sectionTitle}
                         fill
                         sizes="90vw"
                         unoptimized={isGifUrl(centerPhoto.url)}
-                        className="relative z-10 object-contain p-1.5"
+                        className="object-contain p-1.5"
                       />
                     </div>
-                  </button>
+                  </div>
                 </div>
               )}
 
@@ -727,57 +619,27 @@ export function WaifuParallaxSection({
                           col === "right" && "mt-6"
                         )}
                       >
-                        <button
-                          type="button"
-                          onClick={() => setLightboxIdx(realIdx)}
-                          aria-label={`Inspect ${label}`}
-                          className="block w-full aspect-square rounded-[20px] p-2 bg-[#0b1120]/90 border border-white/14 shadow-[0_18px_45px_-16px_rgba(0,0,0,0.88)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
-                        >
+                        <div className="w-full aspect-square rounded-[20px] p-2 bg-[#0b1120]/90 border border-white/14 shadow-[0_18px_45px_-16px_rgba(0,0,0,0.88)]">
                           <div className="relative w-full h-full rounded-[13px] overflow-hidden bg-[#060912]">
-                            <Image
-                              src={photo.url}
-                              alt=""
-                              aria-hidden="true"
-                              fill
-                              sizes="44vw"
-                              unoptimized={isGifUrl(photo.url)}
-                              className="pointer-events-none object-cover scale-115 blur-lg opacity-25"
-                            />
                             <Image
                               src={photo.url}
                               alt={label}
                               fill
                               sizes="44vw"
                               unoptimized={isGifUrl(photo.url)}
-                              className="relative z-10 object-contain p-1"
+                              className="object-contain p-1"
                             />
                           </div>
-                        </button>
+                        </div>
                       </div>
                     );
                   })}
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={() => setLightboxIdx(0)}
-                className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#2c67ed] hover:bg-[#1d4ed8] text-white text-xs font-semibold brand-blue-glow transition-all"
-              >
-                <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Inspect Full Gallery ({count})</span>
-              </button>
             </div>
           </div>
         </>
       )}
-
-      <PhotoLightbox
-        images={lightboxImages}
-        index={lightboxIdx}
-        onIndexChange={setLightboxIdx}
-        onClose={() => setLightboxIdx(null)}
-      />
     </section>
   );
 }
