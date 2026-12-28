@@ -7,6 +7,8 @@ import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
 import { cn } from "@/lib/utils";
 
+const TOUR_SETTLED_EVENT = "portfolio:waifu-tour-settled";
+
 interface TourStop {
   id: string;
   side: "left" | "right";
@@ -32,11 +34,10 @@ function isGifUrl(url: string): boolean {
 
 /**
  * Clean Bottom-Corner Waifu Tour Guide Companion:
- * - Uses the exact centerpiece photo from Waifu Showcase (borderless cutout look)
- * - Appears starting at #about and smoothly glides left <-> right along the bottom corners
- *   as you scroll through each section (zero content obstruction)
- * - Politely hides on Hero (#home) and zoom portals (#portfolio-portal, #personal-portal)
- * - Hands off cleanly to WaifuTourGuideDock inside #contact (Upvote & Feedback) so she settles there permanently
+ * - Separated outer glide wrapper (horizontal left<->right translate3d) & inner presence wrapper
+ *   (smooth duck-down / pop-up on Hero, Portofolio portal, Personal portal, and Contact handoff)
+ * - Never snaps via `visibility: hidden`, and pre-stages the upcoming side while hidden inside portals
+ * - Syncs via TOUR_SETTLED_EVENT with WaifuTourGuideDock so there are NEVER two duplicate Waifus visible
  */
 export function WaifuTourGuide({
   photoUrl,
@@ -56,6 +57,11 @@ export function WaifuTourGuide({
   const [reactionIdx, setReactionIdx] = useState<number | null>(null);
   const [hopPulse, setHopPulse] = useState(false);
 
+  // Keep last visible stop text/side during smooth exit duck-down so she never jumps sideways mid-fade
+  const [renderedStopId, setRenderedStopId] = useState<string>("about");
+  const [skipHorizontalGlide, setSkipHorizontalGlide] = useState(false);
+
+  const prevHiddenRef = useRef<boolean>(true);
   const reactionTimerRef = useRef<number | null>(null);
   const hopTimerRef = useRef<number | null>(null);
 
@@ -72,7 +78,7 @@ export function WaifuTourGuide({
       {
         id: "home",
         side: "right",
-        bottomOffset: 20,
+        bottomOffset: 22,
         tilt: 0,
         zone: "dark",
         hidden: true,
@@ -91,7 +97,7 @@ export function WaifuTourGuide({
       {
         id: "experience",
         side: "left",
-        bottomOffset: 28,
+        bottomOffset: 26,
         tilt: 4,
         zone: "dark",
         label: "Journey",
@@ -99,8 +105,9 @@ export function WaifuTourGuide({
       },
       {
         id: "portfolio-portal",
+        // Pre-stage on right so emerging into #portfolio-content pops straight up without sliding sideways
         side: "right",
-        bottomOffset: 22,
+        bottomOffset: 24,
         tilt: 0,
         zone: "dark",
         hidden: true,
@@ -119,7 +126,7 @@ export function WaifuTourGuide({
       {
         id: "archive",
         side: "left",
-        bottomOffset: 28,
+        bottomOffset: 26,
         tilt: 4,
         zone: "light",
         label: "Memory Archive",
@@ -154,8 +161,9 @@ export function WaifuTourGuide({
       },
       {
         id: "personal-portal",
+        // Pre-stage on left so emerging into #music pops straight up cleanly
         side: "left",
-        bottomOffset: 24,
+        bottomOffset: 26,
         tilt: 0,
         zone: "light",
         hidden: true,
@@ -211,10 +219,15 @@ export function WaifuTourGuide({
 
     const detectActiveStop = () => {
       rafId = 0;
-      const anchorY = window.innerHeight * 0.48;
+      const vh = window.innerHeight;
+      const anchorY = vh * 0.5;
       let matchedId = "home";
 
+      // 1. Check standard sections in top-to-bottom order
       for (const stop of stops) {
+        if (stop.id === "portfolio-portal" || stop.id === "personal-portal") {
+          continue;
+        }
         const el = document.getElementById(stop.id);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
@@ -223,15 +236,52 @@ export function WaifuTourGuide({
         }
       }
 
+      // 2. Smoothly duck away slightly BEFORE and DURING both zoom portals
+      //    so she exits gracefully before the big word locks sticky and pops up cleanly after it exits
+      const portalIds = ["portfolio-portal", "personal-portal"];
+      for (const pid of portalIds) {
+        const pel = document.getElementById(pid);
+        if (!pel) continue;
+        const pr = pel.getBoundingClientRect();
+        if (pr.top <= vh * 0.72 && pr.bottom >= vh * 0.28) {
+          matchedId = pid;
+          break;
+        }
+      }
+
+      // 3. Hand off seamlessly into WaifuTourGuideDock once the dock slot inside #contact nears view
+      const dockEl = document.getElementById("waifu-tour-dock");
       const contactEl = document.getElementById("contact");
-      if (contactEl) {
-        const cRect = contactEl.getBoundingClientRect();
-        if (cRect.top <= window.innerHeight * 0.72) {
+      if (dockEl) {
+        const dr = dockEl.getBoundingClientRect();
+        if (dr.top <= vh * 0.94) {
+          matchedId = "contact";
+        }
+      } else if (contactEl) {
+        const cr = contactEl.getBoundingClientRect();
+        if (cr.top <= vh * 0.45) {
           matchedId = "contact";
         }
       }
 
+      const isNowHidden =
+        matchedId === "home" ||
+        matchedId === "portfolio-portal" ||
+        matchedId === "personal-portal" ||
+        matchedId === "contact";
+
+      if (!isNowHidden && prevHiddenRef.current) {
+        // Emerging out of a portal/Hero/Contact: position silently on the new side so she pops straight up
+        setSkipHorizontalGlide(true);
+      } else if (!isNowHidden) {
+        setSkipHorizontalGlide(false);
+      }
+      prevHiddenRef.current = isNowHidden;
+
       setActiveStopId((prev) => (prev === matchedId ? prev : matchedId));
+      if (!isNowHidden) {
+        setRenderedStopId((prev) => (prev === matchedId ? prev : matchedId));
+      }
     };
 
     const scheduleDetect = () => {
@@ -249,6 +299,14 @@ export function WaifuTourGuide({
       window.removeEventListener("resize", scheduleDetect);
     };
   }, [photoUrl, stops]);
+
+  // Broadcast settled state to WaifuTourGuideDock inside #contact for zero-clone smooth handoff
+  const isSettledInContact = activeStopId === "contact";
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent(TOUR_SETTLED_EVENT, { detail: isSettledInContact })
+    );
+  }, [isSettledInContact]);
 
   useEffect(() => {
     return () => {
@@ -273,27 +331,49 @@ export function WaifuTourGuide({
   if (!photoUrl || introActive || !introRevealed) return null;
 
   const activeStop = stops.find((s) => s.id === activeStopId) ?? stops[0];
+  const displayStop =
+    !activeStop.hidden && !activeStop.settled
+      ? activeStop
+      : (stops.find((s) => s.id === renderedStopId) ?? stops[1]);
+
   const isFloatingHidden = Boolean(activeStop.hidden || activeStop.settled);
   const isMobile = viewportWidth < 640;
 
+  // Always keep displayStop.side while ducking down so she NEVER jumps horizontally mid-fade
+  const targetSide = displayStop.side;
   const marginX = isMobile ? 12 : 24;
   const widgetApproxWidth = isMobile ? 248 : 326;
   const xPos =
-    activeStop.side === "left"
+    targetSide === "left"
       ? marginX
       : Math.max(marginX, viewportWidth - widgetApproxWidth - marginX);
-  const yPos = -(isMobile ? 16 : activeStop.bottomOffset);
+  const yPos = -(isMobile ? 16 : displayStop.bottomOffset);
 
-  const isDarkBubble = activeStop.zone === "dark";
+  const isDarkBubble = displayStop.zone === "dark";
   const activeText =
-    reactionIdx !== null ? TAP_REACTIONS[reactionIdx] : activeStop.message;
+    reactionIdx !== null ? TAP_REACTIONS[reactionIdx] : displayStop.message;
 
-  if (minimized && !isFloatingHidden) {
+  if (minimized) {
     return (
-      <div className="fixed bottom-5 right-5 z-[46]">
+      <div
+        style={{
+          opacity: isFloatingHidden ? 0 : 1,
+          transform: isFloatingHidden
+            ? "translate3d(0, 28px, 0) scale(0.8)"
+            : "translate3d(0, 0, 0) scale(1)",
+          transition: reducedMotion
+            ? "opacity 200ms ease"
+            : "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease",
+        }}
+        className={cn(
+          "fixed bottom-5 right-5 z-[46]",
+          isFloatingHidden ? "pointer-events-none" : "pointer-events-auto"
+        )}
+      >
         <button
           type="button"
           onClick={() => setMinimized(false)}
+          tabIndex={isFloatingHidden ? -1 : 0}
           aria-label="Tampilkan Tour Guide"
           className={cn(
             "group relative w-12 h-12 rounded-full p-0.5 border shadow-xl active:scale-95 transition-all",
@@ -321,24 +401,32 @@ export function WaifuTourGuide({
   }
 
   return (
+    /* OUTER LAYER: Smooth horizontal left <-> right glide across bottom corners */
     <div
       aria-live="polite"
       style={{
         transform: `translate3d(${xPos}px, ${yPos}px, 0px)`,
-        opacity: isFloatingHidden ? 0 : 1,
-        transition: reducedMotion
-          ? "opacity 200ms ease"
-          : "transform 780ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease",
+        transition:
+          reducedMotion || skipHorizontalGlide
+            ? "transform 0ms linear"
+            : "transform 760ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
-      className={cn(
-        "fixed left-0 bottom-0 z-[46] pointer-events-none select-none will-change-transform",
-        isFloatingHidden && "invisible"
-      )}
+      className="fixed left-0 bottom-0 z-[46] pointer-events-none select-none will-change-transform"
     >
+      {/* INNER LAYER: Silky vertical duck-down / pop-up entrance & exit (never snaps invisible!) */}
       <div
+        style={{
+          opacity: isFloatingHidden ? 0 : 1,
+          transform: isFloatingHidden
+            ? "translate3d(0, 44px, 0) scale(0.86)"
+            : "translate3d(0, 0, 0) scale(1)",
+          transition: reducedMotion
+            ? "opacity 220ms ease"
+            : "transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease",
+        }}
         className={cn(
-          "flex items-end gap-2 sm:gap-2.5",
-          activeStop.side === "left" ? "flex-row" : "flex-row-reverse"
+          "flex items-end gap-2 sm:gap-2.5 will-change-transform",
+          targetSide === "left" ? "flex-row" : "flex-row-reverse"
         )}
       >
         {/* Clean Borderless Waifu Cutout Portrait Sprite */}
@@ -346,17 +434,21 @@ export function WaifuTourGuide({
           style={{
             transform: hopPulse
               ? "translate3d(0, -14px, 0) scale(1.07)"
-              : `rotate(${reducedMotion ? 0 : activeStop.tilt}deg)`,
+              : `rotate(${reducedMotion ? 0 : displayStop.tilt}deg)`,
             transition: reducedMotion
               ? "none"
               : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
-          className="relative shrink-0 pointer-events-auto"
+          className={cn(
+            "relative shrink-0",
+            isFloatingHidden ? "pointer-events-none" : "pointer-events-auto"
+          )}
         >
           <div className={cn(!reducedMotion && "animate-tour-bob")}>
             <button
               type="button"
               onClick={handleAvatarTap}
+              tabIndex={isFloatingHidden ? -1 : 0}
               aria-label={`Interaksi dengan ${displayName}`}
               className="relative block w-[72px] h-[94px] sm:w-[96px] sm:h-[124px] active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed] rounded-2xl"
             >
@@ -381,7 +473,8 @@ export function WaifuTourGuide({
         {/* Adaptive Speech Bubble */}
         <div
           className={cn(
-            "pointer-events-auto relative w-[172px] sm:w-[224px] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border backdrop-blur-xl shadow-xl transition-colors duration-300 mb-2",
+            "relative w-[172px] sm:w-[224px] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border backdrop-blur-xl shadow-xl transition-colors duration-300 mb-2",
+            isFloatingHidden ? "pointer-events-none" : "pointer-events-auto",
             isDarkBubble
               ? "bg-[#0b1222]/90 border-white/15 text-zinc-100"
               : "bg-white/95 border-zinc-200/95 text-zinc-900"
@@ -396,13 +489,14 @@ export function WaifuTourGuide({
                   isDarkBubble ? "text-blue-300" : "text-[#2c67ed]"
                 )}
               >
-                {activeStop.label}
+                {displayStop.label}
               </span>
             </span>
 
             <button
               type="button"
               onClick={() => setMinimized(true)}
+              tabIndex={isFloatingHidden ? -1 : 0}
               aria-label="Sembunyikan Tour Guide sementara"
               className={cn(
                 "w-5 h-5 rounded-full inline-flex items-center justify-center transition-colors shrink-0",
@@ -416,7 +510,7 @@ export function WaifuTourGuide({
           </div>
 
           <p
-            key={`${activeStop.id}-${reactionIdx ?? "base"}`}
+            key={`${displayStop.id}-${reactionIdx ?? "base"}`}
             className={cn(
               "text-[11px] sm:text-xs leading-relaxed font-medium",
               isDarkBubble ? "text-zinc-200" : "text-zinc-700"
@@ -432,7 +526,8 @@ export function WaifuTourGuide({
 
 /**
  * Settled Resting Perch inside #contact (Upvote & Feedback):
- * Once the visitor reaches Upvote & Feedback, the Tour Guide settles permanently here.
+ * Stays quietly tucked until the floating Tour Guide hands off at #contact,
+ * then smoothly pops into place so there are NEVER two duplicate Waifus on screen at once.
  */
 export function WaifuTourGuideDock({
   photoUrl,
@@ -442,7 +537,17 @@ export function WaifuTourGuideDock({
   guideName?: string | null;
 }) {
   const { scrollTo, reducedMotion } = useAnimationConfig();
+  const [arrived, setArrived] = useState(false);
   const [tapped, setTapped] = useState(false);
+
+  useEffect(() => {
+    const onSettled = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      setArrived(Boolean(custom.detail));
+    };
+    window.addEventListener(TOUR_SETTLED_EVENT, onSettled);
+    return () => window.removeEventListener(TOUR_SETTLED_EVENT, onSettled);
+  }, []);
 
   if (!photoUrl) return null;
 
@@ -454,56 +559,76 @@ export function WaifuTourGuideDock({
       : "Tour Guide";
 
   return (
-    <div className="mt-8 sm:mt-10 rounded-2xl light-elevated-card p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6">
-      <div className="flex items-center gap-4 min-w-0">
+    <div id="waifu-tour-dock" className="mt-8 sm:mt-10">
+      <div
+        style={{
+          opacity: arrived ? 1 : 0,
+          transform: arrived
+            ? "translate3d(0, 0, 0) scale(1)"
+            : "translate3d(0, 26px, 0) scale(0.95)",
+          transition: reducedMotion
+            ? "opacity 220ms ease"
+            : arrived
+              ? "transform 540ms cubic-bezier(0.22, 1, 0.36, 1) 90ms, opacity 420ms ease 90ms"
+              : "transform 320ms ease-in, opacity 240ms ease-in",
+        }}
+        className={cn(
+          "rounded-2xl light-elevated-card p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 will-change-transform",
+          !arrived && "pointer-events-none"
+        )}
+      >
+        <div className="flex items-center gap-4 min-w-0">
+          <button
+            type="button"
+            onClick={() => setTapped((prev) => !prev)}
+            tabIndex={arrived ? 0 : -1}
+            aria-label={`Sapa ${displayName}`}
+            className={cn(
+              "relative shrink-0 w-16 h-22 sm:w-20 sm:h-26 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed] rounded-xl",
+              !reducedMotion && "animate-tour-bob"
+            )}
+          >
+            <Image
+              src={photoUrl}
+              alt={displayName}
+              fill
+              sizes="88px"
+              unoptimized={isGifUrl(photoUrl)}
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, black 82%, transparent 100%)",
+                maskImage:
+                  "linear-gradient(to bottom, black 82%, transparent 100%)",
+              }}
+              className="object-contain object-bottom drop-shadow-[0_10px_20px_rgba(3,7,18,0.28)]"
+            />
+          </button>
+
+          <div className="min-w-0 space-y-1">
+            <div className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#2c67ed]" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#2c67ed] font-semibold">
+                {displayName} · Upvote &amp; Feedback
+              </span>
+            </div>
+            <p className="text-sm sm:text-base font-semibold text-zinc-900 leading-snug">
+              {tapped
+                ? "Makasih udah nemenin keliling sampai akhir! Klik Upvote di atas ya~"
+                : "Tur selesai! Aku menetap di sini ya, jangan lupa Upvote & kirim saran~"}
+            </p>
+          </div>
+        </div>
+
         <button
           type="button"
-          onClick={() => setTapped((prev) => !prev)}
-          aria-label={`Sapa ${displayName}`}
-          className={cn(
-            "relative shrink-0 w-16 h-22 sm:w-20 sm:h-26 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed] rounded-xl",
-            !reducedMotion && "animate-tour-bob"
-          )}
+          onClick={() => scrollTo("#about")}
+          tabIndex={arrived ? 0 : -1}
+          className="shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-zinc-100 hover:bg-[#2c67ed] text-zinc-700 hover:text-white text-xs font-semibold transition-all active:scale-95"
         >
-          <Image
-            src={photoUrl}
-            alt={displayName}
-            fill
-            sizes="88px"
-            unoptimized={isGifUrl(photoUrl)}
-            style={{
-              WebkitMaskImage:
-                "linear-gradient(to bottom, black 82%, transparent 100%)",
-              maskImage:
-                "linear-gradient(to bottom, black 82%, transparent 100%)",
-            }}
-            className="object-contain object-bottom drop-shadow-[0_10px_20px_rgba(3,7,18,0.28)]"
-          />
+          <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Ulang Tur</span>
         </button>
-
-        <div className="min-w-0 space-y-1">
-          <div className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#2c67ed]" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#2c67ed] font-semibold">
-              {displayName} · Upvote &amp; Feedback
-            </span>
-          </div>
-          <p className="text-sm sm:text-base font-semibold text-zinc-900 leading-snug">
-            {tapped
-              ? "Makasih udah nemenin keliling sampai akhir! Klik Upvote di atas ya~"
-              : "Tur selesai! Aku menetap di sini ya, jangan lupa Upvote & kirim saran~"}
-          </p>
-        </div>
       </div>
-
-      <button
-        type="button"
-        onClick={() => scrollTo("#about")}
-        className="shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-zinc-100 hover:bg-[#2c67ed] text-zinc-700 hover:text-white text-xs font-semibold transition-all active:scale-95"
-      >
-        <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>Ulang Tur</span>
-      </button>
     </div>
   );
 }
