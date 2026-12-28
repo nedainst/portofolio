@@ -9,17 +9,22 @@ import { cn } from "@/lib/utils";
 interface TourStopMeta {
   id: string;
   side: "left" | "right";
-  yOffset: number;
   zone: "dark" | "light";
   label: string;
   message: string;
   isFinish?: boolean;
 }
 
-interface MeasuredWaypoint extends TourStopMeta {
+interface MeasuredSectionStop extends TourStopMeta {
+  x: number;
+  entryY: number;
+  midY: number;
+  exitY: number;
+}
+
+interface PathNode {
   x: number;
   y: number;
-  pathLength: number;
 }
 
 function isGifUrl(url: string): boolean {
@@ -27,29 +32,74 @@ function isGifUrl(url: string): boolean {
 }
 
 /**
- * Build a smooth winding C1-continuous S-curve Cubic Bezier path connecting all section edge waypoints
+ * Build a section-perimeter winding SVG path:
+ * - Travels vertically down the OUTER side margin while alongside a section (with a gentle organic wiggle)
+ * - Crosses horizontally from Right <-> Left ONLY in the whitespace gap BETWEEN sections
+ *   so neither the trail nor the character slices diagonally through the middle of section cards
  */
-function buildWindingPath(points: Array<{ x: number; y: number }>): string {
-  if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+function buildPerimeterWindingPath(stops: MeasuredSectionStop[]): {
+  d: string;
+  nodes: PathNode[];
+} {
+  if (stops.length === 0) return { d: "", nodes: [] };
 
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const dy = p2.y - p1.y;
-    const c1x = p1.x;
-    const c1y = p1.y + dy * 0.45;
-    const c2x = p2.x;
-    const c2y = p2.y - dy * 0.45;
-    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  const nodes: PathNode[] = [];
+
+  for (let i = 0; i < stops.length; i += 1) {
+    const s = stops[i];
+    if (s.isFinish) {
+      nodes.push({ x: s.x, y: s.entryY });
+      continue;
+    }
+
+    const sectionSpan = s.exitY - s.entryY;
+    // Gentle outer-gutter curve while accompanying the section
+    const wiggle = s.side === "left" ? 10 : -10;
+    nodes.push({ x: s.x, y: s.entryY });
+    if (sectionSpan > 260) {
+      nodes.push({ x: s.x + wiggle, y: s.midY });
+    }
+    if (sectionSpan > 140) {
+      nodes.push({ x: s.x, y: s.exitY });
+    }
   }
-  return d;
+
+  if (nodes.length === 1) {
+    return {
+      d: `M ${nodes[0].x.toFixed(1)} ${nodes[0].y.toFixed(1)}`,
+      nodes,
+    };
+  }
+
+  let d = `M ${nodes[0].x.toFixed(1)} ${nodes[0].y.toFixed(1)}`;
+  for (let i = 0; i < nodes.length - 1; i += 1) {
+    const p1 = nodes[i];
+    const p2 = nodes[i + 1];
+    const dy = p2.y - p1.y;
+    const isCrossing = Math.abs(p2.x - p1.x) > 80;
+
+    if (isCrossing) {
+      // Smooth S-bend crossing strictly inside the gap between sections
+      const c1x = p1.x;
+      const c1y = p1.y + dy * 0.55;
+      const c2x = p2.x;
+      const c2y = p2.y - dy * 0.55;
+      d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    } else {
+      // Soft vertical glide down the outer margin
+      const c1x = p1.x;
+      const c1y = p1.y + dy * 0.42;
+      const c2x = p2.x;
+      const c2y = p2.y - dy * 0.42;
+      d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+  }
+
+  return { d, nodes };
 }
 
 /**
  * Find exact length along a monotonically-descending-Y SVG path whose point matches targetY
- * via 12 iterations of binary search (~0.01ms, sub-pixel accurate)
  */
 function findLengthAtY(
   path: SVGPathElement,
@@ -71,13 +121,14 @@ function findLengthAtY(
 }
 
 /**
- * Winding-Path Page-Anchored Waifu Tour Guide:
- * - Mounted inside <main id="main-content"> in real document coordinates (NOT a fixed floating corner box!)
- * - Connects alternating left/right section-edge waypoints from #about all the way to #tour-guide-finish
- *   inside Upvote & Feedback (#contact) via a smooth winding S-curve SVG tour trail
- * - As you scroll down (or up), the Waifu center photo physically travels along the winding trail,
- *   leaning smoothly into each curve and greeting visitors at each section before settling permanently
- *   at the final Upvote & Feedback pin
+ * Improved Section-Perimeter Winding Waifu Tour Guide:
+ * - Two-layer z-index separation:
+ *   1. Winding SVG tour trail & waypoint pins sit at z-[3] (ABOVE topo background, STRICTLY BEHIND z-10 cards/text!)
+ *   2. Waifu cutout sprite sits at z-[24], hugging the outer left/right gutters alongside each section
+ *      and ONLY crossing sides inside the gaps between sections
+ * - Overhead compact speech pill keeps text inside the outer margin without covering cards
+ * - Politely fades out during full-screen portals (#portfolio-portal, #personal-portal) & #waifu showcase
+ * - Arrives and parks permanently at #tour-guide-finish inside Upvote & Feedback (#contact)
  */
 export function WaifuTourGuide({
   photoUrl,
@@ -91,17 +142,16 @@ export function WaifuTourGuide({
   const { reducedMotion } = useAnimationConfig();
   const { introActive, introRevealed } = useWelcomeIntroState();
 
-  const overlayRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const progressPathRef = useRef<SVGPathElement>(null);
   const walkerRef = useRef<HTMLDivElement>(null);
   const spriteTiltRef = useRef<HTMLDivElement>(null);
 
   const [docSize, setDocSize] = useState({ width: 0, height: 0 });
-  const [waypoints, setWaypoints] = useState<MeasuredWaypoint[]>([]);
+  const [stops, setStops] = useState<MeasuredSectionStop[]>([]);
   const [pathD, setPathD] = useState("");
   const [activeStopIdx, setActiveStopIdx] = useState(0);
-  const [inPortal, setInPortal] = useState(false);
+  const [inQuietZone, setInQuietZone] = useState(false);
   const [isVisibleOnPage, setIsVisibleOnPage] = useState(false);
 
   const shortOwner = (ownerName || "Thieyy").trim().split(/\s+/)[0] || "Thieyy";
@@ -117,89 +167,72 @@ export function WaifuTourGuide({
       {
         id: "about",
         side: "right",
-        yOffset: 150,
         zone: "dark",
         label: "About Me",
-        message: `Halo! Ikutin aku keliling web ${shortOwner} yuk~`,
+        message: `Halo! Yuk keliling web ${shortOwner}~`,
       },
       {
         id: "experience",
         side: "left",
-        yOffset: 180,
         zone: "dark",
         label: "Journey",
-        message: "Di sini perjalanan pendidikan, pengalaman & folder karya.",
+        message: "Perjalanan belajar & folder karya.",
       },
       {
         id: "portfolio-content",
         side: "right",
-        yOffset: 170,
         zone: "light",
         label: "Portofolio",
-        message: "Masuk zona terang! Ini kumpulan project & karya pilihan.",
+        message: "Ini showcase project pilihannya!",
       },
       {
         id: "archive",
         side: "left",
-        yOffset: 160,
         zone: "light",
         label: "Archive",
-        message: "Memory Archive, dokumentasi dan momen personal.",
+        message: "Momen & dokumentasi visual.",
       },
       {
         id: "skills",
         side: "right",
-        yOffset: 150,
         zone: "light",
         label: "Tech Stack",
-        message: "Bahasa pemrograman di sini live langsung dari GitHub!",
+        message: "Live bahasa kode dari GitHub!",
       },
       {
         id: "github",
         side: "left",
-        yOffset: 180,
         zone: "light",
         label: "GitHub",
-        message: "Cek kontribusi dan repository open-source di sini~",
+        message: "Cek kontribusi & repo di sini~",
       },
       {
         id: "steam",
         side: "right",
-        yOffset: 180,
         zone: "light",
         label: "Steam",
-        message: "Profil Steam dan daftar game favorit kalau lagi santai!",
+        message: "Profil Steam & koleksi gamenya!",
       },
       {
         id: "music",
         side: "left",
-        yOffset: 180,
         zone: "dark",
-        label: "Favorite Songs",
-        message: "Personal Zone! Cobain putar lagu favoritnya di sini~",
-      },
-      {
-        id: "waifu",
-        side: "right",
-        yOffset: 160,
-        zone: "dark",
-        label: "Waifu Showcase",
-        message: "Eh... kok ada aku gede banget di sini?! Lanjut ke bawah~",
+        label: "Songs",
+        message: "Putar lagu favoritnya di sini~",
       },
       {
         id: "tour-guide-finish",
         side: "right",
-        yOffset: 44,
         zone: "light",
         label: "Upvote & Feedback",
-        message: "Tur selesai! Aku menetap di sini ya, jangan lupa Upvote & saran~",
+        message: "Tur selesai! Aku tungguin di sini ya, jangan lupa Upvote & saran~",
         isFinish: true,
       },
     ],
     [shortOwner]
   );
 
-  // 1. Measure real section-edge coordinates inside <main id="main-content"> & build winding path
+  // 1. Measure real section bounds & build outer-margin perimeter winding trail
   useEffect(() => {
     if (!photoUrl) return;
     const mainEl = document.getElementById("main-content");
@@ -214,56 +247,77 @@ export function WaifuTourGuide({
       const height = mainEl.scrollHeight;
       if (width <= 0 || height <= 0) return;
 
-      // Place waypoints cleanly in the outer left/right edges beside the max-w-6xl content
-      const gutter =
-        width >= 1360
-          ? Math.max(64, (width - 1152) / 2 - 22)
+      // Keep waypoints strictly in the outer left/right gutters OUTSIDE max-w-6xl (1152px)
+      const contentWidth = Math.min(1152, width - 48);
+      const outerMargin = Math.max(0, (width - contentWidth) / 2);
+      const gutterX =
+        outerMargin >= 96
+          ? Math.round(outerMargin * 0.52)
           : width >= 1024
-            ? 54
-            : width >= 768
-              ? 44
-              : 32;
+            ? 44
+            : 28;
 
-      const leftX = gutter;
-      const rightX = width - gutter;
+      const leftX = gutterX;
+      const rightX = width - gutterX;
 
-      const measured: MeasuredWaypoint[] = [];
+      const measured: MeasuredSectionStop[] = [];
       let lastY = -1;
 
-      for (const stop of stopDefs) {
+      for (const def of stopDefs) {
         const el =
-          document.getElementById(stop.id) ||
-          (stop.isFinish ? document.getElementById("contact") : null);
+          document.getElementById(def.id) ||
+          (def.isFinish ? document.getElementById("contact") : null);
         if (!el) continue;
 
         const r = el.getBoundingClientRect();
-        if (r.height === 0 && !stop.isFinish) continue;
+        if (r.height === 0 && !def.isFinish) continue;
 
-        const rawY = r.top + window.scrollY - mainTopDoc + stop.yOffset;
-        // Guarantee strictly monotonic Y so the winding trail never doubles back upward
-        const y = Math.max(lastY + 120, Math.min(height - 90, rawY));
-        lastY = y;
+        const topInMain = r.top + window.scrollY - mainTopDoc;
+        const bottomInMain = topInMain + r.height;
 
-        // If finish anchor exists, align X cleanly to right edge of contact container
-        let x = stop.side === "left" ? leftX : rightX;
-        if (stop.isFinish && width >= 1024) {
-          x = Math.min(rightX, (width + 1152) / 2 - 84);
+        if (def.isFinish) {
+          const finishY = Math.max(
+            lastY + 90,
+            Math.min(height - 72, topInMain + Math.min(54, r.height * 0.5))
+          );
+          // Park comfortably near the right side of the Upvote & Feedback area
+          const finishX =
+            width >= 1024
+              ? Math.min(rightX, (width + contentWidth) / 2 - 76)
+              : width - 54;
+
+          measured.push({
+            ...def,
+            x: finishX,
+            entryY: finishY,
+            midY: finishY,
+            exitY: finishY,
+          });
+          lastY = finishY;
+          continue;
         }
 
+        const entryY = Math.max(lastY + 110, topInMain + 88);
+        const rawExitY = bottomInMain - 44;
+        const exitY = Math.max(entryY + 40, Math.min(height - 160, rawExitY));
+        const midY = (entryY + exitY) * 0.5;
+        lastY = exitY;
+
         measured.push({
-          ...stop,
-          x,
-          y,
-          pathLength: 0,
+          ...def,
+          x: def.side === "left" ? leftX : rightX,
+          entryY,
+          midY,
+          exitY,
         });
       }
 
       if (measured.length < 2) return;
 
-      const d = buildWindingPath(measured);
+      const { d } = buildPerimeterWindingPath(measured);
       setDocSize({ width, height });
       setPathD(d);
-      setWaypoints(measured);
+      setStops(measured);
     };
 
     const scheduleMeasure = () => {
@@ -289,9 +343,9 @@ export function WaifuTourGuide({
     };
   }, [photoUrl, stopDefs]);
 
-  // 2. Drive the Waifu character smoothly along the winding SVG path synchronized with scroll
+  // 2. Drive character along the outer-perimeter winding path synchronized with scroll
   useEffect(() => {
-    if (!photoUrl || !pathD || waypoints.length < 2) return;
+    if (!photoUrl || !pathD || stops.length < 2) return;
     const pathEl = pathRef.current;
     const progressEl = progressPathRef.current;
     const walkerEl = walkerRef.current;
@@ -307,8 +361,8 @@ export function WaifuTourGuide({
       progressEl.style.strokeDashoffset = `${totalLength}`;
     }
 
-    const firstY = waypoints[0].y;
-    const lastY = waypoints[waypoints.length - 1].y;
+    const firstY = stops[0].entryY;
+    const lastY = stops[stops.length - 1].entryY;
 
     let currentLen = 0;
     let targetLen = 0;
@@ -316,50 +370,46 @@ export function WaifuTourGuide({
     let rafId = 0;
     let initialized = false;
 
-    const checkPortalOverlap = () => {
-      const portalIds = ["portfolio-portal", "personal-portal"];
+    // Quiet full-screen zones where the walker politely steps aside so visuals stay 100% pure
+    const checkQuietZones = () => {
+      const quietIds = ["portfolio-portal", "personal-portal", "waifu"];
       const midY = window.innerHeight * 0.5;
-      let inside = false;
-      for (const pid of portalIds) {
-        const pel = document.getElementById(pid);
-        if (!pel) continue;
-        const r = pel.getBoundingClientRect();
+      let quiet = false;
+      for (const qid of quietIds) {
+        const qel = document.getElementById(qid);
+        if (!qel) continue;
+        const r = qel.getBoundingClientRect();
         if (r.top < midY && r.bottom > midY) {
-          inside = true;
+          quiet = true;
           break;
         }
       }
-      setInPortal((prev) => (prev === inside ? prev : inside));
+      setInQuietZone((prev) => (prev === quiet ? prev : quiet));
     };
 
     const computeTargetFromScroll = () => {
       const mainTopDoc = mainEl.getBoundingClientRect().top + window.scrollY;
       const eyeYInMain = window.scrollY + window.innerHeight * 0.48 - mainTopDoc;
 
-      // Stay hidden on Hero until user approaches About Me
-      const shouldShow = eyeYInMain >= firstY - window.innerHeight * 0.32;
+      const shouldShow = eyeYInMain >= firstY - window.innerHeight * 0.3;
       setIsVisibleOnPage((prev) => (prev === shouldShow ? prev : shouldShow));
 
-      checkPortalOverlap();
+      checkQuietZones();
 
       const clampedY = Math.max(firstY, Math.min(lastY, eyeYInMain));
       targetLen = findLengthAtY(pathEl, totalLength, clampedY);
 
-      // Pick nearest waypoint for the current section speech line
-      let nearestIdx = 0;
-      let minDist = Infinity;
-      for (let i = 0; i < waypoints.length; i += 1) {
-        const dist = Math.abs(waypoints[i].y - clampedY);
-        if (dist < minDist) {
-          minDist = dist;
-          nearestIdx = i;
+      // Determine active section stop cleanly by [entryY..exitY] range
+      let matchedIdx = 0;
+      for (let i = 0; i < stops.length; i += 1) {
+        if (clampedY >= stops[i].entryY - 90) {
+          matchedIdx = i;
         }
       }
-      // Once close to the finish anchor in Upvote & Feedback, lock to finish message
-      if (clampedY >= lastY - 90) {
-        nearestIdx = waypoints.length - 1;
+      if (clampedY >= lastY - 80) {
+        matchedIdx = stops.length - 1;
       }
-      setActiveStopIdx((prev) => (prev === nearestIdx ? prev : nearestIdx));
+      setActiveStopIdx((prev) => (prev === matchedIdx ? prev : matchedIdx));
     };
 
     const renderFrame = () => {
@@ -381,18 +431,18 @@ export function WaifuTourGuide({
       const pt = pathEl.getPointAtLength(currentLen);
       walkerEl.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0px)`;
 
-      // Trace the glowing winding tour trail right up to the character's feet
       if (progressEl) {
         progressEl.style.strokeDashoffset = `${Math.max(0, totalLength - currentLen).toFixed(1)}`;
       }
 
-      // Compute subtle natural curve lean from path tangent
       if (tiltEl && !reducedMotion) {
-        const ahead = pathEl.getPointAtLength(Math.min(totalLength, currentLen + 18));
-        const behind = pathEl.getPointAtLength(Math.max(0, currentLen - 18));
+        const ahead = pathEl.getPointAtLength(
+          Math.min(totalLength, currentLen + 20)
+        );
+        const behind = pathEl.getPointAtLength(Math.max(0, currentLen - 20));
         const dx = ahead.x - behind.x;
         const dy = Math.max(1, ahead.y - behind.y);
-        const targetTilt = Math.max(-11, Math.min(11, (dx / dy) * 7.5));
+        const targetTilt = Math.max(-10, Math.min(10, (dx / dy) * 6.5));
         const isSettled = currentLen >= totalLength - 6;
         currentTilt += ((isSettled ? 0 : targetTilt) - currentTilt) * 0.18;
         tiltEl.style.transform = `rotate(${currentTilt.toFixed(2)}deg)`;
@@ -414,164 +464,184 @@ export function WaifuTourGuide({
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [photoUrl, pathD, waypoints, reducedMotion]);
+  }, [photoUrl, pathD, stops, reducedMotion]);
 
   if (!photoUrl || introActive || !introRevealed) return null;
 
-  const activeStop = waypoints[activeStopIdx] ?? waypoints[0] ?? null;
+  const activeStop = stops[activeStopIdx] ?? stops[0] ?? null;
   const isDarkZone = activeStop?.zone === "dark";
-  const bubbleOnLeft =
-    activeStop && docSize.width > 0
-      ? activeStop.x > docSize.width * 0.5
-      : true;
-  const showWalker = isVisibleOnPage && !inPortal && waypoints.length >= 2;
+  const isFinishStop = Boolean(activeStop?.isFinish);
+  const showWalker = isVisibleOnPage && !inQuietZone && stops.length >= 2;
+  const isWideDesktop = docSize.width >= 1220;
+
+  // Align overhead bubble snugly toward outer screen edge so it never overlaps cards
+  const alignBubbleRightEdge = activeStop?.side === "right";
 
   return (
-    <div
-      ref={overlayRef}
-      aria-hidden="true"
-      style={{
-        height: docSize.height > 0 ? `${docSize.height}px` : "100%",
-      }}
-      className="pointer-events-none absolute inset-x-0 top-0 z-[28] overflow-x-clip"
-    >
-      {/* 1. Winding S-Curve SVG Tour Trail + Waypoint Pins along Section Edges */}
-      {docSize.width > 0 && docSize.height > 0 && pathD && (
-        <svg
-          width={docSize.width}
-          height={docSize.height}
-          viewBox={`0 0 ${docSize.width} ${docSize.height}`}
-          fill="none"
+    <>
+      {/* LAYER A (z-[3]): Winding SVG Tour Trail & Waypoint Pins — STRICTLY BEHIND z-10 Content Cards */}
+      <div
+        aria-hidden="true"
+        style={{
+          height: docSize.height > 0 ? `${docSize.height}px` : "100%",
+        }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-[3] overflow-x-clip"
+      >
+        {docSize.width > 0 && docSize.height > 0 && pathD && (
+          <svg
+            width={docSize.width}
+            height={docSize.height}
+            viewBox={`0 0 ${docSize.width} ${docSize.height}`}
+            fill="none"
+            style={{
+              opacity: inQuietZone ? 0 : 1,
+              transition: "opacity 280ms ease",
+            }}
+            className="absolute inset-0 w-full h-full"
+          >
+            {/* Subtle architectural dotted trail */}
+            <path
+              ref={pathRef}
+              d={pathD}
+              stroke="#2c67ed"
+              strokeOpacity="0.18"
+              strokeWidth="1.75"
+              strokeDasharray="5 8"
+              strokeLinecap="round"
+            />
+
+            {/* Traced glowing progress line */}
+            <path
+              ref={progressPathRef}
+              d={pathD}
+              stroke="#2c67ed"
+              strokeOpacity="0.58"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+            />
+
+            {/* Clean waypoint pins at each section edge */}
+            {stops.map((st, idx) => {
+              const isPassed = idx <= activeStopIdx && isVisibleOnPage;
+              const isEnd = Boolean(st.isFinish);
+              return (
+                <g key={`wp-${st.id}`}>
+                  {isEnd && (
+                    <circle
+                      cx={st.x}
+                      cy={st.entryY}
+                      r="13"
+                      fill="#2c67ed"
+                      fillOpacity="0.16"
+                    />
+                  )}
+                  <circle
+                    cx={st.x}
+                    cy={st.entryY}
+                    r={isEnd ? 5.5 : 3.75}
+                    fill={isPassed ? "#2c67ed" : "#64748b"}
+                    fillOpacity={isPassed ? 0.92 : 0.4}
+                  />
+                  <circle
+                    cx={st.x}
+                    cy={st.entryY}
+                    r={isEnd ? 2.2 : 1.5}
+                    fill="#ffffff"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        )}
+      </div>
+
+      {/* LAYER B (z-[24]): Waifu Character Traveling Along Outer Margins & Settling at Upvote & Feedback */}
+      <div
+        aria-hidden="true"
+        style={{
+          height: docSize.height > 0 ? `${docSize.height}px` : "100%",
+        }}
+        className="pointer-events-none absolute inset-x-0 top-0 z-[24] overflow-x-clip"
+      >
+        <div
+          ref={walkerRef}
           style={{
-            opacity: inPortal ? 0 : 1,
+            opacity: showWalker ? 1 : 0,
             transition: "opacity 280ms ease",
           }}
-          className="absolute inset-0 w-full h-full"
+          className="absolute top-0 left-0 will-change-transform"
         >
-          {/* Base winding dotted tour path */}
-          <path
-            ref={pathRef}
-            d={pathD}
-            stroke="#2c67ed"
-            strokeOpacity="0.2"
-            strokeWidth="2"
-            strokeDasharray="6 9"
-            strokeLinecap="round"
-          />
-
-          {/* Traced progress line following the Waifu character along the winding route */}
-          <path
-            ref={progressPathRef}
-            d={pathD}
-            stroke="#2c67ed"
-            strokeOpacity="0.68"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-
-          {/* Small glowing waypoint pins at each section edge */}
-          {waypoints.map((wp, idx) => {
-            const isPassed = idx <= activeStopIdx && isVisibleOnPage;
-            const isEnd = Boolean(wp.isFinish);
-            return (
-              <g key={`wp-${wp.id}`}>
-                {isEnd && (
-                  <circle
-                    cx={wp.x}
-                    cy={wp.y}
-                    r="12"
-                    fill="#2c67ed"
-                    fillOpacity="0.16"
-                  />
+          <div className="relative -translate-x-1/2 -translate-y-1/2">
+            {/* Compact Overhead Speech Bubble (stays tucked in outer margin, never cuts over cards) */}
+            {activeStop && (isWideDesktop || isFinishStop) && (
+              <div
+                className={cn(
+                  "absolute rounded-xl px-3 py-2 border backdrop-blur-md shadow-md transition-all duration-300",
+                  isFinishStop
+                    ? "right-[calc(100%+12px)] top-1/2 -translate-y-1/2 w-[230px] sm:w-[270px]"
+                    : cn(
+                        "bottom-[calc(100%+6px)] w-[144px] xl:w-[164px]",
+                        alignBubbleRightEdge ? "right-0" : "left-0"
+                      ),
+                  isDarkZone
+                    ? "bg-[#0b1222]/90 border-white/15 text-zinc-100"
+                    : "bg-white/95 border-zinc-200/95 text-zinc-900"
                 )}
-                <circle
-                  cx={wp.x}
-                  cy={wp.y}
-                  r={isEnd ? 5.5 : 4}
-                  fill={isPassed ? "#2c67ed" : "#64748b"}
-                  fillOpacity={isPassed ? 0.95 : 0.45}
-                />
-                <circle
-                  cx={wp.x}
-                  cy={wp.y}
-                  r={isEnd ? 2.2 : 1.6}
-                  fill="#ffffff"
-                />
-              </g>
-            );
-          })}
-        </svg>
-      )}
+              >
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#2c67ed] shrink-0" />
+                  <span
+                    className={cn(
+                      "font-mono text-[8.5px] uppercase tracking-[0.15em] truncate",
+                      isDarkZone ? "text-blue-300" : "text-[#2c67ed]"
+                    )}
+                  >
+                    {activeStop.label}
+                  </span>
+                </div>
+                <p
+                  key={activeStop.id}
+                  className={cn(
+                    "text-[10.5px] leading-snug font-medium",
+                    isDarkZone ? "text-zinc-200" : "text-zinc-700"
+                  )}
+                >
+                  {activeStop.message}
+                </p>
+              </div>
+            )}
 
-      {/* 2. Waifu Character Physically Traveling Point-to-Point Along the Winding Trail */}
-      <div
-        ref={walkerRef}
-        style={{
-          opacity: showWalker ? 1 : 0,
-          transition: "opacity 280ms ease",
-        }}
-        className="absolute top-0 left-0 will-change-transform"
-      >
-        <div className="relative -translate-x-1/2 -translate-y-1/2 flex items-center">
-          {/* Clean Borderless Waifu Cutout Portrait Sprite (leans smoothly into each curve) */}
-          <div ref={spriteTiltRef} className="relative will-change-transform">
-            <div className={cn(!reducedMotion && "animate-tour-bob")}>
-              <div className="relative w-[66px] h-[88px] sm:w-[94px] sm:h-[124px] lg:w-[114px] lg:h-[150px]">
-                <Image
-                  src={photoUrl}
-                  alt={displayName}
-                  fill
-                  sizes="(max-width: 640px) 72px, 120px"
-                  unoptimized={isGifUrl(photoUrl)}
-                  style={{
-                    WebkitMaskImage:
-                      "linear-gradient(to bottom, black 82%, transparent 100%)",
-                    maskImage:
-                      "linear-gradient(to bottom, black 82%, transparent 100%)",
-                  }}
-                  className="object-contain object-bottom drop-shadow-[0_14px_26px_rgba(3,7,18,0.48)]"
-                />
+            {/* Clean Borderless Waifu Cutout Sprite */}
+            <div ref={spriteTiltRef} className="relative will-change-transform">
+              <div className={cn(!reducedMotion && "animate-tour-bob")}>
+                <div
+                  className={cn(
+                    "relative transition-[width,height] duration-300",
+                    isFinishStop
+                      ? "w-[86px] h-[112px] sm:w-[104px] sm:h-[134px]"
+                      : "w-[50px] h-[66px] sm:w-[66px] sm:h-[88px] xl:w-[86px] xl:h-[112px]"
+                  )}
+                >
+                  <Image
+                    src={photoUrl}
+                    alt={displayName}
+                    fill
+                    sizes="(max-width: 640px) 64px, 112px"
+                    unoptimized={isGifUrl(photoUrl)}
+                    style={{
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, black 82%, transparent 100%)",
+                      maskImage:
+                        "linear-gradient(to bottom, black 82%, transparent 100%)",
+                    }}
+                    className="object-contain object-bottom drop-shadow-[0_12px_22px_rgba(3,7,18,0.44)]"
+                  />
+                </div>
               </div>
             </div>
           </div>
-
-          {/* Contextual Tour Speech Bubble tucked cleanly inward beside the character */}
-          {activeStop && (
-            <div
-              className={cn(
-                "hidden sm:block absolute top-1/2 -translate-y-1/2 w-[196px] lg:w-[224px] rounded-2xl px-3.5 py-2.5 border backdrop-blur-md shadow-lg transition-all duration-300",
-                bubbleOnLeft
-                  ? "right-[calc(100%+8px)]"
-                  : "left-[calc(100%+8px)]",
-                isDarkZone
-                  ? "bg-[#0b1222]/90 border-white/15 text-zinc-100"
-                  : "bg-white/95 border-zinc-200/95 text-zinc-900"
-              )}
-            >
-              <div className="flex items-center gap-1.5 mb-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#2c67ed] shrink-0" />
-                <span
-                  className={cn(
-                    "font-mono text-[9px] uppercase tracking-[0.16em] truncate",
-                    isDarkZone ? "text-blue-300" : "text-[#2c67ed]"
-                  )}
-                >
-                  {activeStop.label}
-                </span>
-              </div>
-              <p
-                key={activeStop.id}
-                className={cn(
-                  "text-[11px] leading-relaxed font-medium",
-                  isDarkZone ? "text-zinc-200" : "text-zinc-700"
-                )}
-              >
-                {activeStop.message}
-              </p>
-            </div>
-          )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
