@@ -125,6 +125,23 @@ export interface SectionCopyConfig {
     sidePhotoScale?: number;
     showStars?: boolean;
   };
+  tourGuide: {
+    enabled: boolean;
+    name: string;
+    avatarUrl: string;
+    aboutMessage: string;
+    experienceMessage: string;
+    portfolioMessage: string;
+    archiveMessage: string;
+    skillsMessage: string;
+    githubMessage: string;
+    steamMessage: string;
+    musicMessage: string;
+    waifuMessage: string;
+    contactMessage: string;
+    contactTappedMessage: string;
+    tapReactions: string;
+  };
   music: {
     enabled: boolean;
     eyebrow: string;
@@ -352,6 +369,32 @@ export const DEFAULT_SECTION_COPY: SectionCopyConfig = {
     sidePhotoScale: 100,
     showStars: true,
   },
+  tourGuide: {
+    enabled: true,
+    name: "Tour Guide",
+    avatarUrl: "",
+    aboutMessage: "Halo! Aku tour guide kamu di sini~ Yuk kenalan dulu!",
+    experienceMessage:
+      "Di sini perjalanan pendidikan, pengalaman, dan folder karyanya.",
+    portfolioMessage:
+      "Masuk zona terang! Ini showcase project, fotografi, dan short film pilihan.",
+    archiveMessage:
+      "Ini Memory Archive, kumpulan momen dan dokumentasi visual.",
+    skillsMessage:
+      "Bahasa pemrograman di sini langsung diambil live dari GitHub lho!",
+    githubMessage: "Cek grafik kontribusi dan repository open-source di sini~",
+    steamMessage:
+      "Kalau lagi santai, ini profil Steam dan koleksi game favoritnya!",
+    musicMessage:
+      "Selamat datang di Personal Zone! Cobain putar lagu favoritnya di sini~",
+    waifuMessage: "Eh... kok ada aku gede banget di sini?! Lanjut ke bawah yuk~",
+    contactMessage:
+      "Tur selesai! Aku menetap di sini ya, jangan lupa Upvote & kirim saran~",
+    contactTappedMessage:
+      "Makasih udah nemenin keliling sampai akhir! Klik Upvote di atas ya~",
+    tapReactions:
+      "Hehe, lanjut scroll ke bawah yuk~\nSetiap section punya detail seru lho!\nNanti aku tungguin di Upvote & Feedback ya!\nKlik aku lagi kalau bosen~",
+  },
   music: {
     enabled: true,
     eyebrow: "ROTATION / FAVORITE TRACKS",
@@ -499,6 +542,10 @@ export function mergeSectionCopy(
     waifu: {
       ...DEFAULT_SECTION_COPY.waifu,
       ...(parsed.waifu || {}),
+    },
+    tourGuide: {
+      ...DEFAULT_SECTION_COPY.tourGuide,
+      ...(parsed.tourGuide || {}),
     },
     music: {
       ...DEFAULT_SECTION_COPY.music,

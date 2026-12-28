@@ -44,6 +44,7 @@ export function ContactSection({
   featurePhotoUrl,
   tourGuidePhotoUrl = null,
   tourGuideName = null,
+  tourGuideConfig,
 }: {
   email: string;
   socialLinks: SocialItem[];
@@ -52,6 +53,7 @@ export function ContactSection({
   featurePhotoUrl?: string | null;
   tourGuidePhotoUrl?: string | null;
   tourGuideName?: string | null;
+  tourGuideConfig?: SectionCopyConfig["tourGuide"];
 }) {
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.contact;
@@ -489,6 +491,7 @@ export function ContactSection({
         <WaifuTourGuideDock
           photoUrl={tourGuidePhotoUrl}
           guideName={tourGuideName}
+          config={tourGuideConfig}
         />
       </div>
     </section>

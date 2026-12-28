@@ -366,6 +366,7 @@ export function PortfolioShell({
               featurePhotoUrl={contactHighlightPhoto}
               tourGuidePhotoUrl={tourGuidePhoto?.url ?? null}
               tourGuideName={tourGuidePhoto?.title ?? null}
+              tourGuideConfig={sectionCopy.tourGuide}
             />
 
             {/* 10. MINIMALIST CENTERED FOOTER */}
@@ -385,6 +386,7 @@ export function PortfolioShell({
               photoUrl={tourGuidePhoto?.url ?? null}
               ownerName={siteSettings.ownerName}
               guideName={tourGuidePhoto?.title ?? null}
+              config={sectionCopy.tourGuide}
             />
           )}
         </main>

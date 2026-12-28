@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowUp, MessageCircle, X } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { useWelcomeIntroState } from "../layout/WelcomeIntro";
+import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { cn } from "@/lib/utils";
 
 const TOUR_SETTLED_EVENT = "portfolio:waifu-tour-settled";
@@ -43,11 +44,14 @@ export function WaifuTourGuide({
   photoUrl,
   ownerName,
   guideName,
+  config,
 }: {
   photoUrl: string | null;
   ownerName: string;
   guideName?: string | null;
+  config?: SectionCopyConfig["tourGuide"];
 }) {
+  const cfg = config ?? DEFAULT_SECTION_COPY.tourGuide;
   const { reducedMotion } = useAnimationConfig();
   const { introActive, introRevealed } = useWelcomeIntroState();
 
@@ -65,13 +69,23 @@ export function WaifuTourGuide({
   const reactionTimerRef = useRef<number | null>(null);
   const hopTimerRef = useRef<number | null>(null);
 
+  const resolvedPhotoUrl = (cfg.avatarUrl || "").trim() || photoUrl || null;
   const shortOwner = (ownerName || "Thieyy").trim().split(/\s+/)[0] || "Thieyy";
   const displayName =
-    guideName &&
+    (cfg.name || "").trim() ||
+    (guideName &&
     guideName.trim() &&
     guideName.trim().toLowerCase() !== "untitled"
       ? guideName.trim()
-      : "Tour Guide";
+      : "Tour Guide");
+
+  const tapReactions = useMemo(() => {
+    const custom = (cfg.tapReactions || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    return custom.length > 0 ? custom : TAP_REACTIONS;
+  }, [cfg.tapReactions]);
 
   const stops = useMemo<TourStop[]>(
     () => [
@@ -92,7 +106,9 @@ export function WaifuTourGuide({
         tilt: -4,
         zone: "dark",
         label: "About Me",
-        message: `Halo! Aku tour guide kamu di sini~ Yuk kenalan dulu sama ${shortOwner}!`,
+        message:
+          (cfg.aboutMessage || "").trim() ||
+          `Halo! Aku tour guide kamu di sini~ Yuk kenalan dulu sama ${shortOwner}!`,
       },
       {
         id: "experience",
@@ -101,7 +117,9 @@ export function WaifuTourGuide({
         tilt: 4,
         zone: "dark",
         label: "Journey",
-        message: "Di sini perjalanan pendidikan, pengalaman, dan folder karyanya.",
+        message:
+          (cfg.experienceMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.experienceMessage,
       },
       {
         id: "portfolio-portal",
@@ -121,7 +139,9 @@ export function WaifuTourGuide({
         tilt: -4,
         zone: "light",
         label: "Portofolio",
-        message: "Masuk zona terang! Ini showcase project, fotografi, dan short film pilihan.",
+        message:
+          (cfg.portfolioMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.portfolioMessage,
       },
       {
         id: "archive",
@@ -130,7 +150,9 @@ export function WaifuTourGuide({
         tilt: 4,
         zone: "light",
         label: "Memory Archive",
-        message: "Ini Memory Archive, kumpulan momen dan dokumentasi visual.",
+        message:
+          (cfg.archiveMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.archiveMessage,
       },
       {
         id: "skills",
@@ -139,7 +161,9 @@ export function WaifuTourGuide({
         tilt: -4,
         zone: "light",
         label: "Tech Stack",
-        message: "Bahasa pemrograman di sini langsung diambil live dari GitHub lho!",
+        message:
+          (cfg.skillsMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.skillsMessage,
       },
       {
         id: "github",
@@ -148,7 +172,9 @@ export function WaifuTourGuide({
         tilt: 4,
         zone: "light",
         label: "GitHub",
-        message: "Cek grafik kontribusi dan repository open-source di sini~",
+        message:
+          (cfg.githubMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.githubMessage,
       },
       {
         id: "steam",
@@ -157,7 +183,9 @@ export function WaifuTourGuide({
         tilt: -4,
         zone: "light",
         label: "Steam",
-        message: "Kalau lagi santai, ini profil Steam dan koleksi game favoritnya!",
+        message:
+          (cfg.steamMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.steamMessage,
       },
       {
         id: "personal-portal",
@@ -177,7 +205,9 @@ export function WaifuTourGuide({
         tilt: 4,
         zone: "dark",
         label: "Favorite Songs",
-        message: "Selamat datang di Personal Zone! Cobain putar lagu favoritnya di sini~",
+        message:
+          (cfg.musicMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.musicMessage,
       },
       {
         id: "waifu",
@@ -186,7 +216,9 @@ export function WaifuTourGuide({
         tilt: -4,
         zone: "dark",
         label: "Waifu Showcase",
-        message: "Eh... kok ada aku gede banget di sini?! Lanjut ke bawah yuk~",
+        message:
+          (cfg.waifuMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.waifuMessage,
       },
       {
         id: "contact",
@@ -196,10 +228,24 @@ export function WaifuTourGuide({
         zone: "light",
         settled: true,
         label: "Upvote & Feedback",
-        message: "Tur selesai! Aku menetap di sini ya, jangan lupa Upvote & kirim saran~",
+        message:
+          (cfg.contactMessage || "").trim() ||
+          DEFAULT_SECTION_COPY.tourGuide.contactMessage,
       },
     ],
-    [shortOwner]
+    [
+      shortOwner,
+      cfg.aboutMessage,
+      cfg.experienceMessage,
+      cfg.portfolioMessage,
+      cfg.archiveMessage,
+      cfg.skillsMessage,
+      cfg.githubMessage,
+      cfg.steamMessage,
+      cfg.musicMessage,
+      cfg.waifuMessage,
+      cfg.contactMessage,
+    ]
   );
 
   useEffect(() => {
@@ -213,7 +259,7 @@ export function WaifuTourGuide({
   }, []);
 
   useEffect(() => {
-    if (!photoUrl) return;
+    if (!cfg.enabled || !resolvedPhotoUrl) return;
 
     let rafId = 0;
 
@@ -298,7 +344,7 @@ export function WaifuTourGuide({
       window.removeEventListener("scroll", scheduleDetect);
       window.removeEventListener("resize", scheduleDetect);
     };
-  }, [photoUrl, stops]);
+  }, [cfg.enabled, resolvedPhotoUrl, stops]);
 
   // Broadcast settled state to WaifuTourGuideDock inside #contact for zero-clone smooth handoff
   const isSettledInContact = activeStopId === "contact";
@@ -317,7 +363,7 @@ export function WaifuTourGuide({
 
   const handleAvatarTap = useCallback(() => {
     setReactionIdx((prev) =>
-      prev === null ? 0 : (prev + 1) % TAP_REACTIONS.length
+      prev === null ? 0 : (prev + 1) % tapReactions.length
     );
     setHopPulse(true);
 
@@ -326,9 +372,11 @@ export function WaifuTourGuide({
 
     if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
     reactionTimerRef.current = window.setTimeout(() => setReactionIdx(null), 3600);
-  }, []);
+  }, [tapReactions.length]);
 
-  if (!photoUrl || introActive || !introRevealed) return null;
+  if (!cfg.enabled || !resolvedPhotoUrl || introActive || !introRevealed) {
+    return null;
+  }
 
   const activeStop = stops.find((s) => s.id === activeStopId) ?? stops[0];
   const displayStop =
@@ -351,7 +399,9 @@ export function WaifuTourGuide({
 
   const isDarkBubble = displayStop.zone === "dark";
   const activeText =
-    reactionIdx !== null ? TAP_REACTIONS[reactionIdx] : displayStop.message;
+    reactionIdx !== null
+      ? tapReactions[reactionIdx % tapReactions.length]
+      : displayStop.message;
 
   if (minimized) {
     return (
@@ -384,11 +434,11 @@ export function WaifuTourGuide({
         >
           <span className="relative block w-full h-full rounded-full overflow-hidden">
             <Image
-              src={photoUrl}
+              src={resolvedPhotoUrl}
               alt={displayName}
               fill
               sizes="48px"
-              unoptimized={isGifUrl(photoUrl)}
+              unoptimized={isGifUrl(resolvedPhotoUrl)}
               className="object-cover object-top"
             />
           </span>
@@ -453,11 +503,11 @@ export function WaifuTourGuide({
               className="relative block w-[72px] h-[94px] sm:w-[96px] sm:h-[124px] active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed] rounded-2xl"
             >
               <Image
-                src={photoUrl}
+                src={resolvedPhotoUrl}
                 alt={displayName}
                 fill
                 sizes="(max-width: 640px) 76px, 104px"
-                unoptimized={isGifUrl(photoUrl)}
+                unoptimized={isGifUrl(resolvedPhotoUrl)}
                 style={{
                   WebkitMaskImage:
                     "linear-gradient(to bottom, black 82%, transparent 100%)",
@@ -532,10 +582,13 @@ export function WaifuTourGuide({
 export function WaifuTourGuideDock({
   photoUrl,
   guideName,
+  config,
 }: {
   photoUrl: string | null;
   guideName?: string | null;
+  config?: SectionCopyConfig["tourGuide"];
 }) {
+  const cfg = config ?? DEFAULT_SECTION_COPY.tourGuide;
   const { scrollTo, reducedMotion } = useAnimationConfig();
   const [arrived, setArrived] = useState(false);
   const [tapped, setTapped] = useState(false);
@@ -549,14 +602,23 @@ export function WaifuTourGuideDock({
     return () => window.removeEventListener(TOUR_SETTLED_EVENT, onSettled);
   }, []);
 
-  if (!photoUrl) return null;
+  const resolvedPhotoUrl = (cfg.avatarUrl || "").trim() || photoUrl || null;
+  if (!cfg.enabled || !resolvedPhotoUrl) return null;
 
   const displayName =
-    guideName &&
+    (cfg.name || "").trim() ||
+    (guideName &&
     guideName.trim() &&
     guideName.trim().toLowerCase() !== "untitled"
       ? guideName.trim()
-      : "Tour Guide";
+      : "Tour Guide");
+
+  const settledMessage =
+    (cfg.contactMessage || "").trim() ||
+    DEFAULT_SECTION_COPY.tourGuide.contactMessage;
+  const tappedMessage =
+    (cfg.contactTappedMessage || "").trim() ||
+    DEFAULT_SECTION_COPY.tourGuide.contactTappedMessage;
 
   return (
     <div id="waifu-tour-dock" className="mt-8 sm:mt-10">
@@ -589,11 +651,11 @@ export function WaifuTourGuideDock({
             )}
           >
             <Image
-              src={photoUrl}
+              src={resolvedPhotoUrl}
               alt={displayName}
               fill
               sizes="88px"
-              unoptimized={isGifUrl(photoUrl)}
+              unoptimized={isGifUrl(resolvedPhotoUrl)}
               style={{
                 WebkitMaskImage:
                   "linear-gradient(to bottom, black 82%, transparent 100%)",
@@ -612,9 +674,7 @@ export function WaifuTourGuideDock({
               </span>
             </div>
             <p className="text-sm sm:text-base font-semibold text-zinc-900 leading-snug">
-              {tapped
-                ? "Makasih udah nemenin keliling sampai akhir! Klik Upvote di atas ya~"
-                : "Tur selesai! Aku menetap di sini ya, jangan lupa Upvote & kirim saran~"}
+              {tapped ? tappedMessage : settledMessage}
             </p>
           </div>
         </div>

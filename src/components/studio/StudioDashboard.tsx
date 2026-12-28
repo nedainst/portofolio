@@ -38,8 +38,10 @@ import {
   Gamepad2,
   Menu,
   ChevronRight,
+  MessageCircle,
 } from "lucide-react";
 import type { PortfolioData } from "@/lib/portfolio";
+import { DEFAULT_SECTION_COPY } from "@/lib/section-copy";
 import {
   WAIFU_PLACEMENT_OPTIONS,
   getWaifuPlacement,
@@ -89,6 +91,7 @@ type TabId =
   | "music"
   | "landscape"
   | "waifu"
+  | "tourGuide"
   | "gallery"
   | "socials"
   | "theme"
@@ -252,6 +255,14 @@ const SIDEBAR_GROUPS: Array<{
         saveMode: "instant",
         icon: Sparkles,
         keywords: "waifu anime character portrait showcase parallax tengah pinggir",
+      },
+      {
+        id: "tourGuide",
+        label: "Tour Guide",
+        description: "Atur foto profil khusus, nama, dan pesan tour guide untuk setiap section sampai Upvote & Feedback.",
+        saveMode: "draft",
+        icon: MessageCircle,
+        keywords: "tour guide maskot companion waifu pesan bubble avatar profil",
       },
       {
         id: "socials",
@@ -1230,10 +1241,11 @@ export function StudioDashboard({
                     {
                       num: "07",
                       title: "Personal Zone (Songs & Waifu)",
-                      desc: "Pemutar Favorite Songs ala Spotify/Apple Music & Waifu Hero-style parallax.",
+                      desc: "Pemutar Favorite Songs ala Spotify/Apple Music, Waifu parallax & Tour Guide.",
                       actions: [
                         { label: "Songs", tab: "music" as TabId },
                         { label: "Waifu", tab: "waifu" as TabId },
+                        { label: "Tour Guide", tab: "tourGuide" as TabId },
                       ],
                     },
                     {
@@ -4500,6 +4512,234 @@ export function StudioDashboard({
                   )}
                 </div>
               </div>
+            );
+          })()}
+
+          {activeTab === "tourGuide" && (() => {
+            const copyCfg = draft.siteSettings.sectionCopyConfig;
+            const patchCopy = (
+              section: "tourGuide",
+              patch: Partial<typeof copyCfg.tourGuide>
+            ) => {
+              const nextCopy = {
+                ...copyCfg,
+                [section]: {
+                  ...copyCfg[section],
+                  ...patch,
+                },
+              };
+              setDirty(true);
+              setDraft({
+                ...draft,
+                siteSettings: {
+                  ...draft.siteSettings,
+                  sectionCopyConfig: nextCopy,
+                  sectionCopy: JSON.stringify(nextCopy),
+                },
+              });
+            };
+
+            return (
+            <div className="space-y-6">
+              {/* 1. Status, Profile Photo & Name */}
+              <div className="sketch-box bg-paper p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display font-bold text-lg">
+                      Tour Guide Companion Settings
+                    </h3>
+                    <p className="text-xs text-muted mt-0.5">
+                      Atur foto profil, nama, dan pesan pemandu yang menemani pengunjung dari About Me sampai menetap di Upvote &amp; Feedback. Simpan lewat <strong>Save Draft / Publish</strong> di kanan atas.
+                    </p>
+                  </div>
+                  <Toggle
+                    label="Aktifkan Tour Guide"
+                    checked={copyCfg.tourGuide.enabled}
+                    onChange={(v) => patchCopy("tourGuide", { enabled: v })}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start pt-2 border-t border-ink/12">
+                  <div className="md:col-span-5 space-y-2.5">
+                    <ImageUploader
+                      label="Foto Profil Tour Guide (PNG transparan / Foto / GIF)"
+                      value={copyCfg.tourGuide.avatarUrl || null}
+                      onChange={(url) =>
+                        patchCopy("tourGuide", { avatarUrl: url || "" })
+                      }
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] text-muted leading-relaxed">
+                        Jika dikosongkan, otomatis memakai <strong>foto tengah dari Waifu Showcase</strong>.
+                      </p>
+                      {copyCfg.tourGuide.avatarUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            patchCopy("tourGuide", { avatarUrl: "" })
+                          }
+                          className="shrink-0 px-2.5 py-1 rounded-lg border border-ink/20 text-[11px] font-mono text-muted hover:text-ink hover:bg-canvas transition-colors"
+                        >
+                          Pakai Foto Waifu
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-7 space-y-4">
+                    <label className="space-y-1.5 block">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+                        Nama Tour Guide
+                      </span>
+                      <input
+                        placeholder="Contoh: Tour Guide / Nama Karakter"
+                        value={copyCfg.tourGuide.name}
+                        onChange={(e) =>
+                          patchCopy("tourGuide", { name: e.target.value })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </label>
+
+                    <label className="space-y-1.5 block">
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+                        Reaksi Saat Avatar Diklik (1 baris = 1 pesan)
+                      </span>
+                      <textarea
+                        rows={4}
+                        placeholder={"Hehe, lanjut scroll ke bawah yuk~\nSetiap section punya detail seru lho!"}
+                        value={copyCfg.tourGuide.tapReactions}
+                        onChange={(e) =>
+                          patchCopy("tourGuide", {
+                            tapReactions: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm resize-y"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Per-Section Speech Bubble Messages */}
+              <div className="sketch-box bg-paper p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display font-bold text-lg">
+                      Pesan Tour Guide per Section
+                    </h3>
+                    <p className="text-xs text-muted mt-0.5">
+                      Ubah kata-kata yang diucapkan Tour Guide di setiap pemberhentian halaman.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      patchCopy("tourGuide", {
+                        aboutMessage: DEFAULT_SECTION_COPY.tourGuide.aboutMessage,
+                        experienceMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.experienceMessage,
+                        portfolioMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.portfolioMessage,
+                        archiveMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.archiveMessage,
+                        skillsMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.skillsMessage,
+                        githubMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.githubMessage,
+                        steamMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.steamMessage,
+                        musicMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.musicMessage,
+                        waifuMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.waifuMessage,
+                        contactMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.contactMessage,
+                        contactTappedMessage:
+                          DEFAULT_SECTION_COPY.tourGuide.contactTappedMessage,
+                        tapReactions:
+                          DEFAULT_SECTION_COPY.tourGuide.tapReactions,
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg border border-ink/20 text-[11px] font-mono text-muted hover:text-ink hover:bg-canvas transition-colors"
+                  >
+                    Reset Pesan Default
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(
+                    [
+                      {
+                        field: "aboutMessage",
+                        label: "01. About Me (Awal Muncul)",
+                      },
+                      {
+                        field: "experienceMessage",
+                        label: "02. Journey / Education & Experience",
+                      },
+                      {
+                        field: "portfolioMessage",
+                        label: "03. Portofolio Showcase",
+                      },
+                      {
+                        field: "archiveMessage",
+                        label: "04. Memory Archive",
+                      },
+                      {
+                        field: "skillsMessage",
+                        label: "05. Tech Stack (GitHub Languages)",
+                      },
+                      {
+                        field: "githubMessage",
+                        label: "06. GitHub Profile",
+                      },
+                      {
+                        field: "steamMessage",
+                        label: "07. Steam Profile",
+                      },
+                      {
+                        field: "musicMessage",
+                        label: "08. Favorite Songs (Personal Zone)",
+                      },
+                      {
+                        field: "waifuMessage",
+                        label: "09. Waifu Showcase",
+                      },
+                      {
+                        field: "contactMessage",
+                        label: "10. Upvote & Feedback (Pesan Menetap)",
+                      },
+                      {
+                        field: "contactTappedMessage",
+                        label: "11. Upvote & Feedback (Saat Diklik)",
+                      },
+                    ] as const
+                  ).map((item) => (
+                    <label
+                      key={item.field}
+                      className={cn(
+                        "space-y-1.5 block",
+                        item.field === "contactTappedMessage" && "md:col-span-2"
+                      )}
+                    >
+                      <span className="text-[11px] font-mono uppercase tracking-wider text-muted block">
+                        {item.label}
+                      </span>
+                      <input
+                        value={copyCfg.tourGuide[item.field]}
+                        onChange={(e) =>
+                          patchCopy("tourGuide", {
+                            [item.field]: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-ink/30 bg-canvas text-sm"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
             );
           })()}
 
