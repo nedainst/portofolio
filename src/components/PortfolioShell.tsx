@@ -224,6 +224,12 @@ export function PortfolioShell({
               aboutCopy={sectionCopy.about}
             />
 
+            {/* Seamless gradient veil fading dark topographic lines in gradually above About Me */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none relative z-[1] h-48 sm:h-56 -mb-48 sm:-mb-56 w-full bg-gradient-to-b from-[#030712] via-[#030712]/82 to-transparent"
+            />
+
             {/* 02. ABOUT ME + LIVE DISCORD */}
             <AboutSection
               about={aboutContent}

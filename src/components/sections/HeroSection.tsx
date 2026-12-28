@@ -686,13 +686,13 @@ export function HeroSection({
         );
       }
 
-      // Smooth twilight dissolve into #030712 Dark Zone (#about) during final 30% of runway
+      // Full seamless dissolve into #030712 Dark Zone (#about) before sticky releases
       if (exitShadeRef.current) {
         tl.fromTo(
           exitShadeRef.current,
           { opacity: 0 },
-          { opacity: 0.94, duration: 0.34, ease: "power1.inOut" },
-          0.66
+          { opacity: 1, duration: 0.38, ease: "power1.inOut" },
+          0.56
         );
       }
     }, runway);
@@ -779,7 +779,7 @@ export function HeroSection({
     <section
       id="home"
       aria-label={`${ownerName} - ${mainRole}`}
-      className="relative w-full bg-[#030712]"
+      className="relative z-[2] w-full bg-[#030712]"
     >
       <div
         ref={runwayRef}
@@ -1419,18 +1419,18 @@ export function HeroSection({
             </svg>
           </div>
 
-          {/* Seamless Bottom Blend into Dark Zone (#030712) */}
+          {/* Deep Seamless Bottom Blend into Dark Zone (#030712) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#030712] via-[#030712]/72 to-transparent z-[18]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 sm:h-48 bg-gradient-to-t from-[#030712] via-[#030712]/80 to-transparent z-[18]"
           />
 
-          {/* Smooth Twilight Dissolve into Dark Zone (#about) at end of Hero scroll */}
+          {/* Full Smooth Dissolve into Solid #030712 at end of Hero scroll */}
           <div
             ref={exitShadeRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030712]/88 via-[#030712]/80 to-[#030712] z-[19]"
+            className="pointer-events-none absolute inset-0 bg-[#030712] z-[19]"
           />
 
           {/* Minimalist Scroll Cue (fades out smoothly in first 15% of scroll) */}
