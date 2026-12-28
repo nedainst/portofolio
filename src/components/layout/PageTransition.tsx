@@ -47,13 +47,61 @@ const PREFETCH_ROUTES = [
   "/works/films",
 ];
 
+function TransitionMascot() {
+  return (
+    <svg
+      width="24"
+      height="22"
+      viewBox="0 0 28 26"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="w-6 h-[22px] drop-shadow-[0_4px_10px_rgba(3,7,18,0.45)] shrink-0"
+    >
+      <circle
+        cx="14"
+        cy="11"
+        r="9.5"
+        fill="#FFFFFF"
+        stroke="#E4E4E7"
+        strokeWidth="1"
+      />
+      <circle cx="10.8" cy="10.2" r="1.45" fill="#09090B" />
+      <circle cx="17.2" cy="10.2" r="1.45" fill="#09090B" />
+      <circle cx="11.3" cy="9.7" r="0.45" fill="#FFFFFF" />
+      <circle cx="17.7" cy="9.7" r="0.45" fill="#FFFFFF" />
+      <ellipse cx="8.4" cy="12.6" rx="1.65" ry="1.05" fill="#F9A8D4" opacity="0.85" />
+      <ellipse cx="19.6" cy="12.6" rx="1.65" ry="1.05" fill="#F9A8D4" opacity="0.85" />
+      <path
+        d="M11.6 13.2C12.3 14.4 15.7 14.4 16.4 13.2"
+        stroke="#09090B"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      <rect
+        x="18.2"
+        y="16.4"
+        width="5.4"
+        height="3.6"
+        rx="1.8"
+        transform="rotate(-14 18.2 16.4)"
+        fill="#FFFFFF"
+        stroke="#E4E4E7"
+        strokeWidth="0.9"
+      />
+    </svg>
+  );
+}
+
 /**
- * PowerPoint-style Morph Page Transition Provider mounted in RootLayout.
- * - Captures the exact bounding rect of the clicked folder/card (`originRect`)
- * - Spawns a matching surface at that exact box and morphs it smoothly into the full viewport (expo.inOut)
- * - Simultaneously morphs & scales the title from card scale into editorial exhibition scale
- * - Swaps the Next.js route & aligns scroll invisibly once fullscreen, then dissolves seamlessly into the new page
- * - Never wraps {children} in a transformed div (preserves fixed Navbar, Dock, cursor, Lenis & ScrollTrigger)
+ * Two-Zone Portal Iris & Topographic Curtain Page Transition:
+ * - Matches the main portfolio's exact identity (#030712 Dark Zone + topographic lines
+ *   + electric royal blue #2c67ed shockwave + peeking white mascot + giant portal typography)
+ * - IN: Radial electric-blue shockwave explodes from the clicked element, trailed 65ms
+ *   later by the #030712 topographic portal canvas while the giant title & mascot pill reveal
+ * - OUT: Title zooms gently forward as the #030712 topographic canvas and trailing #2c67ed
+ *   electric-blue curtain sweep smoothly upward to unveil the destination page
+ * - Never wraps {children} in a transformed container (preserves sticky, Lenis & ScrollTrigger)
  */
 export function PageTransitionProvider({
   children,
@@ -64,12 +112,13 @@ export function PageTransitionProvider({
   const pathname = usePathname();
 
   const overlayRef = useRef<HTMLDivElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const blueWaveRef = useRef<HTMLDivElement>(null);
+  const darkPortalRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const badgePillRef = useRef<HTMLDivElement>(null);
   const eyebrowRef = useRef<HTMLSpanElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
-  const accentLineRef = useRef<HTMLSpanElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const busyRef = useRef(false);
   const coverDoneRef = useRef(false);
@@ -129,11 +178,12 @@ export function PageTransitionProvider({
     clearFailsafe();
 
     const overlay = overlayRef.current;
-    const backdrop = backdropRef.current;
-    const card = cardRef.current;
+    const blueWave = blueWaveRef.current;
+    const darkPortal = darkPortalRef.current;
     const content = contentRef.current;
+    const progressBar = progressBarRef.current;
 
-    if (!overlay || !card) {
+    if (!overlay || !blueWave || !darkPortal) {
       busyRef.current = false;
       coverDoneRef.current = false;
       pageReadyRef.current = false;
@@ -143,14 +193,19 @@ export function PageTransitionProvider({
       return;
     }
 
-    // Align scroll invisibly while the morphed surface covers the screen
     alignScrollUnderVeil(pendingHrefRef.current);
 
-    gsap.killTweensOf([overlay, backdrop, card, content].filter(Boolean));
+    gsap.killTweensOf(
+      [overlay, blueWave, darkPortal, content, progressBar].filter(Boolean)
+    );
 
     const tl = gsap.timeline({
       onComplete: () => {
         gsap.set(overlay, { display: "none" });
+        gsap.set([darkPortal, blueWave], {
+          yPercent: 0,
+          clipPath: "circle(0% at 50% 50%)",
+        });
         busyRef.current = false;
         coverDoneRef.current = false;
         pageReadyRef.current = false;
@@ -160,42 +215,44 @@ export function PageTransitionProvider({
       },
     });
 
+    if (progressBar) {
+      tl.to(progressBar, { scaleX: 1, duration: 0.14, ease: "power2.out" }, 0);
+    }
+
+    // Giant portal title glides forward & fades out
     if (content) {
       tl.to(
         content,
         {
-          y: -22,
-          scale: 1.03,
+          y: -26,
+          scale: 1.08,
           opacity: 0,
           duration: 0.24,
           ease: "power2.in",
-        },
-        0
-      );
-    }
-
-    if (backdrop) {
-      tl.to(
-        backdrop,
-        {
-          opacity: 0,
-          duration: 0.25,
-          ease: "power2.out",
         },
         0.04
       );
     }
 
-    // Smooth PPT Morph fade-through into the newly mounted page
+    // Staggered dual-layer upward curtain lift: dark topo lifts first, revealing electric-blue ribbon trailing behind!
     tl.to(
-      card,
+      darkPortal,
       {
-        opacity: 0,
-        scale: 1.02,
-        duration: 0.36,
-        ease: "power2.out",
+        yPercent: -102,
+        duration: 0.52,
+        ease: "expo.inOut",
       },
-      0.08
+      0.1
+    );
+
+    tl.to(
+      blueWave,
+      {
+        yPercent: -102,
+        duration: 0.54,
+        ease: "expo.inOut",
+      },
+      0.17
     );
   }, [alignScrollUnderVeil, clearFailsafe]);
 
@@ -227,7 +284,7 @@ export function PageTransitionProvider({
           pageReadyRef.current = true;
           tryReveal();
         }
-      }, 120);
+      }, 100);
       return () => window.clearTimeout(t);
     }
   }, [pathname, tryReveal]);
@@ -246,14 +303,15 @@ export function PageTransitionProvider({
       }
 
       const overlay = overlayRef.current;
-      const backdrop = backdropRef.current;
-      const card = cardRef.current;
+      const blueWave = blueWaveRef.current;
+      const darkPortal = darkPortalRef.current;
       const content = contentRef.current;
+      const badgePill = badgePillRef.current;
       const eyebrow = eyebrowRef.current;
       const label = labelRef.current;
-      const accentLine = accentLineRef.current;
+      const progressBar = progressBarRef.current;
 
-      if (reduced || !overlay || !card) {
+      if (reduced || !overlay || !blueWave || !darkPortal) {
         router.push(href);
         return;
       }
@@ -268,71 +326,73 @@ export function PageTransitionProvider({
       setIsTransitioning(true);
 
       gsap.killTweensOf(
-        [overlay, backdrop, card, content, eyebrow, label, accentLine].filter(
-          Boolean
-        )
+        [
+          overlay,
+          blueWave,
+          darkPortal,
+          content,
+          badgePill,
+          eyebrow,
+          label,
+          progressBar,
+        ].filter(Boolean)
       );
 
       if (label) {
-        label.textContent = labelText || "OPENING";
+        label.textContent = (labelText || "OPENING").slice(0, 36);
       }
       if (eyebrow) {
         eyebrow.textContent =
           targetClean === "/works/projects"
-            ? "FOLDER 01 / PROJECTS"
+            ? "Portofolio · Projects"
             : targetClean === "/works/photography"
-              ? "FOLDER 02 / PHOTOGRAPHY"
+              ? "Portofolio · Photography"
               : targetClean.startsWith("/works/films")
-                ? "FOLDER 03 / SHORT FILMS"
-                : "MORPHING VIEW";
+                ? "Portofolio · Short Films"
+                : targetClean.startsWith("/projects/")
+                  ? "Project Case Study"
+                  : targetClean.startsWith("/steam/")
+                    ? "Steam Library · Game Stats"
+                    : "Navigating";
       }
 
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
 
-      // Start from the exact clicked card rect (or a centered floating card if no rect provided)
+      // Compute exact click center in viewport % for the radial iris explosion
       const hasOrigin =
-        originRect &&
-        originRect.width > 20 &&
-        originRect.height > 20;
+        originRect && originRect.width > 8 && originRect.height > 8;
+      const ox = hasOrigin
+        ? Math.max(
+            4,
+            Math.min(96, ((originRect.left + originRect.width / 2) / vw) * 100)
+          )
+        : 50;
+      const oy = hasOrigin
+        ? Math.max(
+            4,
+            Math.min(96, ((originRect.top + originRect.height / 2) / vh) * 100)
+          )
+        : 50;
 
-      const startRect = hasOrigin
-        ? {
-            left: originRect.left,
-            top: originRect.top,
-            width: originRect.width,
-            height: originRect.height,
-          }
-        : {
-            left: vw * 0.18,
-            top: vh * 0.28,
-            width: vw * 0.64,
-            height: vh * 0.44,
-          };
+      const startCircle = `circle(0% at ${ox.toFixed(1)}% ${oy.toFixed(1)}%)`;
+      const endCircle = `circle(155% at ${ox.toFixed(1)}% ${oy.toFixed(1)}%)`;
 
       gsap.set(overlay, { display: "block" });
-      if (backdrop) {
-        gsap.set(backdrop, { opacity: 0 });
-      }
-      gsap.set(card, {
-        left: startRect.left,
-        top: startRect.top,
-        width: startRect.width,
-        height: startRect.height,
-        borderRadius: hasOrigin ? 20 : 28,
-        opacity: hasOrigin ? 0.92 : 0,
-        scale: hasOrigin ? 1 : 0.92,
-      });
+      gsap.set(blueWave, { yPercent: 0, clipPath: startCircle });
+      gsap.set(darkPortal, { yPercent: 0, clipPath: startCircle });
 
       if (content) {
-        gsap.set(content, {
-          opacity: 0,
-          y: 20,
-          scale: 0.84,
-        });
+        gsap.set(content, { opacity: 1, y: 0, scale: 1 });
       }
-      if (accentLine) {
-        gsap.set(accentLine, { scaleX: 0 });
+      if (badgePill) {
+        gsap.set(badgePill, { opacity: 0, y: 16, scale: 0.88 });
+      }
+      if (label) {
+        gsap.set(label, { opacity: 0, yPercent: 105 });
+      }
+      if (progressBar) {
+        gsap.set(progressBar, { scaleX: 0 });
       }
 
       const tl = gsap.timeline({
@@ -351,56 +411,65 @@ export function PageTransitionProvider({
         },
       });
 
-      if (backdrop) {
-        tl.to(
-          backdrop,
-          {
-            opacity: 0.6,
-            duration: 0.36,
-            ease: "power2.out",
-          },
-          0
-        );
-      }
-
-      // PowerPoint Morph expansion from clicked card bounds -> full viewport
+      // 1. Leading Electric Blue (#2c67ed) radial portal shockwave
       tl.to(
-        card,
+        blueWave,
         {
-          left: 0,
-          top: 0,
-          width: vw,
-          height: vh,
-          borderRadius: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.54,
+          clipPath: endCircle,
+          duration: 0.5,
           ease: "expo.inOut",
         },
         0
       );
 
-      if (content) {
+      // 2. Deep Navy (#030712) topographic portal trailing right behind the blue wave
+      tl.to(
+        darkPortal,
+        {
+          clipPath: endCircle,
+          duration: 0.52,
+          ease: "expo.inOut",
+        },
+        0.065
+      );
+
+      // 3. Mascot pill badge pops in
+      if (badgePill) {
         tl.to(
-          content,
+          badgePill,
           {
             opacity: 1,
             y: 0,
             scale: 1,
-            duration: 0.42,
-            ease: "power3.out",
+            duration: 0.34,
+            ease: "back.out(1.7)",
           },
-          0.14
+          0.18
         );
       }
 
-      if (accentLine) {
+      // 4. Giant bold portal title rises cleanly out of mask
+      if (label) {
         tl.to(
-          accentLine,
+          label,
           {
-            scaleX: 1,
-            duration: 0.36,
+            opacity: 1,
+            yPercent: 0,
+            duration: 0.38,
             ease: "power3.out",
+          },
+          0.2
+        );
+      }
+
+      // 5. Electric blue progress filament sweeps across
+      if (progressBar) {
+        tl.to(
+          progressBar,
+          {
+            scaleX: 0.72,
+            duration: 0.38,
+            ease: "power2.out",
           },
           0.22
         );
@@ -429,50 +498,86 @@ export function PageTransitionProvider({
     >
       {children}
 
-      {/* PowerPoint-style Morph Transition Layer */}
+      {/* Two-Zone Electric-Blue Shockwave + Dark Topographic Portal Overlay */}
       <div
         ref={overlayRef}
         aria-hidden="true"
         style={{ display: "none" }}
         className="fixed inset-0 z-[95] pointer-events-none select-none overflow-hidden"
       >
-        {/* Soft ambient backdrop dimming behind the morphing card */}
+        {/* Layer 1: Leading Electric Blue (#2c67ed) Radial Shockwave & Trailing Exit Ribbon */}
         <div
-          ref={backdropRef}
-          className="absolute inset-0 bg-black/75 backdrop-blur-sm will-change-opacity"
+          ref={blueWaveRef}
+          className="absolute inset-0 bg-[#2c67ed] will-change-[clip-path,transform]"
         />
 
-        {/* The Morphing Card Surface */}
+        {/* Layer 2: Deep Navy (#030712) Topographic Portal Canvas */}
         <div
-          ref={cardRef}
-          className="fixed overflow-hidden bg-canvas border border-ink/20 shadow-[0_32px_90px_-20px_rgba(0,0,0,0.65)] flex items-center justify-center will-change-[left,top,width,height,transform,opacity,border-radius]"
+          ref={darkPortalRef}
+          className="absolute inset-0 bg-[#030712] flex items-center justify-center overflow-hidden will-change-[clip-path,transform]"
         >
-          {/* Subtle architectural top accent bar */}
-          <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-accent to-transparent opacity-80" />
+          {/* Matching Homepage Topographic Contour Lines */}
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              opacity: 0.085,
+              WebkitMaskImage: 'url("/topography.svg")',
+              maskImage: 'url("/topography.svg")',
+              WebkitMaskRepeat: "repeat",
+              maskRepeat: "repeat",
+              WebkitMaskSize: "560px 560px",
+              maskSize: "560px 560px",
+              WebkitMaskPosition: "center top",
+              maskPosition: "center top",
+            }}
+            className="pointer-events-none absolute inset-0"
+          />
 
-          {/* Morphing Editorial Title */}
+          {/* Subtle Radial Electric Blue Atmospheric Glow */}
+          <div
+            style={{
+              background:
+                "radial-gradient(circle at 50% 50%, rgba(44,103,237,0.22) 0%, transparent 62%)",
+            }}
+            className="pointer-events-none absolute inset-0"
+          />
+
+          {/* Center Portal Title + Peeking Mascot Pill */}
           <div
             ref={contentRef}
-            className="relative z-10 flex flex-col items-center justify-center gap-3 px-6 text-center will-change-transform"
+            className="relative z-10 flex flex-col items-center justify-center gap-5 px-6 text-center max-w-4xl will-change-transform"
           >
-            <span
-              ref={eyebrowRef}
-              className="font-mono text-[10px] sm:text-xs uppercase tracking-[0.28em] text-muted"
+            {/* Electric Blue Pill with Peeking Smiling Mascot (matching Navbar!) */}
+            <div
+              ref={badgePillRef}
+              className="inline-flex items-center gap-2.5 pl-2.5 pr-4 py-1.5 rounded-full bg-[#2c67ed] text-white shadow-[0_8px_24px_rgba(44,103,237,0.45)]"
             >
-              FOLDER 01 / PROJECTS
-            </span>
+              <TransitionMascot />
+              <span
+                ref={eyebrowRef}
+                className="text-xs font-semibold tracking-wide"
+              >
+                Project Case Study
+              </span>
+            </div>
 
-            <span
-              ref={labelRef}
-              className="font-display font-extrabold text-[clamp(1.85rem,7vw,4.75rem)] leading-[0.98] tracking-[-0.03em] uppercase text-ink"
-            >
-              PROJECTS
-            </span>
+            {/* Masked Oversized Portal Typography */}
+            <div className="overflow-hidden py-1">
+              <span
+                ref={labelRef}
+                className="block font-display font-black uppercase text-[clamp(2rem,7.2vw,5.25rem)] leading-[0.95] tracking-[-0.03em] text-white text-balance"
+              >
+                PORTOFOLIO
+              </span>
+            </div>
 
-            <span
-              ref={accentLineRef}
-              className="block h-[2.5px] w-16 sm:w-24 rounded-full bg-accent origin-center will-change-transform"
-            />
+            {/* Razor-thin Electric Blue Loading Track */}
+            <div className="w-28 sm:w-36 h-[3px] rounded-full bg-white/15 overflow-hidden">
+              <div
+                ref={progressBarRef}
+                className="h-full w-full bg-[#2c67ed] origin-left will-change-transform"
+              />
+            </div>
           </div>
         </div>
       </div>

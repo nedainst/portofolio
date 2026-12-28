@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
+import { usePageTransition } from "./PageTransition";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 import { cn } from "@/lib/utils";
 
@@ -112,6 +113,7 @@ export function Navbar({
   const pathname = usePathname();
   const isHomePage = !pathname || pathname === "/";
   const { scrollTo, reducedMotion } = useAnimationConfig();
+  const { navigateWithTransition } = usePageTransition();
 
   const [activeId, setActiveId] = useState<string>(
     isHomePage ? "home" : "portfolio"
@@ -228,7 +230,7 @@ export function Navbar({
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
-    item: { id: string; href: string }
+    item: { id: string; label: string; href: string }
   ) => {
     e.preventDefault();
 
@@ -247,7 +249,12 @@ export function Navbar({
     }
 
     if (!isHomePage) {
-      router.push(item.href === "#home" ? "/" : `/${item.href}`);
+      const targetHref = item.href === "#home" ? "/" : `/${item.href}`;
+      navigateWithTransition(
+        targetHref,
+        item.label.toUpperCase(),
+        e.currentTarget.getBoundingClientRect()
+      );
       return;
     }
 

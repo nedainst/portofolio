@@ -7,6 +7,7 @@ import { LenisGsapProvider } from "../animations/LenisGsapProvider";
 import { syncPortfolioCursorEnabled } from "../ui/GlobalSmoothCursor";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
+import { usePageTransition } from "./PageTransition";
 
 /**
  * Shared chrome wrapper for dedicated subpages (/works/*, /projects/[slug], /steam/[appid])
@@ -31,6 +32,11 @@ export function SiteShell({
   const doodlesVisible = themeSettings.doodleVisibility;
   const sectionCopy = siteSettings.sectionCopyConfig;
   const hasExperience = experiences.length > 0 || education.length > 0;
+  const { signalPageReady } = usePageTransition();
+
+  useEffect(() => {
+    signalPageReady();
+  }, [signalPageReady]);
 
   useEffect(() => {
     syncPortfolioCursorEnabled(false);
