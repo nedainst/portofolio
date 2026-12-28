@@ -6,7 +6,7 @@ import { MinimalDotRingCursor } from "@/components/MinimalDotRingCursor";
 
 const CURSOR_SETTING_EVENT = "portfolio:cursor-setting";
 
-let globalCmsCursorEnabled = true;
+let globalCmsCursorEnabled = false;
 
 export function syncPortfolioCursorEnabled(enabled: boolean) {
   globalCmsCursorEnabled = enabled;
@@ -24,7 +24,6 @@ export function GlobalSmoothCursor() {
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
     const onMqChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", onMqChange);
 
@@ -34,22 +33,24 @@ export function GlobalSmoothCursor() {
     };
     window.addEventListener(CURSOR_SETTING_EVENT, onSetting);
 
+    const raf = window.requestAnimationFrame(() => {
+      setReducedMotion(mq.matches);
+    });
+
     return () => {
+      window.cancelAnimationFrame(raf);
       mq.removeEventListener("change", onMqChange);
       window.removeEventListener(CURSOR_SETTING_EVENT, onSetting);
     };
   }, []);
 
-  useEffect(() => {
-    if (pathname?.startsWith("/projects/") || pathname?.startsWith("/works/")) {
-      globalCmsCursorEnabled = true;
-      setCmsEnabled(true);
-    }
-  }, [pathname]);
+  const isNativeCursorRoute =
+    pathname?.startsWith("/studio") ||
+    pathname?.startsWith("/works") ||
+    pathname?.startsWith("/projects") ||
+    pathname?.startsWith("/steam");
 
-  const isStudioRoute = pathname?.startsWith("/studio");
-
-  if (isStudioRoute || reducedMotion || !cmsEnabled) {
+  if (isNativeCursorRoute || reducedMotion || !cmsEnabled) {
     return null;
   }
 
