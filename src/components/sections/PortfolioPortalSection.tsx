@@ -302,10 +302,8 @@ export function PortfolioPortalSection({
                     opacity: isSelected ? 1 : "var(--portal-dim, 1)",
                   }}
                   className={cn(
-                    "relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] transition-colors duration-200 focus:outline-none focus-visible:text-[#2c67ed]",
-                    isLightToDark
-                      ? "text-[#030712] hover:text-[#2c67ed]"
-                      : "text-[#fafafa] hover:text-[#60a5fa]"
+                    "relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] focus:outline-none",
+                    isLightToDark ? "text-[#030712]" : "text-[#fafafa]"
                   )}
                 >
                   <span>{char}</span>
