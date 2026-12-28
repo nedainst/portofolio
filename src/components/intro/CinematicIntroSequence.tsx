@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import gsap from "gsap";
 import type { SectionCopyConfig } from "@/lib/section-copy";
 import { DEFAULT_SECTION_COPY } from "@/lib/section-copy";
@@ -22,15 +21,73 @@ interface CinematicIntroSequenceProps {
   onFinish: () => void;
 }
 
+const INTRO_STARS = [
+  { x: 10, y: 14, r: 1.3, o: 0.7 },
+  { x: 22, y: 24, r: 1.0, o: 0.45 },
+  { x: 31, y: 11, r: 1.5, o: 0.8 },
+  { x: 44, y: 18, r: 1.0, o: 0.5 },
+  { x: 64, y: 13, r: 1.4, o: 0.72 },
+  { x: 76, y: 22, r: 1.1, o: 0.55 },
+  { x: 88, y: 12, r: 1.6, o: 0.85 },
+  { x: 16, y: 76, r: 1.1, o: 0.45 },
+  { x: 84, y: 74, r: 1.2, o: 0.5 },
+];
+
+function IntroMascot() {
+  return (
+    <svg
+      width="24"
+      height="22"
+      viewBox="0 0 28 26"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="w-6 h-[22px] drop-shadow-[0_4px_10px_rgba(3,7,18,0.45)] shrink-0"
+    >
+      <circle
+        cx="14"
+        cy="11"
+        r="9.5"
+        fill="#FFFFFF"
+        stroke="#E4E4E7"
+        strokeWidth="1"
+      />
+      <circle cx="10.8" cy="10.2" r="1.45" fill="#09090B" />
+      <circle cx="17.2" cy="10.2" r="1.45" fill="#09090B" />
+      <circle cx="11.3" cy="9.7" r="0.45" fill="#FFFFFF" />
+      <circle cx="17.7" cy="9.7" r="0.45" fill="#FFFFFF" />
+      <ellipse cx="8.4" cy="12.6" rx="1.65" ry="1.05" fill="#F9A8D4" opacity="0.85" />
+      <ellipse cx="19.6" cy="12.6" rx="1.65" ry="1.05" fill="#F9A8D4" opacity="0.85" />
+      <path
+        d="M11.6 13.2C12.3 14.4 15.7 14.4 16.4 13.2"
+        stroke="#09090B"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+      />
+      <rect
+        x="18.2"
+        y="16.4"
+        width="5.4"
+        height="3.6"
+        rx="1.8"
+        transform="rotate(-14 18.2 16.4)"
+        fill="#FFFFFF"
+        stroke="#E4E4E7"
+        strokeWidth="0.9"
+      />
+    </svg>
+  );
+}
+
 /**
- * Cinematic Digital Identity Opening Sequence (4 Connected Scenes)
- * - Scene 01 (Black/Paper Screen): subtle metadata fade + blur-to-sharp + framing hairlines
- * - Scene 02 (Identity Reveal): character-by-character masked reveal + letter-spacing tighten
- * - Scene 03 (Visual Composition): floating real portfolio fragments + architectural coordinates
- * - Scene 04 (Seamless Transition): fullscreen clip-path reveal directly into Hero
- *
- * Compatible with Light & Dark themes (.cinema-archive tokens), dedicated Mobile layout,
- * instant safe Skip Intro (button + Escape), zero fake percentage counters, zero memory leaks.
+ * Two-Zone Night Sky & Electric Blue Portal Welcome Intro:
+ * - Matches the main homepage's exact art direction:
+ *   #030712 deep starry twilight sky + subtle topographic contour lines
+ *   + glowing pale moon halo + signature electric-blue #2c67ed peeking mascot pill
+ *   + bold uppercase character-masked identity reveal
+ * - 100% GPU-composited dual-curtain exit (`translate3d` upward lift of #030712 followed
+ *   by electric-blue #2c67ed ribbon) unveiling the Mountain & Moon Hero seamlessly at 60/120fps
+ * - Instant safe Skip button + Escape key + zero scroll lock leaks
  */
 export function CinematicIntroSequence({
   meta,
@@ -41,23 +98,21 @@ export function CinematicIntroSequence({
   const c = meta.copy ?? DEFAULT_SECTION_COPY.welcome;
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const shutterRef = useRef<HTMLDivElement>(null);
-  const topLineRef = useRef<HTMLDivElement>(null);
-  const bottomLineRef = useRef<HTMLDivElement>(null);
-  const scene1Ref = useRef<HTMLDivElement>(null);
-  const identityWrapRef = useRef<HTMLDivElement>(null);
+  const blueTrailRef = useRef<HTMLDivElement>(null);
+  const darkCurtainRef = useRef<HTMLDivElement>(null);
+  const moonGlowRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const mascotPillRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
-  const subtitleRef = useRef<HTMLParagraphElement>(null);
   const charRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const fragARef = useRef<HTMLDivElement>(null);
-  const fragBRef = useRef<HTMLDivElement>(null);
-  const fragMobileRef = useRef<HTMLDivElement>(null);
-  const coordRef = useRef<HTMLDivElement>(null);
+  const greetingRef = useRef<HTMLParagraphElement>(null);
+  const progressFillRef = useRef<HTMLDivElement>(null);
+  const footerMetaRef = useRef<HTMLDivElement>(null);
 
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const exitTlRef = useRef<gsap.core.Timeline | null>(null);
   const readyRef = useRef(portfolioReady);
-  const sequenceReadyToExitRef = useRef(false);
+  const sequenceReadyRef = useRef(false);
   const exitedRef = useRef(false);
 
   const [waitingForData, setWaitingForData] = useState(false);
@@ -74,39 +129,25 @@ export function CinematicIntroSequence({
     onFinishRef.current = onFinish;
   }, [onRevealStart, onFinish]);
 
-  // Resolve primary identity wordmark (prioritizes THIEYY / MOVETHIEYY personal identity)
   const identityWord = useMemo(() => {
     const owner = (meta.ownerName || "").trim();
     const logo = (meta.logoText || "").trim();
-    const headline = (c.headline || "").trim();
     if (owner) return owner.toUpperCase();
     if (logo) return logo.toUpperCase();
-    if (headline && headline.toUpperCase() !== "WELCOME") {
-      return headline.toUpperCase();
-    }
     return "THIEYY";
-  }, [meta.ownerName, meta.logoText, c.headline]);
+  }, [meta.ownerName, meta.logoText]);
 
   const identityChars = useMemo(
     () => Array.from(identityWord),
     [identityWord]
   );
 
-  const brandSignature = useMemo(() => {
-    const logo = (meta.logoText || "").trim().toUpperCase();
-    return logo || "MOVETHIEYY";
-  }, [meta.logoText]);
+  const roleBadgeText = useMemo(() => {
+    const role = (meta.mainRole || "Portfolio").trim();
+    return role;
+  }, [meta.mainRole]);
 
-  const roleLine = useMemo(() => {
-    const role = (meta.mainRole || "CREATIVE DEVELOPER").trim().toUpperCase();
-    return `${role} / ${identityWord}`;
-  }, [meta.mainRole, identityWord]);
-
-  const fragments = useMemo(() => {
-    return (meta.previewImages || []).filter(Boolean).slice(0, 2);
-  }, [meta.previewImages]);
-
-  // Scene 04: Fullscreen cinematic clip-path transition into homepage
+  // Pure GPU-composited dual-curtain exit straight into the Mountain & Moon Hero
   const runCinematicExit = useCallback((instantSkip = false) => {
     if (exitedRef.current) return;
     exitedRef.current = true;
@@ -114,13 +155,12 @@ export function CinematicIntroSequence({
     tlRef.current?.kill();
     exitTlRef.current?.kill();
 
-    const shutter = shutterRef.current;
-    const identityWrap = identityWrapRef.current;
-    const fragA = fragARef.current;
-    const fragB = fragBRef.current;
-    const fragMob = fragMobileRef.current;
+    const blueTrail = blueTrailRef.current;
+    const darkCurtain = darkCurtainRef.current;
+    const stage = stageRef.current;
+    const progressFill = progressFillRef.current;
 
-    if (!shutter) {
+    if (!darkCurtain || !blueTrail) {
       onRevealStartRef.current();
       onFinishRef.current();
       return;
@@ -131,9 +171,9 @@ export function CinematicIntroSequence({
       exitTlRef.current = gsap.timeline({
         onComplete: () => onFinishRef.current(),
       });
-      exitTlRef.current.to(shutter, {
+      exitTlRef.current.to([darkCurtain, blueTrail], {
         opacity: 0,
-        duration: 0.24,
+        duration: 0.26,
         ease: "power2.out",
       });
       return;
@@ -144,36 +184,29 @@ export function CinematicIntroSequence({
     });
     exitTlRef.current = exitTl;
 
-    // Gentle forward scale on identity so Hero emerges seamlessly beneath
-    if (identityWrap) {
+    if (progressFill) {
       exitTl.to(
-        identityWrap,
-        {
-          scale: 1.06,
-          opacity: 0,
-          y: -18,
-          duration: 0.45,
-          ease: "power3.in",
-        },
+        progressFill,
+        { scaleX: 1, duration: 0.16, ease: "power2.out", force3D: true },
         0
       );
     }
 
-    const activeFrags = [fragA, fragB, fragMob].filter(Boolean);
-    if (activeFrags.length > 0) {
+    if (stage) {
       exitTl.to(
-        activeFrags,
+        stage,
         {
+          y: -28,
+          scale: 1.05,
           opacity: 0,
-          y: -26,
-          duration: 0.36,
+          duration: 0.3,
           ease: "power2.in",
+          force3D: true,
         },
-        0
+        0.04
       );
     }
 
-    // Trigger Hero reveal mid-aperture so Hero feels like Scene 05 of the same film
     exitTl.call(
       () => {
         onRevealStartRef.current();
@@ -182,23 +215,36 @@ export function CinematicIntroSequence({
       0.16
     );
 
-    // Fullscreen clip-path upward aperture reveal
+    // Pure GPU translate3d dual-curtain upward lift (#030712 dark sky -> #2c67ed electric-blue ribbon)
     exitTl.to(
-      shutter,
+      darkCurtain,
       {
-        clipPath: "inset(0% 0% 100% 0%)",
+        yPercent: -102,
         duration: 0.68,
-        ease: "expo.inOut",
+        ease: "power4.inOut",
+        force3D: true,
       },
       0.12
     );
+
+    exitTl.to(
+      blueTrail,
+      {
+        yPercent: -102,
+        duration: 0.7,
+        ease: "power4.inOut",
+        force3D: true,
+      },
+      0.2
+    );
   }, []);
 
-  // Main coordinated 3-scene GSAP entrance timeline -> triggers Scene 04 when data is ready
+  // Coordinated opening sequence
   useEffect(() => {
     const root = rootRef.current;
-    const shutter = shutterRef.current;
-    if (!root || !shutter) return;
+    const darkCurtain = darkCurtainRef.current;
+    const blueTrail = blueTrailRef.current;
+    if (!root || !darkCurtain || !blueTrail) return;
 
     const isMobile = window.innerWidth < 768;
 
@@ -207,169 +253,109 @@ export function CinematicIntroSequence({
         (el): el is HTMLSpanElement => Boolean(el)
       );
 
-      gsap.set(shutter, { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 });
-      if (topLineRef.current) gsap.set(topLineRef.current, { scaleX: 0 });
-      if (bottomLineRef.current) gsap.set(bottomLineRef.current, { scaleX: 0 });
-      if (scene1Ref.current) {
-        gsap.set(scene1Ref.current, {
-          opacity: 0,
-          y: 8,
-          filter: isMobile ? "none" : "blur(4px)",
-        });
+      gsap.set([darkCurtain, blueTrail], {
+        yPercent: 0,
+        opacity: 1,
+        force3D: true,
+      });
+
+      if (moonGlowRef.current) {
+        gsap.set(moonGlowRef.current, { opacity: 0, scale: 0.72, y: 24 });
       }
-      if (wordmarkRef.current) {
-        gsap.set(wordmarkRef.current, {
-          letterSpacing: isMobile ? "0.08em" : "0.14em",
-        });
+      if (mascotPillRef.current) {
+        gsap.set(mascotPillRef.current, { opacity: 0, y: 16, scale: 0.86 });
       }
       if (chars.length > 0) {
-        gsap.set(chars, {
-          yPercent: 115,
-          opacity: 0,
-          scale: 1.06,
-        });
+        gsap.set(chars, { yPercent: 112, opacity: 0 });
       }
-      if (subtitleRef.current) {
-        gsap.set(subtitleRef.current, { opacity: 0, y: 12 });
+      if (greetingRef.current) {
+        gsap.set(greetingRef.current, { opacity: 0, y: 14 });
       }
-      if (coordRef.current) {
-        gsap.set(coordRef.current, { opacity: 0, y: 8 });
+      if (progressFillRef.current) {
+        gsap.set(progressFillRef.current, { scaleX: 0 });
       }
-
-      const desktopFrags = [fragARef.current, fragBRef.current].filter(Boolean);
-      if (desktopFrags.length > 0) {
-        gsap.set(desktopFrags, {
-          opacity: 0,
-          clipPath: "inset(100% 0% 0% 0%)",
-          scale: 1.07,
-        });
-      }
-      if (fragMobileRef.current) {
-        gsap.set(fragMobileRef.current, {
-          opacity: 0,
-          clipPath: "inset(0% 0% 100% 0%)",
-        });
+      if (footerMetaRef.current) {
+        gsap.set(footerMetaRef.current, { opacity: 0, y: 10 });
       }
 
       const tl = gsap.timeline();
       tlRef.current = tl;
 
-      // -----------------------------------------------------------------------
-      // SCENE 01: BLACK / MONOCHROME SCREEN (0.00s -> 0.55s)
-      // Subtle metadata fade-in + blur-to-sharp + thin architectural framing lines
-      // -----------------------------------------------------------------------
-      if (topLineRef.current) {
+      // 1. Soft moon halo rises in the night sky
+      if (moonGlowRef.current) {
         tl.to(
-          topLineRef.current,
-          { scaleX: 1, duration: 0.55, ease: "power3.out" },
-          0.04
-        );
-      }
-      if (bottomLineRef.current) {
-        tl.to(
-          bottomLineRef.current,
-          { scaleX: 1, duration: 0.55, ease: "power3.out" },
-          0.08
-        );
-      }
-      if (scene1Ref.current) {
-        tl.to(
-          scene1Ref.current,
+          moonGlowRef.current,
           {
             opacity: 1,
+            scale: 1,
             y: 0,
-            filter: "blur(0px)",
-            duration: 0.48,
-            ease: "power2.out",
+            duration: 0.7,
+            ease: "power3.out",
+            force3D: true,
           },
-          0.08
+          0.05
         );
       }
 
-      // -----------------------------------------------------------------------
-      // SCENE 02: IDENTITY REVEAL (0.38s -> 1.18s)
-      // Masked character-by-character rise + cinematic letter-spacing settle
-      // -----------------------------------------------------------------------
+      // 2. Electric-blue peeking mascot pill bounces in
+      if (mascotPillRef.current) {
+        tl.to(
+          mascotPillRef.current,
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.45,
+            ease: "back.out(1.6)",
+            force3D: true,
+          },
+          0.14
+        );
+      }
+
+      // 3. Bold uppercase identity letters rise character-by-character
       if (chars.length > 0) {
         tl.to(
           chars,
           {
             yPercent: 0,
             opacity: 1,
-            scale: 1,
-            duration: 0.62,
-            stagger: isMobile ? 0.035 : 0.045,
+            duration: 0.58,
+            stagger: isMobile ? 0.032 : 0.042,
             ease: "power4.out",
+            force3D: true,
           },
-          0.38
-        );
-      }
-      if (wordmarkRef.current) {
-        tl.to(
-          wordmarkRef.current,
-          {
-            letterSpacing: "-0.04em",
-            duration: 0.78,
-            ease: "power3.out",
-          },
-          0.42
-        );
-      }
-      if (subtitleRef.current) {
-        tl.to(
-          subtitleRef.current,
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.45,
-            ease: "power2.out",
-          },
-          0.78
+          0.26
         );
       }
 
-      // -----------------------------------------------------------------------
-      // SCENE 03: VISUAL COMPOSITION (0.85s -> 1.62s)
-      // Floating real portfolio image fragments + architectural metadata
-      // -----------------------------------------------------------------------
-      if (!isMobile && desktopFrags.length > 0) {
+      // 4. Short welcome line + electric-blue progress bar
+      if (greetingRef.current) {
         tl.to(
-          desktopFrags,
-          {
-            opacity: 0.78,
-            clipPath: "inset(0% 0% 0% 0%)",
-            scale: 1,
-            duration: 0.62,
-            stagger: 0.12,
-            ease: "power3.out",
-          },
-          0.85
+          greetingRef.current,
+          { opacity: 1, y: 0, duration: 0.42, ease: "power2.out", force3D: true },
+          0.56
         );
-      } else if (isMobile && fragMobileRef.current) {
+      }
+      if (progressFillRef.current) {
         tl.to(
-          fragMobileRef.current,
-          {
-            opacity: 0.72,
-            clipPath: "inset(0% 0% 0% 0%)",
-            duration: 0.5,
-            ease: "power3.out",
-          },
-          0.82
+          progressFillRef.current,
+          { scaleX: 0.82, duration: 0.9, ease: "power2.inOut", force3D: true },
+          0.32
+        );
+      }
+      if (footerMetaRef.current) {
+        tl.to(
+          footerMetaRef.current,
+          { opacity: 1, y: 0, duration: 0.36, ease: "power2.out" },
+          0.62
         );
       }
 
-      if (coordRef.current) {
-        tl.to(
-          coordRef.current,
-          { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" },
-          0.95
-        );
-      }
-
-      // Hand off to Scene 04 once visual sequence lands (~1.68s) and data is ready
+      // Trigger smooth exit into Mountain & Moon Hero (~1.42s)
       tl.call(
         () => {
-          sequenceReadyToExitRef.current = true;
+          sequenceReadyRef.current = true;
           if (readyRef.current) {
             runCinematicExit(false);
           } else {
@@ -377,14 +363,13 @@ export function CinematicIntroSequence({
           }
         },
         undefined,
-        isMobile ? 1.48 : 1.72
+        isMobile ? 1.28 : 1.44
       );
     }, root);
 
-    // Failsafe so intro never blocks access even under slow network
     const failsafeTimer = window.setTimeout(() => {
       runCinematicExit(false);
-    }, 3200);
+    }, 3000);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -403,9 +388,8 @@ export function CinematicIntroSequence({
     };
   }, [runCinematicExit]);
 
-  // If portfolio data finishes loading right after Scene 03 lands, immediately enter Scene 04
   useEffect(() => {
-    if (portfolioReady && sequenceReadyToExitRef.current && !exitedRef.current) {
+    if (portfolioReady && sequenceReadyRef.current && !exitedRef.current) {
       runCinematicExit(false);
     }
   }, [portfolioReady, runCinematicExit]);
@@ -416,142 +400,134 @@ export function CinematicIntroSequence({
       ref={rootRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Cinematic Portfolio Opening"
+      aria-label="Welcome Intro"
       data-lenis-prevent
       className="fixed inset-0 z-[90] h-[100svh] w-full pointer-events-auto select-none overflow-hidden"
     >
-      {/* Clipped Fullscreen Shutter Surface (inherits Light & Dark .cinema-archive tokens) */}
+      {/* Trailing Electric Blue Ribbon Curtain (unveiled cleanly as dark night sky lifts) */}
       <div
-        ref={shutterRef}
-        className="cinema-archive relative h-full w-full flex flex-col justify-between overflow-hidden will-change-[clip-path,opacity]"
+        ref={blueTrailRef}
+        aria-hidden="true"
+        className="absolute inset-0 bg-[#2c67ed] will-change-transform"
+      />
+
+      {/* Primary Night-Sky Topographic Curtain (#030712) */}
+      <div
+        ref={darkCurtainRef}
+        className="relative h-full w-full bg-[#030712] text-white flex flex-col justify-between overflow-hidden will-change-transform"
       >
-        {/* Subtle Film Grain & Soft Vignette */}
+        {/* Night Twilight Gradient matching Hero */}
         <div
           aria-hidden="true"
-          className="cinema-grain pointer-events-none absolute inset-0 z-40"
+          style={{
+            background:
+              "radial-gradient(ellipse 80% 60% at 50% 28%, #102a4c 0%, #07152a 48%, #030712 100%)",
+          }}
+          className="pointer-events-none absolute inset-0"
         />
+
+        {/* Subtle Topographic Contour Lines matching Homepage */}
         <div
           aria-hidden="true"
-          className="cinema-vignette pointer-events-none absolute inset-0 z-30"
+          style={{
+            backgroundColor: "#ffffff",
+            opacity: 0.065,
+            WebkitMaskImage: 'url("/topography.svg")',
+            maskImage: 'url("/topography.svg")',
+            WebkitMaskRepeat: "repeat",
+            maskRepeat: "repeat",
+            WebkitMaskSize: "560px 560px",
+            maskSize: "560px 560px",
+            WebkitMaskPosition: "center top",
+            maskPosition: "center top",
+          }}
+          className="pointer-events-none absolute inset-0"
         />
 
-        {/* Scene 03 Desktop Floating Real Portfolio Fragments (never random, never decorative clutter) */}
-        {fragments[0] && (
+        {/* Twinkling Night Stars */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 w-full h-full"
+        >
+          {INTRO_STARS.map((star, idx) => (
+            <circle
+              key={idx}
+              cx={star.x}
+              cy={star.y}
+              r={star.r * 0.14}
+              fill="#E0EEFF"
+              opacity={star.o}
+            />
+          ))}
+        </svg>
+
+        {/* Soft Glowing Moon Halo at Top Center */}
+        <div
+          ref={moonGlowRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[12%] left-1/2 -translate-x-1/2 will-change-transform"
+        >
           <div
-            ref={fragARef}
-            aria-hidden="true"
             style={{
-              borderColor: "var(--cinema-border)",
-              backgroundColor: "var(--cinema-surface)",
+              background:
+                "radial-gradient(circle, rgba(191,219,254,0.28) 0%, rgba(44,103,237,0.14) 44%, transparent 72%)",
             }}
-            className="hidden md:block pointer-events-none absolute left-[6vw] bottom-[14vh] w-[16vw] max-w-[230px] aspect-[4/5] border rounded-[2px] overflow-hidden z-10 will-change-transform"
+            className="w-56 h-56 sm:w-72 sm:h-72 rounded-full flex items-center justify-center"
           >
-            <Image
-              src={fragments[0]}
-              alt=""
-              fill
-              priority
-              sizes="230px"
-              className="object-cover"
+            <div
+              style={{
+                background:
+                  "radial-gradient(circle at 38% 35%, #ffffff 0%, #dbeafe 55%, #93c5fd 100%)",
+                boxShadow: "0 0 48px rgba(191,219,254,0.45)",
+              }}
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full opacity-90"
             />
           </div>
-        )}
+        </div>
 
-        {fragments[1] && (
-          <div
-            ref={fragBRef}
-            aria-hidden="true"
-            style={{
-              borderColor: "var(--cinema-border)",
-              backgroundColor: "var(--cinema-surface)",
-            }}
-            className="hidden md:block pointer-events-none absolute right-[6vw] top-[15vh] w-[19vw] max-w-[270px] aspect-[16/11] border rounded-[2px] overflow-hidden z-10 will-change-transform"
-          >
-            <Image
-              src={fragments[1]}
-              alt=""
-              fill
-              priority
-              sizes="270px"
-              className="object-cover"
-            />
-          </div>
-        )}
-
-        {/* TOP BAR: Scene 01 Metadata + Prominent Accessible Skip Intro */}
-        <div className="relative z-30 w-full pt-[max(1.25rem,env(safe-area-inset-top))]">
-          <div className="page-container flex items-center justify-between gap-4 pb-4">
-            <div ref={scene1Ref} className="min-w-0 space-y-0.5 will-change-transform">
-              <p
-                style={{ color: "var(--cinema-amber)" }}
-                className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.24em] truncate"
-              >
-                INDEPENDENT DIGITAL PORTFOLIO
-              </p>
-              <p
-                style={{ color: "var(--cinema-muted)" }}
-                className="font-mono text-[10px] uppercase tracking-[0.2em] truncate"
-              >
-                {roleLine}
-              </p>
-            </div>
+        {/* TOP BAR: Subtle Brand Label + Glass Skip Pill */}
+        <div className="relative z-20 w-full pt-[max(1.25rem,env(safe-area-inset-top))]">
+          <div className="page-container flex items-center justify-between gap-4">
+            <span className="text-xs font-semibold tracking-wide text-zinc-400">
+              {meta.logoText || "MOVETHIEYY"}
+            </span>
 
             {c.showSkip !== false && (
               <button
                 type="button"
                 onClick={() => runCinematicExit(true)}
-                aria-label="Skip opening intro"
-                style={{
-                  borderColor: "var(--cinema-border)",
-                  color: "var(--cinema-fg)",
-                }}
-                className="shrink-0 min-h-[44px] px-4 rounded-[2px] border font-mono text-[11px] uppercase tracking-[0.2em] hover:border-[var(--cinema-amber)] hover:text-[var(--cinema-amber)] active:scale-95 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cinema-amber)]"
+                aria-label="Skip welcome intro"
+                className="min-h-[40px] px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/15 backdrop-blur-md text-xs font-semibold text-white/90 hover:text-white active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
               >
                 Skip Intro
               </button>
             )}
           </div>
-
-          <div
-            ref={topLineRef}
-            aria-hidden="true"
-            style={{ backgroundColor: "var(--cinema-border)" }}
-            className="h-px w-full origin-left will-change-transform"
-          />
         </div>
 
-        {/* CENTER STAGE: Scene 02 Identity Reveal + Mobile Fragment */}
+        {/* CENTER STAGE: Mascot Pill + Oversized Identity + Progress Filament */}
         <div
-          ref={identityWrapRef}
+          ref={stageRef}
           className="relative z-20 page-container my-auto flex flex-col items-center justify-center text-center will-change-transform"
         >
-          {/* Dedicated Mobile Composition: single restrained archival strip above identity */}
-          {fragments[0] && (
-            <div
-              ref={fragMobileRef}
-              aria-hidden="true"
-              style={{
-                borderColor: "var(--cinema-border)",
-                backgroundColor: "var(--cinema-surface)",
-              }}
-              className="md:hidden mb-7 w-[68vw] max-w-[250px] aspect-[16/10] border rounded-[2px] overflow-hidden relative will-change-[clip-path,opacity]"
-            >
-              <Image
-                src={fragments[0]}
-                alt=""
-                fill
-                priority
-                sizes="250px"
-                className="object-cover"
-              />
-            </div>
-          )}
+          {/* Peeking Smiling Mascot Pill matching Floating Navbar */}
+          <div
+            ref={mascotPillRef}
+            className="mb-6 inline-flex items-center gap-2.5 pl-2.5 pr-4 py-1.5 rounded-full bg-[#2c67ed] text-white shadow-[0_8px_24px_rgba(44,103,237,0.48)] will-change-transform"
+          >
+            <IntroMascot />
+            <span className="text-xs sm:text-sm font-semibold tracking-tight">
+              {roleBadgeText}
+            </span>
+          </div>
 
-          {/* Character-by-character Masked Identity Wordmark */}
+          {/* Masked Character-by-Character Bold Uppercase Wordmark */}
           <div
             ref={wordmarkRef}
             aria-label={identityWord}
-            className="font-display font-bold uppercase leading-[0.88] text-[clamp(3.2rem,14vw,10.5rem)] flex flex-wrap items-center justify-center max-w-full"
+            className="font-display font-black uppercase tracking-[-0.03em] leading-[0.9] text-[clamp(3rem,13.5vw,9.5rem)] text-white flex flex-wrap items-center justify-center max-w-full drop-shadow-[0_14px_36px_rgba(3,7,18,0.8)]"
           >
             {identityChars.map((ch, idx) => (
               <span
@@ -571,47 +547,34 @@ export function CinematicIntroSequence({
           </div>
 
           <p
-            ref={subtitleRef}
-            style={{ color: "var(--cinema-muted)" }}
-            className="mt-5 sm:mt-6 font-editorial text-xl sm:text-2xl md:text-3xl tracking-normal max-w-md"
+            ref={greetingRef}
+            className="mt-4 sm:mt-5 text-sm sm:text-base text-zinc-300 max-w-md leading-relaxed"
           >
-            {c.greeting?.trim() || `${brandSignature} Digital Archive`}
+            {c.greeting?.trim() || "Welcome to my digital portfolio."}
           </p>
+
+          {/* Electric Blue Loading Filament */}
+          <div className="mt-7 w-32 sm:w-44 h-[3px] rounded-full bg-white/15 overflow-hidden">
+            <div
+              ref={progressFillRef}
+              className="h-full w-full bg-[#2c67ed] origin-left will-change-transform"
+            />
+          </div>
         </div>
 
-        {/* BOTTOM BAR: Editorial Coordinates & Honest Data Status (Zero Fake Percentages) */}
-        <div className="relative z-30 w-full pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <div
-            ref={bottomLineRef}
-            aria-hidden="true"
-            style={{ backgroundColor: "var(--cinema-border)" }}
-            className="h-px w-full origin-right will-change-transform"
-          />
-
-          <div
-            ref={coordRef}
-            className="page-container pt-4 flex items-center justify-between gap-4 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em]"
-          >
-            <span style={{ color: "var(--cinema-muted)" }} className="truncate">
-              {`${brandSignature} / EDITION ${new Date().getFullYear()}`}
-            </span>
-
-            <span
-              style={{ color: "var(--cinema-amber)" }}
-              className="shrink-0 flex items-center gap-2"
-            >
-              {waitingForData ? (
-                <>
-                  <span
-                    aria-hidden="true"
-                    style={{ backgroundColor: "var(--cinema-amber)" }}
-                    className="w-1.5 h-1.5 rounded-full animate-pulse"
-                  />
-                  <span>SYNCING ARCHIVE</span>
-                </>
-              ) : (
-                <span>OPENING SEQUENCE</span>
-              )}
+        {/* BOTTOM BAR: Clean Year & Status */}
+        <div
+          ref={footerMetaRef}
+          className="relative z-20 w-full pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        >
+          <div className="page-container flex items-center justify-between gap-4 text-xs text-zinc-400">
+            <span>Portofolio · {new Date().getFullYear()}</span>
+            <span className="inline-flex items-center gap-2 text-[#60a5fa] font-medium">
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[#2c67ed] animate-pulse"
+              />
+              <span>{waitingForData ? "Preparing..." : "Entering"}</span>
             </span>
           </div>
         </div>

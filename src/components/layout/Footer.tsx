@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, RotateCcw } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
+import { useWelcomeIntroState } from "./WelcomeIntro";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
 interface FooterProps {
@@ -35,6 +36,7 @@ export function Footer({
 
   const c = copy ?? DEFAULT_SECTION_COPY.footer;
   const { scrollTo } = useAnimationConfig();
+  const { replayIntro } = useWelcomeIntroState();
   const year = new Date().getFullYear();
 
   return (
@@ -54,14 +56,24 @@ export function Footer({
             . All Rights Reserved.
           </p>
 
-          <button
-            type="button"
-            onClick={() => scrollTo(0)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
-          >
-            <span>{c.backToTopLabel || "Back to top"}</span>
-            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-5">
+            <button
+              type="button"
+              onClick={replayIntro}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Replay Intro</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollTo(0)}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+            >
+              <span>{c.backToTopLabel || "Back to top"}</span>
+              <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </footer>
