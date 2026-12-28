@@ -364,8 +364,6 @@ export function PortfolioShell({
               doodlesVisible={doodlesVisible}
               copy={sectionCopy.contact}
               featurePhotoUrl={contactHighlightPhoto}
-              tourGuidePhotoUrl={tourGuidePhoto?.url ?? null}
-              tourGuideName={tourGuidePhoto?.title ?? null}
             />
 
             {/* 10. MINIMALIST CENTERED FOOTER */}

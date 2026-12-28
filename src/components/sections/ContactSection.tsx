@@ -17,7 +17,6 @@ import {
   SocialPlatformIcon,
   detectSocialPreset,
 } from "../ui/SocialBrandBadge";
-import { WaifuTourGuideDock } from "../ui/WaifuTourGuide";
 import { cn } from "@/lib/utils";
 
 interface SocialItem {
@@ -42,16 +41,12 @@ export function ContactSection({
   doodlesVisible,
   copy,
   featurePhotoUrl,
-  tourGuidePhotoUrl = null,
-  tourGuideName = null,
 }: {
   email: string;
   socialLinks: SocialItem[];
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["contact"];
   featurePhotoUrl?: string | null;
-  tourGuidePhotoUrl?: string | null;
-  tourGuideName?: string | null;
 }) {
   void doodlesVisible;
   const c = copy ?? DEFAULT_SECTION_COPY.contact;
@@ -485,10 +480,11 @@ export function ContactSection({
           </div>
         </div>
 
-        {/* Settled Waifu Tour Guide Final Resting Spot in Upvote & Feedback */}
-        <WaifuTourGuideDock
-          photoUrl={tourGuidePhotoUrl}
-          guideName={tourGuideName}
+        {/* Final Resting Waypoint Anchor where the Winding Waifu Tour Guide arrives & stays */}
+        <div
+          id="tour-guide-finish"
+          aria-hidden="true"
+          className="h-24 sm:h-28 w-full"
         />
       </div>
     </section>
