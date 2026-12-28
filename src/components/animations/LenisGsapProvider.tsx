@@ -181,14 +181,22 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
       return;
     }
 
-    // Frame-rate-independent inertial lerp (avoids wheel-tick easing restarts)
+    // Creamy, frame-rate-independent inertial lerp tuned for notched mice & high-Hz displays
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.068,
       smoothWheel: true,
-      wheelMultiplier: 0.92,
+      wheelMultiplier: 1.05,
       syncTouch: false,
-      touchMultiplier: 1.35,
+      touchMultiplier: 1.25,
+      overscroll: false,
       autoResize: true,
+      prevent: (node) => {
+        if (node.hasAttribute("data-lenis-prevent")) return true;
+        if (node.tagName === "TEXTAREA" && node.scrollHeight > node.clientHeight) {
+          return true;
+        }
+        return false;
+      },
     });
 
     lenisRef.current = lenis;
@@ -202,25 +210,33 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
       lenis.raf(time * 1000);
     };
 
-    gsap.ticker.add(tickerCallback);
+    // Prioritize Lenis BEFORE GSAP renders ScrollTrigger on each VSync tick (eliminates 1-frame parallax judder)
+    gsap.ticker.add(tickerCallback, false, true);
     gsap.ticker.lagSmoothing(0);
 
-    // Height-guarded & debounced sync so async embeds never cause mid-scroll ScrollTrigger stalls
+    // Zero-hitch height sync: defer ScrollTrigger.refresh() while actively scrolling
     let lastHeight = document.body?.scrollHeight ?? 0;
     let debounceTimer: number | null = null;
-    const syncDimensions = (force = false) => {
-      const nextHeight = document.body?.scrollHeight ?? 0;
-      if (!force && Math.abs(nextHeight - lastHeight) < 4) return;
-      lastHeight = nextHeight;
-
+    const scheduleRefresh = (delayMs: number) => {
       if (debounceTimer !== null) {
         window.clearTimeout(debounceTimer);
       }
       debounceTimer = window.setTimeout(() => {
         debounceTimer = null;
         lenis.resize();
+        if (lenis.isScrolling) {
+          scheduleRefresh(220);
+          return;
+        }
         ScrollTrigger.refresh();
-      }, 280);
+      }, delayMs);
+    };
+
+    const syncDimensions = (force = false) => {
+      const nextHeight = document.body?.scrollHeight ?? 0;
+      if (!force && Math.abs(nextHeight - lastHeight) < 4) return;
+      lastHeight = nextHeight;
+      scheduleRefresh(280);
     };
 
     const resizeObserver =
@@ -247,11 +263,18 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
 
   const scrollTo = useCallback((target: string | number) => {
     const lenis = lenisRef.current;
+    const quartOut = (t: number) => 1 - Math.pow(1 - t, 4);
+
     if (typeof target === "string" && target.startsWith("#")) {
       const panelY = window.__getHorizontalPanelScrollY?.(target.slice(1));
       if (typeof panelY === "number") {
         if (lenis) {
-          lenis.scrollTo(panelY, { offset: 0 });
+          lenis.scrollTo(panelY, {
+            offset: 0,
+            duration: 1.35,
+            easing: quartOut,
+            lock: false,
+          });
         } else {
           window.scrollTo({ top: panelY, behavior: "smooth" });
         }
@@ -259,10 +282,12 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
       }
     }
     if (lenis) {
-      lenis.scrollTo(
-        target,
-        typeof target === "number" ? { offset: 0 } : { offset: -72 }
-      );
+      lenis.scrollTo(target, {
+        offset: typeof target === "number" ? 0 : -72,
+        duration: 1.35,
+        easing: quartOut,
+        lock: false,
+      });
       return;
     }
     if (typeof target === "number") {

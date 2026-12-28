@@ -191,7 +191,7 @@ export function WaifuParallaxSection({
           trigger: runway,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.15,
+          scrub: true,
           invalidateOnRefresh: true,
         },
       });
@@ -316,7 +316,7 @@ export function WaifuParallaxSection({
               trigger: centerEl,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.15,
+              scrub: true,
             },
           }
         );
@@ -334,7 +334,7 @@ export function WaifuParallaxSection({
               trigger: card,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.15,
+              scrub: true,
             },
           }
         );
@@ -352,7 +352,7 @@ export function WaifuParallaxSection({
               trigger: card,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.15,
+              scrub: true,
             },
           }
         );
