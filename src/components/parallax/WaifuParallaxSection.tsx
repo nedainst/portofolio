@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "motion/react";
 import {
-  ChevronLeft,
-  ChevronRight,
   ImageIcon,
   Maximize2,
+  RotateCw,
   Sparkles,
 } from "lucide-react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
@@ -30,13 +28,336 @@ function getCharacterName(photo: ParallaxPhotoAsset, idx: number): string {
   return `Character ${String(idx + 1).padStart(2, "0")}`;
 }
 
+function getRarityTag(index: number): { label: string; glow: string } {
+  if (index === 0) return { label: "SP", glow: "from-amber-200 via-yellow-300 to-amber-500" };
+  if (index < 3) return { label: "SSR", glow: "from-sky-300 via-indigo-300 to-purple-400" };
+  return { label: "SR", glow: "from-zinc-200 via-slate-300 to-zinc-400" };
+}
+
 /**
- * Cinematic Character Select Showcase (#waifu):
- * - Ambient cover-tinted dark glass atmosphere matching the Personal Lounge
- * - Desktop & Tablet: Fluid expanding vertical character panels (hover/click to expand)
- *   with strict `object-top` portrait framing so character faces are never cropped
- * - Mobile: Dedicated tall rounded-3xl hero spotlight + touch avatar selector dock
- * - Fullscreen PhotoLightbox inspection + full keyboard navigation
+ * Single Interactive 3D Holographic Trading Card (Authentic 5:7 TCG ratio)
+ * - Smooth 60fps pointer-driven 3D tilt + prismatic holographic foil & glare (0 React re-renders on move)
+ * - Click / Enter to flip 180deg in 3D and read collector notes on card back
+ * - Dedicated Fullscreen inspect button opening PhotoLightbox
+ */
+function HoloCharacterCard({
+  photo,
+  index,
+  total,
+  fallbackNote,
+  reducedMotion,
+  onHover,
+  onInspect,
+}: {
+  photo: ParallaxPhotoAsset;
+  index: number;
+  total: number;
+  fallbackNote?: string;
+  reducedMotion: boolean;
+  onHover: (idx: number) => void;
+  onInspect: (idx: number) => void;
+}) {
+  const [flipped, setFlipped] = useState(false);
+  const [hovering, setHovering] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement>(null);
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const foilRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
+
+  const name = getCharacterName(photo, index);
+  const serial = `${String(index + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
+  const rarity = getRarityTag(index);
+  const note = (photo.description || fallbackNote || "").trim();
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (reducedMotion || e.pointerType !== "mouse") return;
+      const el = stageRef.current;
+      const tiltEl = tiltRef.current;
+      if (!el || !tiltEl) return;
+
+      const rect = el.getBoundingClientRect();
+      const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      const rotY = (px - 0.5) * 20;
+      const rotX = (0.5 - py) * 18;
+      const bgX = Math.round(px * 100);
+      const bgY = Math.round(py * 100);
+
+      tiltEl.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale3d(1.025, 1.025, 1.025)`;
+
+      if (foilRef.current) {
+        foilRef.current.style.backgroundPosition = `${bgX}% ${bgY}%`;
+        foilRef.current.style.opacity = "0.55";
+      }
+      if (glareRef.current) {
+        glareRef.current.style.background = `radial-gradient(circle at ${bgX}% ${bgY}%, rgba(255,255,255,0.44) 0%, rgba(147,197,253,0.16) 28%, transparent 62%)`;
+        glareRef.current.style.opacity = "1";
+      }
+    },
+    [reducedMotion]
+  );
+
+  const resetTilt = useCallback(() => {
+    setHovering(false);
+    if (tiltRef.current) {
+      tiltRef.current.style.transform =
+        "rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
+    }
+    if (foilRef.current) {
+      foilRef.current.style.opacity = "0";
+    }
+    if (glareRef.current) {
+      glareRef.current.style.opacity = "0";
+    }
+  }, []);
+
+  return (
+    <div
+      ref={stageRef}
+      onPointerEnter={() => {
+        setHovering(true);
+        onHover(index);
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={resetTilt}
+      style={{ perspective: "1100px" }}
+      className="snap-center shrink-0 w-[78vw] max-w-[310px] sm:w-full sm:max-w-[340px] mx-auto select-none"
+    >
+      {/* 3D Mouse Tilt Wrapper */}
+      <div
+        ref={tiltRef}
+        style={{
+          transformStyle: "preserve-3d",
+          transition: hovering
+            ? "transform 90ms ease-out"
+            : "transform 480ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+        className="relative w-full aspect-[5/7] will-change-transform"
+      >
+        {/* 180deg Flip Card Container */}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={`${name} collectible card. Press to flip card.`}
+          aria-pressed={flipped}
+          onClick={() => setFlipped((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setFlipped((prev) => !prev);
+            }
+          }}
+          style={{
+            transformStyle: "preserve-3d",
+            transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+            transition: reducedMotion
+              ? "none"
+              : "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+          className="relative w-full h-full cursor-pointer rounded-[22px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
+        >
+          {/* =================================================================
+              FRONT FACE: HOLOGRAPHIC FOIL COLLECTOR CARD
+             ================================================================= */}
+          <div
+            style={{ backfaceVisibility: "hidden" }}
+            className="absolute inset-0 rounded-[22px] p-[6px] bg-gradient-to-br from-white/30 via-white/10 to-[#2c67ed]/35 shadow-[0_28px_64px_-22px_rgba(0,0,0,0.92)]"
+          >
+            <div className="relative w-full h-full rounded-[17px] overflow-hidden bg-[#090d16]">
+              {/* Full-Bleed Portrait Artwork (object-top protects faces) */}
+              <Image
+                src={photo.url}
+                alt={name}
+                fill
+                loading={index < 3 ? "eager" : "lazy"}
+                sizes="(max-width: 640px) 78vw, 340px"
+                className="object-cover object-top"
+              />
+
+              {/* Prismatic Holographic Foil Layer (follows tilt angle) */}
+              <div
+                ref={foilRef}
+                aria-hidden="true"
+                style={{
+                  opacity: 0,
+                  backgroundImage:
+                    "linear-gradient(115deg, transparent 15%, rgba(96,165,250,0.55) 32%, rgba(244,114,182,0.48) 48%, rgba(250,204,21,0.45) 62%, rgba(52,211,153,0.48) 76%, transparent 90%)",
+                  backgroundSize: "240% 240%",
+                  mixBlendMode: "color-dodge",
+                  transition: "opacity 280ms ease",
+                }}
+                className="pointer-events-none absolute inset-0 z-10"
+              />
+
+              {/* Specular Glare Hotspot */}
+              <div
+                ref={glareRef}
+                aria-hidden="true"
+                style={{
+                  opacity: 0,
+                  mixBlendMode: "overlay",
+                  transition: "opacity 280ms ease",
+                }}
+                className="pointer-events-none absolute inset-0 z-10"
+              />
+
+              {/* Fine Inner Foil Hairline Frame */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2.5 rounded-[12px] border border-white/20 z-20"
+              />
+
+              {/* Top Collector Strip: Rarity Foil Stamp + Serial & Inspect */}
+              <div className="absolute top-4 inset-x-4 z-30 flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    "px-2.5 py-0.5 rounded-md bg-gradient-to-r text-[#030712] font-mono text-[11px] font-black tracking-[0.14em] shadow-lg",
+                    rarity.glow
+                  )}
+                >
+                  {rarity.label}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-md border border-white/15 font-mono text-[10px] text-white/90 tabular-nums">
+                    #{serial}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspect(index);
+                    }}
+                    aria-label={`Inspect ${name} fullscreen`}
+                    className="w-7 h-7 rounded-md bg-black/55 hover:bg-white text-white hover:text-black backdrop-blur-md border border-white/15 inline-flex items-center justify-center transition-colors"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Bottom Nameplate Gradient & Collector Footer */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-20 pb-5 px-5 bg-gradient-to-t from-[#030712]/95 via-[#030712]/65 to-transparent">
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-display font-bold text-xl sm:text-2xl tracking-[-0.02em] text-white leading-tight truncate drop-shadow">
+                      {name}
+                    </h3>
+                    {note && (
+                      <p className="mt-1 text-xs text-zinc-300 line-clamp-1">
+                        {note}
+                      </p>
+                    )}
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-zinc-300/85 shrink-0">
+                    <RotateCw className="w-3 h-3" aria-hidden="true" />
+                    <span>Flip</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* =================================================================
+              BACK FACE: COLLECTOR LORE & FULLSCREEN ACTION
+             ================================================================= */}
+          <div
+            style={{
+              backfaceVisibility: "hidden",
+              transform: "rotateY(180deg)",
+            }}
+            className="absolute inset-0 rounded-[22px] p-[6px] bg-gradient-to-br from-[#2c67ed]/55 via-white/15 to-white/25 shadow-[0_28px_64px_-22px_rgba(0,0,0,0.92)]"
+          >
+            <div className="relative w-full h-full rounded-[17px] overflow-hidden bg-[#0a0f1c] p-6 flex flex-col justify-between text-left border border-white/10">
+              {/* Subtle blurred artwork texture on card back */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden"
+              >
+                <Image
+                  src={photo.url}
+                  alt=""
+                  fill
+                  sizes="340px"
+                  className="object-cover scale-125 blur-2xl opacity-20"
+                />
+                <div className="absolute inset-0 bg-[#070b15]/80" />
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+                <span
+                  className={cn(
+                    "px-2.5 py-0.5 rounded-md bg-gradient-to-r text-[#030712] font-mono text-[11px] font-black tracking-[0.14em]",
+                    rarity.glow
+                  )}
+                >
+                  {rarity.label} EDITION
+                </span>
+                <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                  NO. {serial}
+                </span>
+              </div>
+
+              <div className="relative z-10 my-auto py-4 space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-white/20 shrink-0">
+                    <Image
+                      src={photo.url}
+                      alt={name}
+                      fill
+                      sizes="56px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-[#60a5fa]">
+                      Character Card
+                    </p>
+                    <h4 className="font-display font-bold text-xl text-white truncate">
+                      {name}
+                    </h4>
+                  </div>
+                </div>
+
+                <p className="text-sm text-zinc-300 leading-relaxed">
+                  {note ||
+                    "Favorite character card preserved in personal collection."}
+                </p>
+              </div>
+
+              <div className="relative z-10 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInspect(index);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white text-xs font-semibold brand-blue-glow transition-colors"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Full Artwork</span>
+                </button>
+                <span className="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-[11px] text-zinc-300">
+                  <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Front</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 3D Holographic Trading Cards Showcase (#waifu):
+ * - Interactive 5:7 collectible anime cards with real-time 3D tilt, prismatic foil & specular glare
+ * - Click any card to flip 180deg for collector lore, or click Fullscreen for PhotoLightbox
+ * - Ambient cover-matched glow behind the deck inside the dark Personal Zone
  */
 export function WaifuParallaxSection({
   enabled = true,
@@ -50,50 +371,44 @@ export function WaifuParallaxSection({
 
   const c = copy ?? DEFAULT_SECTION_COPY.waifu;
   const { reducedMotion } = useAnimationConfig();
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [ambientIdx, setAmbientIdx] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-
-  const count = images.length;
-  const safeIdx = count > 0 ? Math.min(activeIdx, count - 1) : 0;
-
-  // Keep desktop expanding deck crisp (up to 6 simultaneous panels; window follows activeIdx if >6)
-  const visiblePanels = useMemo(() => {
-    const all = images.map((photo, globalIndex) => ({ photo, globalIndex }));
-    if (all.length <= 6) return all;
-
-    const half = 2;
-    let start = Math.max(0, safeIdx - half);
-    if (start + 6 > all.length) {
-      start = Math.max(0, all.length - 6);
-    }
-    return all.slice(start, start + 6);
-  }, [images, safeIdx]);
-
-  const stepCharacter = useCallback(
-    (dir: -1 | 1) => {
-      if (count <= 1) return;
-      setActiveIdx((prev) => (prev + dir + count) % count);
-    },
-    [count]
-  );
 
   if (!enabled || !c.enabled) return null;
 
-  const activePhoto = images[safeIdx] ?? null;
-  const activeName = activePhoto ? getCharacterName(activePhoto, safeIdx) : "";
+  const count = images.length;
+  const safeAmbientIdx = count > 0 ? Math.min(ambientIdx, count - 1) : 0;
+  const ambientPhoto = images[safeAmbientIdx] ?? null;
 
   return (
     <section
       id="waifu"
-      aria-label="Anime Character Showcase"
-      className="relative z-10 py-16 sm:py-24"
+      aria-label="Holographic Character Card Collection"
+      className="relative z-10 py-16 sm:py-24 overflow-x-clip"
     >
-      <div className="page-container">
-        {/* Centered Clean Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
+      {/* Subtle Ambient Aura Matched to Hovered Card */}
+      {ambientPhoto && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden z-0"
+        >
+          <Image
+            src={ambientPhoto.url}
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover scale-125 blur-[120px] opacity-20 saturate-150 transition-opacity duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#030712] via-[#030712]/70 to-[#030712]" />
+        </div>
+      )}
+
+      <div className="page-container relative z-10">
+        {/* Centered Header */}
+        <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-14">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-[#60a5fa] mb-4">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Character Showcase</span>
+            <span>Holographic Card Collection</span>
           </div>
           <h2 className="font-display font-bold tracking-[-0.03em] leading-[1.06] text-[clamp(2.1rem,5vw,3.6rem)] text-white">
             {c.title || "Favorite Characters"}
@@ -101,6 +416,11 @@ export function WaifuParallaxSection({
           {c.subtitle && (
             <p className="mt-3 text-sm sm:text-base text-zinc-400 leading-relaxed">
               {c.subtitle}
+            </p>
+          )}
+          {count > 0 && (
+            <p className="mt-3 text-xs text-zinc-500">
+              Hover to tilt holo foil · Click any card to flip
             </p>
           )}
         </div>
@@ -120,289 +440,56 @@ export function WaifuParallaxSection({
               <strong className="text-white">/studio -&gt; Waifu Showcase</strong>.
             </p>
           </div>
-        ) : activePhoto ? (
-          <div className="relative rounded-[28px] border border-white/12 bg-[#0d111a]/92 p-4 sm:p-6 overflow-hidden shadow-[0_32px_90px_-28px_rgba(0,0,0,0.9)]">
-            {/* Ambient Blurred Character Artwork Glow */}
+        ) : (
+          <>
+            {/* Mobile Horizontal Snap Booster-Pack Carousel */}
+            <div className="sm:hidden flex gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar px-4 -mx-5 pb-4">
+              {images.map((photo, idx) => (
+                <HoloCharacterCard
+                  key={`mob-card-${photo.id}`}
+                  photo={photo}
+                  index={idx}
+                  total={count}
+                  fallbackNote={c.spotlightBody}
+                  reducedMotion={reducedMotion}
+                  onHover={setAmbientIdx}
+                  onInspect={setLightboxIdx}
+                />
+              ))}
+            </div>
+
+            {/* Tablet & Desktop Centered Collector Grid (1-3 per row) */}
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden"
-            >
-              <Image
-                src={activePhoto.url}
-                alt=""
-                fill
-                sizes="100vw"
-                className="object-cover scale-125 blur-[95px] opacity-25 saturate-150 transition-opacity duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#090d16]/70 via-[#090d16]/65 to-[#050810]/92" />
-            </div>
-
-            <div className="relative z-10 space-y-5">
-              {/* ===============================================================
-                  DESKTOP & TABLET: EXPANDING CHARACTER SELECT PANELS
-                 =============================================================== */}
-              <div
-                role="region"
-                aria-label="Interactive Character Panels"
-                className="hidden md:flex h-[500px] lg:h-[580px] gap-3 select-none"
-              >
-                {visiblePanels.map(({ photo, globalIndex }) => {
-                  const isActive = globalIndex === safeIdx;
-                  const name = getCharacterName(photo, globalIndex);
-                  const indexStr = String(globalIndex + 1).padStart(2, "0");
-
-                  return (
-                    <article
-                      key={photo.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-expanded={isActive}
-                      aria-label={`${name} (${indexStr})`}
-                      onMouseEnter={() => setActiveIdx(globalIndex)}
-                      onFocus={() => setActiveIdx(globalIndex)}
-                      onClick={() => {
-                        if (isActive) {
-                          setLightboxIdx(globalIndex);
-                        } else {
-                          setActiveIdx(globalIndex);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "ArrowRight") {
-                          e.preventDefault();
-                          stepCharacter(1);
-                        } else if (e.key === "ArrowLeft") {
-                          e.preventDefault();
-                          stepCharacter(-1);
-                        } else if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          if (isActive) setLightboxIdx(globalIndex);
-                          else setActiveIdx(globalIndex);
-                        }
-                      }}
-                      style={{
-                        flexGrow: isActive
-                          ? count <= 2
-                            ? 2.2
-                            : 3.4
-                          : 0.72,
-                        flexBasis: "0%",
-                      }}
-                      className={cn(
-                        "group relative h-full min-w-0 rounded-2xl overflow-hidden cursor-pointer border transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
-                        isActive
-                          ? "border-white/25 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
-                          : "border-white/10 hover:border-white/20"
-                      )}
-                    >
-                      <Image
-                        src={photo.url}
-                        alt={name}
-                        fill
-                        sizes={isActive ? "52vw" : "18vw"}
-                        className={cn(
-                          "object-cover object-top transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                          isActive
-                            ? "scale-[1.02] brightness-100 saturate-105"
-                            : "scale-100 brightness-[0.55] saturate-[0.72] group-hover:brightness-[0.72]"
-                        )}
-                      />
-
-                      {/* Readability gradient */}
-                      <div
-                        aria-hidden="true"
-                        className={cn(
-                          "pointer-events-none absolute inset-0 transition-opacity duration-500",
-                          isActive
-                            ? "bg-gradient-to-t from-[#030712]/92 via-[#030712]/25 to-transparent opacity-100"
-                            : "bg-gradient-to-t from-[#030712]/85 via-transparent to-[#030712]/35 opacity-100"
-                        )}
-                      />
-
-                      {/* Top Number Pill */}
-                      <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-2">
-                        <span
-                          className={cn(
-                            "px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold tabular-nums backdrop-blur-md border transition-colors",
-                            isActive
-                              ? "bg-[#2c67ed] border-[#2c67ed] text-white"
-                              : "bg-black/45 border-white/15 text-white/80"
-                          )}
-                        >
-                          {indexStr}
-                        </span>
-
-                        {isActive && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setLightboxIdx(globalIndex);
-                            }}
-                            aria-label={`Inspect ${name} fullscreen`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white text-white hover:text-black backdrop-blur-md border border-white/20 text-xs font-semibold transition-colors"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Inspect</span>
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Inactive Vertical Name Label */}
-                      {!isActive && (
-                        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 flex justify-center">
-                          <span
-                            style={{ writingMode: "vertical-rl" }}
-                            className="font-display font-bold text-sm tracking-wide text-white/85 rotate-180 max-h-48 truncate"
-                          >
-                            {name}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Active Expanded Character Info */}
-                      <div
-                        className={cn(
-                          "absolute inset-x-0 bottom-0 z-10 p-6 lg:p-8 transition-all duration-500",
-                          isActive
-                            ? "opacity-100 translate-y-0"
-                            : "opacity-0 translate-y-4 pointer-events-none"
-                        )}
-                      >
-                        <h3 className="font-display font-bold tracking-[-0.03em] leading-[1.02] text-2xl lg:text-4xl text-white">
-                          {name}
-                        </h3>
-                        {(photo.description || c.spotlightBody) && (
-                          <p className="mt-2.5 text-sm lg:text-base text-zinc-200/90 leading-relaxed max-w-lg line-clamp-2">
-                            {photo.description || c.spotlightBody}
-                          </p>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-
-              {/* ===============================================================
-                  MOBILE (< 768px): HERO CHARACTER SPOTLIGHT + AVATAR DOCK
-                 =============================================================== */}
-              <div className="md:hidden space-y-4">
-                <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-zinc-900 border border-white/15">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.button
-                      key={activePhoto.id}
-                      type="button"
-                      onClick={() => setLightboxIdx(safeIdx)}
-                      aria-label={`Inspect ${activeName}`}
-                      initial={reducedMotion ? false : { opacity: 0, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={reducedMotion ? { opacity: 0 } : { opacity: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="relative block w-full h-full text-left"
-                    >
-                      <Image
-                        src={activePhoto.url}
-                        alt={activeName}
-                        fill
-                        sizes="92vw"
-                        className="object-cover object-top"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712]/92 via-[#030712]/20 to-transparent"
-                      />
-                      <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-[#2c67ed] text-white font-mono text-[11px] font-semibold">
-                        {String(safeIdx + 1).padStart(2, "0")} /{" "}
-                        {String(count).padStart(2, "0")}
-                      </span>
-                      <span className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/20 text-white flex items-center justify-center">
-                        <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                      <div className="absolute inset-x-0 bottom-0 p-5">
-                        <h3 className="font-display font-bold text-2xl text-white">
-                          {activeName}
-                        </h3>
-                        {(activePhoto.description || c.spotlightBody) && (
-                          <p className="mt-1.5 text-xs text-zinc-200/90 leading-relaxed line-clamp-2">
-                            {activePhoto.description || c.spotlightBody}
-                          </p>
-                        )}
-                      </div>
-                    </motion.button>
-                  </AnimatePresence>
-                </div>
-              </div>
-
-              {/* ===============================================================
-                  BOTTOM CHARACTER ROSTER DOCK & PREV/NEXT CONTROLS
-                 =============================================================== */}
-              {count > 1 && (
-                <div className="flex items-center justify-between gap-4 pt-1">
-                  <div
-                    data-lenis-prevent
-                    className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
-                  >
-                    {images.map((photo, idx) => {
-                      const isSelected = idx === safeIdx;
-                      const label = getCharacterName(photo, idx);
-                      return (
-                        <button
-                          key={`dock-${photo.id}`}
-                          type="button"
-                          onClick={() => setActiveIdx(idx)}
-                          aria-label={`Select ${label}`}
-                          aria-pressed={isSelected}
-                          className={cn(
-                            "relative shrink-0 w-12 h-14 sm:w-14 sm:h-16 rounded-xl overflow-hidden border-2 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
-                            isSelected
-                              ? "border-[#2c67ed] scale-105 opacity-100 shadow-[0_0_18px_rgba(44,103,237,0.5)]"
-                              : "border-white/15 opacity-55 hover:opacity-100"
-                          )}
-                        >
-                          <Image
-                            src={photo.url}
-                            alt={label}
-                            fill
-                            sizes="56px"
-                            className="object-cover object-top"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => stepCharacter(-1)}
-                      aria-label="Previous character"
-                      className="w-10 h-10 rounded-full border border-white/15 bg-white/[0.06] hover:bg-[#2c67ed] hover:border-[#2c67ed] text-white inline-flex items-center justify-center transition-colors"
-                    >
-                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stepCharacter(1)}
-                      aria-label="Next character"
-                      className="w-10 h-10 rounded-full border border-white/15 bg-white/[0.06] hover:bg-[#2c67ed] hover:border-[#2c67ed] text-white inline-flex items-center justify-center transition-colors"
-                    >
-                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
+              className={cn(
+                "hidden sm:grid gap-7 lg:gap-9 justify-items-center",
+                count === 1
+                  ? "grid-cols-1 max-w-sm mx-auto"
+                  : count === 2
+                    ? "grid-cols-2 max-w-3xl mx-auto"
+                    : "sm:grid-cols-2 lg:grid-cols-3"
               )}
+            >
+              {images.map((photo, idx) => (
+                <HoloCharacterCard
+                  key={`desk-card-${photo.id}`}
+                  photo={photo}
+                  index={idx}
+                  total={count}
+                  fallbackNote={c.spotlightBody}
+                  reducedMotion={reducedMotion}
+                  onHover={setAmbientIdx}
+                  onInspect={setLightboxIdx}
+                />
+              ))}
             </div>
-          </div>
-        ) : null}
+          </>
+        )}
       </div>
 
       <PhotoLightbox
         images={images}
         index={lightboxIdx}
-        onIndexChange={(next) => {
-          setLightboxIdx(next);
-          setActiveIdx(next);
-        }}
+        onIndexChange={setLightboxIdx}
         onClose={() => setLightboxIdx(null)}
       />
     </section>
