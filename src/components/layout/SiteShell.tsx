@@ -59,9 +59,7 @@ export function SiteShell({
           showGithub={sectionCopy.github.enabled}
           showSteam={sectionCopy.steam.enabled}
           showMusic={
-            sectionCopy.music.enabled ||
-            sectionCopy.landscape.enabled ||
-            sectionCopy.waifu.enabled
+            sectionCopy.music.enabled || sectionCopy.waifu.enabled
           }
           showArchive={
             siteSettings.showPlayground && sectionCopy.archive.enabled !== false

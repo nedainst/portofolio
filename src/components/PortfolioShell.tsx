@@ -18,7 +18,6 @@ import { PhotoCarouselSection } from "./sections/PhotoCarouselSection";
 import { GithubSection } from "./sections/GithubSection";
 import { SteamSection } from "./sections/SteamSection";
 import { MusicSection } from "./sections/MusicSection";
-import { LandscapeParallaxSection } from "./parallax/LandscapeParallaxSection";
 import { WaifuParallaxSection } from "./parallax/WaifuParallaxSection";
 import { ContactSection } from "./sections/ContactSection";
 import { Footer } from "./layout/Footer";
@@ -26,7 +25,6 @@ import { MobileExperienceEnhancer } from "./layout/MobileExperienceEnhancer";
 import type { GlassFolderCardData } from "./sections/GlassFoldersRow";
 import {
   isArchiveGalleryImage,
-  isLandscapeGalleryImage,
   isPhotographyGalleryImage,
   isShortFilmProject,
   isWaifuGalleryImage,
@@ -75,9 +73,6 @@ export function PortfolioShell({
     signalPageReady();
   }, [signalPageReady]);
 
-  const landscapeImages = galleryImages.filter((img) =>
-    isLandscapeGalleryImage(img)
-  );
   const waifuImages = galleryImages.filter((img) => isWaifuGalleryImage(img));
   const photographyImages = galleryImages.filter((img) =>
     isPhotographyGalleryImage(img)
@@ -200,9 +195,7 @@ export function PortfolioShell({
           showGithub={sectionCopy.github.enabled}
           showSteam={sectionCopy.steam.enabled}
           showMusic={
-            sectionCopy.music.enabled ||
-            sectionCopy.landscape.enabled ||
-            sectionCopy.waifu.enabled
+            sectionCopy.music.enabled || sectionCopy.waifu.enabled
           }
           showArchive={
             siteSettings.showPlayground && sectionCopy.archive.enabled !== false
@@ -307,9 +300,7 @@ export function PortfolioShell({
             />
 
             {/* 08B. SCROLL-ZOOM PERSONAL LETTER PORTAL (Light #fafafa -> Dark #030712) */}
-            {(sectionCopy.music.enabled ||
-              sectionCopy.landscape.enabled ||
-              sectionCopy.waifu.enabled) && (
+            {(sectionCopy.music.enabled || sectionCopy.waifu.enabled) && (
               <PortfolioPortalSection
                 id="personal-portal"
                 word="PERSONAL"
@@ -323,11 +314,9 @@ export function PortfolioShell({
 
           {/* =================================================================
               SEPARATE PERSONAL LOUNGE ZONE (#030712 Dark Canvas):
-              FAVORITE SONGS + LANDSCAPE & WAIFU SHOWCASE (Not inside Portofolio)
+              FAVORITE SONGS + WAIFU SHOWCASE (Not inside Portofolio)
              ================================================================= */}
-          {(sectionCopy.music.enabled ||
-            sectionCopy.landscape.enabled ||
-            sectionCopy.waifu.enabled) && (
+          {(sectionCopy.music.enabled || sectionCopy.waifu.enabled) && (
             <div
               id="personal-zone"
               className="zone-dark zone-dark-topo relative"
@@ -336,14 +325,6 @@ export function PortfolioShell({
                 enabled={sectionCopy.music.enabled}
                 doodlesVisible={doodlesVisible}
                 copy={sectionCopy.music}
-              />
-
-              <LandscapeParallaxSection
-                enabled={sectionCopy.landscape.enabled}
-                images={landscapeImages}
-                ownerName={siteSettings.ownerName}
-                doodlesVisible={doodlesVisible}
-                copy={sectionCopy.landscape}
               />
 
               <WaifuParallaxSection
