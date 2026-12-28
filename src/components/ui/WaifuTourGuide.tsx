@@ -508,13 +508,7 @@ export function WaifuTourGuide({
                 fill
                 sizes="(max-width: 640px) 76px, 104px"
                 unoptimized={isGifUrl(resolvedPhotoUrl)}
-                style={{
-                  WebkitMaskImage:
-                    "linear-gradient(to bottom, black 82%, transparent 100%)",
-                  maskImage:
-                    "linear-gradient(to bottom, black 82%, transparent 100%)",
-                }}
-                className="object-contain object-bottom drop-shadow-[0_14px_26px_rgba(3,7,18,0.52)]"
+                className="object-contain object-bottom"
               />
             </button>
           </div>
@@ -656,13 +650,7 @@ export function WaifuTourGuideDock({
               fill
               sizes="88px"
               unoptimized={isGifUrl(resolvedPhotoUrl)}
-              style={{
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, black 82%, transparent 100%)",
-                maskImage:
-                  "linear-gradient(to bottom, black 82%, transparent 100%)",
-              }}
-              className="object-contain object-bottom drop-shadow-[0_10px_20px_rgba(3,7,18,0.28)]"
+              className="object-contain object-bottom"
             />
           </button>
 
