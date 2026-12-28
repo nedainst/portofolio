@@ -106,7 +106,6 @@ export function HeroSection({
   const leavesRightScrollRef = useRef<HTMLDivElement>(null);
   const leavesTopScrollRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
-  const exitShadeRef = useRef<HTMLDivElement>(null);
 
   // Opening intro + subtle desktop mouse-depth targets (isolated from ScrollTrigger & Studio nodes)
   const skyIntroRef = useRef<HTMLDivElement>(null);
@@ -683,16 +682,6 @@ export function HeroSection({
           leavesTopScrollRef.current,
           { yPercent: -88, scale: 1.3, opacity: 0 },
           0
-        );
-      }
-
-      // Full seamless dissolve into #030712 Dark Zone (#about) before sticky releases
-      if (exitShadeRef.current) {
-        tl.fromTo(
-          exitShadeRef.current,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.38, ease: "power1.inOut" },
-          0.56
         );
       }
     }, runway);
@@ -1422,15 +1411,7 @@ export function HeroSection({
           {/* Deep Seamless Bottom Blend into Dark Zone (#030712) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 sm:h-48 bg-gradient-to-t from-[#030712] via-[#030712]/80 to-transparent z-[18]"
-          />
-
-          {/* Full Smooth Dissolve into Solid #030712 at end of Hero scroll */}
-          <div
-            ref={exitShadeRef}
-            aria-hidden="true"
-            style={{ opacity: 0 }}
-            className="pointer-events-none absolute inset-0 bg-[#030712] z-[19]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-44 sm:h-52 bg-gradient-to-t from-[#030712] via-[#030712]/78 to-transparent z-[18]"
           />
 
           {/* Minimalist Scroll Cue (fades out smoothly in first 15% of scroll) */}
