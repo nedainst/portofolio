@@ -70,19 +70,19 @@ function FolderTopBar({
   ];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-5 mb-10 sm:mb-14">
+    <div className="flex flex-wrap items-center justify-between gap-4 mb-10 sm:mb-12">
       <button
         type="button"
-        onClick={() => navigateWithTransition("/#works", "HOME")}
+        onClick={() => navigateWithTransition("/#portfolio-content", "PORTOFOLIO")}
         onMouseEnter={() => prefetchRoute("/")}
         onFocus={() => prefetchRoute("/")}
-        className="inline-flex items-center gap-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-muted hover:text-ink transition-colors"
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-zinc-200/90 text-sm font-semibold text-zinc-700 hover:text-[#2c67ed] hover:border-[#2c67ed]/40 shadow-xs transition-all"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Back to Folders</span>
+        <span>Back to Portfolio</span>
       </button>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl light-elevated-card">
         {tabs.map((tab) => {
           const isCurrent = tab.key === active;
           return (
@@ -99,10 +99,10 @@ function FolderTopBar({
                 if (!isCurrent) navigateWithTransition(tab.href, tab.label);
               }}
               className={cn(
-                "min-h-[44px] px-3.5 rounded-[2px] border font-mono text-[11px] uppercase tracking-[0.16em] active:scale-[0.98] transition-all",
+                "px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold active:scale-[0.98] transition-all",
                 isCurrent
-                  ? "bg-ink text-canvas border-ink font-semibold"
-                  : "bg-paper text-muted border-ink/20 hover:border-ink hover:text-ink"
+                  ? "bg-[#2c67ed] text-white brand-blue-glow"
+                  : "text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/80"
               )}
             >
               {tab.label} ({tab.count})
@@ -165,7 +165,7 @@ export function ProjectsFolderView({
                 <article
                   key={project.id}
                   onMouseEnter={() => prefetchRoute(detailHref)}
-                  className="group flex flex-col border border-ink/12 hover:border-accent/60 bg-paper rounded-[3px] overflow-hidden transition-colors duration-300"
+                  className="group flex flex-col rounded-2xl light-elevated-card overflow-hidden transition-transform duration-300 hover:-translate-y-1"
                 >
                   {/* 16:9 Card Thumbnail -> morphs into dedicated project detail page */}
                   <button
@@ -258,9 +258,9 @@ export function ProjectsFolderView({
                         <button
                           type="button"
                           onClick={() => navigateWithTransition(detailHref, project.title)}
-                          className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] font-semibold text-ink hover:text-accent transition-colors"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white text-xs font-semibold brand-blue-glow transition-all"
                         >
-                          <span>Lihat Detail</span>
+                          <span>Details</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                         <div className="flex items-center gap-3">
@@ -419,15 +419,17 @@ export function PhotographyFolderView({
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(idx)}
-                    className="block relative aspect-[4/5] w-full overflow-hidden border border-ink/12 bg-paper rounded-[3px] cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="block w-full rounded-2xl light-elevated-card p-2.5 cursor-zoom-in transition-transform duration-300 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]"
                   >
-                    <Image
-                      src={photo.url}
-                      alt={title}
-                      fill
-                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
+                    <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden bg-zinc-100">
+                      <Image
+                        src={photo.url}
+                        alt={title}
+                        fill
+                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 30vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </div>
                   </button>
                   <figcaption className="mt-3.5 flex items-baseline justify-between gap-3">
                     <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink truncate">
@@ -516,7 +518,7 @@ export function ShortFilmsFolderView({
                 <article
                   key={film.id}
                   onMouseEnter={() => prefetchRoute(detailHref)}
-                  className="group flex flex-col border border-ink/12 hover:border-accent/60 bg-paper rounded-[3px] overflow-hidden transition-colors duration-300"
+                  className="group flex flex-col rounded-2xl light-elevated-card overflow-hidden transition-transform duration-300 hover:-translate-y-1"
                 >
                   {/* 16:9 Card Thumbnail -> morphs into dedicated film detail page */}
                   <button

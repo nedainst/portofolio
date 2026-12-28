@@ -138,20 +138,20 @@ export function FilmDetailClient({
     <section className="section-pad">
       <div className="page-container max-w-5xl">
         {/* Top Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/15 pb-5 mb-8 sm:mb-10">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 sm:mb-10">
           <button
             type="button"
             onClick={() => handleNavigate("/works/films", "SHORT FILMS")}
             onMouseEnter={() => prefetchRoute("/works/films")}
             onFocus={() => prefetchRoute("/works/films")}
-            className="inline-flex items-center gap-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-muted hover:text-ink transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-zinc-200/90 text-sm font-semibold text-zinc-700 hover:text-[#2c67ed] hover:border-[#2c67ed]/40 shadow-xs transition-all"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Short Films</span>
           </button>
 
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-            REEL {String(index).padStart(2, "0")} / {String(total).padStart(2, "0")}
+          <span className="px-3.5 py-1.5 rounded-full bg-[#2c67ed]/10 text-[#2c67ed] text-xs font-semibold tabular-nums">
+            Reel {String(index).padStart(2, "0")} / {String(total).padStart(2, "0")}
             {film.completionDate ? ` · ${film.completionDate}` : ""}
           </span>
         </div>
@@ -164,7 +164,8 @@ export function FilmDetailClient({
         </header>
 
         {/* 16:9 Video Player / Poster Stage */}
-        <div className="relative aspect-video w-full rounded-[3px] overflow-hidden border border-ink/15 bg-black mb-10">
+        <div className="rounded-2xl light-elevated-card p-3 sm:p-4 mb-10">
+          <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black">
           {showPlayer && embedUrl ? (
             <iframe
               ref={iframeRef}
@@ -223,24 +224,25 @@ export function FilmDetailClient({
               ) : null}
             </>
           )}
+          </div>
         </div>
 
         {/* Film Details: Synopsis + Metadata */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start pb-12 border-b border-ink/15">
-          <div className="lg:col-span-8 min-w-0 space-y-3">
-            <span className="block font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-              SYNOPSIS
-            </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start pb-12">
+          <div className="lg:col-span-8 min-w-0 rounded-2xl light-elevated-card p-6 sm:p-8 space-y-3">
+            <h2 className="font-display font-bold text-xl text-zinc-950">
+              Synopsis
+            </h2>
             {synopsis ? (
-              <p className="text-base sm:text-[17px] text-ink/85 leading-[1.8] whitespace-pre-line">
+              <p className="text-sm sm:text-base text-zinc-600 leading-relaxed whitespace-pre-line">
                 {synopsis}
               </p>
             ) : (
-              <p className="text-sm text-muted">Belum ada sinopsis untuk film ini.</p>
+              <p className="text-sm text-zinc-500">Belum ada sinopsis untuk film ini.</p>
             )}
           </div>
 
-          <aside className="lg:col-span-4 min-w-0 p-5 sm:p-6 rounded-[3px] border border-ink/12 bg-paper space-y-5">
+          <aside className="lg:col-span-4 min-w-0 p-6 rounded-2xl light-elevated-card space-y-5">
             <div>
               <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1">
                 RELEASE
@@ -268,12 +270,12 @@ export function FilmDetailClient({
               </div>
             )}
 
-            <div className="pt-3 border-t border-ink/15 flex flex-col gap-2.5">
+            <div className="pt-3 border-t border-zinc-100 flex flex-col gap-2.5">
               {embedUrl && !playing && (
                 <button
                   type="button"
                   onClick={() => setPlaying(true)}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-ink text-canvas rounded-lg font-mono text-xs uppercase tracking-[0.16em] font-semibold hover:opacity-80 transition-opacity"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 bg-[#2c67ed] hover:bg-[#1d4ed8] text-white rounded-xl text-xs font-semibold brand-blue-glow transition-all"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Play Video</span>
@@ -284,7 +286,7 @@ export function FilmDetailClient({
                   href={film.projectUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border border-ink/25 bg-canvas text-ink rounded-lg font-mono text-xs uppercase tracking-[0.16em] font-semibold hover:border-ink transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 border border-zinc-200 bg-white text-zinc-800 hover:text-[#2c67ed] hover:border-[#2c67ed]/40 rounded-xl text-xs font-semibold transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Buka Link Video</span>

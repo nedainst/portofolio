@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
@@ -109,15 +109,27 @@ export function Navbar({
 
   const c = copy ?? DEFAULT_SECTION_COPY.nav;
   const router = useRouter();
+  const pathname = usePathname();
+  const isHomePage = !pathname || pathname === "/";
   const { scrollTo, reducedMotion } = useAnimationConfig();
 
-  const [activeId, setActiveId] = useState<string>("home");
-  const [inLightZone, setInLightZone] = useState(false);
+  const [activeId, setActiveId] = useState<string>(
+    isHomePage ? "home" : "portfolio"
+  );
+  const [inLightZone, setInLightZone] = useState(!isHomePage);
 
   const secretClicks = useRef(0);
   const secretTimer = useRef<number | null>(null);
 
   const navItems = useMemo(() => {
+    const rawContact = (c.contact || "Contact").trim();
+    const compactContact =
+      !rawContact ||
+      rawContact.toLowerCase().includes("upvote") ||
+      rawContact.length > 12
+        ? "Contact"
+        : rawContact;
+
     const base = [
       { id: "home", label: c.home || "Home", href: "#home" },
       { id: "about", label: c.about || "About", href: "#about" },
@@ -138,7 +150,7 @@ export function Navbar({
 
     base.push({
       id: "contact",
-      label: c.contact || "Contact",
+      label: compactContact,
       href: "#contact",
     });
 
@@ -147,6 +159,14 @@ export function Navbar({
 
   // Scroll-spy + automatic Dark Zone <-> Light Zone surface adaptation
   useEffect(() => {
+    if (!isHomePage) {
+      const raf = window.requestAnimationFrame(() => {
+        setActiveId("portfolio");
+        setInLightZone(true);
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
+
     let rafId = 0;
 
     const measure = () => {
@@ -204,7 +224,7 @@ export function Navbar({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [isHomePage]);
 
   const handleNavClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -224,6 +244,11 @@ export function Navbar({
       secretTimer.current = window.setTimeout(() => {
         secretClicks.current = 0;
       }, 2400);
+    }
+
+    if (!isHomePage) {
+      router.push(item.href === "#home" ? "/" : `/${item.href}`);
+      return;
     }
 
     setActiveId(item.id);
