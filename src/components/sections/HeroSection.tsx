@@ -774,7 +774,7 @@ export function HeroSection({
         ref={runwayRef}
         className={
           shouldParallax
-            ? "relative h-[185svh] md:h-[230svh] w-full"
+            ? "relative h-[145svh] sm:h-[175svh] md:h-[230svh] w-full"
             : "relative h-[100svh] w-full"
         }
       >
@@ -1160,7 +1160,7 @@ export function HeroSection({
           <div
             ref={treesLeftScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 bottom-0 h-[66vh] w-[46vw] max-w-[540px] z-[14] will-change-transform"
+            className="pointer-events-none absolute left-0 bottom-0 h-[52vh] sm:h-[60vh] md:h-[66vh] w-[32vw] sm:w-[40vw] md:w-[46vw] max-w-[540px] z-[14] will-change-transform"
           >
             <svg
               ref={treesLeftIntroRef}
@@ -1201,7 +1201,7 @@ export function HeroSection({
           <div
             ref={treesRightScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 h-[66vh] w-[46vw] max-w-[540px] z-[14] will-change-transform"
+            className="pointer-events-none absolute right-0 bottom-0 h-[52vh] sm:h-[60vh] md:h-[66vh] w-[32vw] sm:w-[40vw] md:w-[46vw] max-w-[540px] z-[14] will-change-transform"
           >
             <svg
               ref={treesRightIntroRef}
@@ -1243,7 +1243,7 @@ export function HeroSection({
           <div
             ref={leavesLeftScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 inset-y-0 h-full w-[34vw] max-w-[380px] z-[16] will-change-transform"
+            className="pointer-events-none absolute left-0 inset-y-0 h-full w-[22vw] sm:w-[28vw] md:w-[34vw] max-w-[380px] z-[16] will-change-transform"
           >
             <svg
               ref={leavesLeftIntroRef}
@@ -1305,7 +1305,7 @@ export function HeroSection({
           <div
             ref={leavesRightScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 inset-y-0 h-full w-[34vw] max-w-[380px] z-[16] will-change-transform"
+            className="pointer-events-none absolute right-0 inset-y-0 h-full w-[22vw] sm:w-[28vw] md:w-[34vw] max-w-[380px] z-[16] will-change-transform"
           >
             <svg
               ref={leavesRightIntroRef}

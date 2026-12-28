@@ -242,7 +242,7 @@ export function ContactSection({
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label="Copy email address"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/12 text-xs font-medium text-zinc-300 hover:text-white hover:border-[#2c67ed]/60 transition-colors shrink-0"
+                  className="inline-flex items-center gap-1 min-h-[38px] px-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/12 text-xs font-medium text-zinc-300 hover:text-white hover:border-[#2c67ed]/60 transition-colors shrink-0"
                 >
                   {copied ? (
                     <>

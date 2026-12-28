@@ -43,7 +43,7 @@ export function Footer({
   const isDark = variant === "dark";
 
   return (
-    <footer className="relative z-10 w-full pb-10">
+    <footer className="relative z-10 w-full pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
       <div className="page-container">
         <hr
           className={
@@ -67,14 +67,14 @@ export function Footer({
             . All Rights Reserved.
           </p>
 
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-3 sm:gap-5">
             <button
               type="button"
               onClick={replayIntro}
               className={
                 isDark
-                  ? "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-[#60a5fa] transition-colors"
-                  : "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+                  ? "inline-flex items-center gap-1.5 min-h-[44px] px-2 text-sm font-medium text-zinc-400 hover:text-[#60a5fa] transition-colors"
+                  : "inline-flex items-center gap-1.5 min-h-[44px] px-2 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
               }
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -85,8 +85,8 @@ export function Footer({
               onClick={() => scrollTo(0)}
               className={
                 isDark
-                  ? "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-[#60a5fa] transition-colors"
-                  : "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+                  ? "inline-flex items-center gap-1.5 min-h-[44px] px-2 text-sm font-medium text-zinc-400 hover:text-[#60a5fa] transition-colors"
+                  : "inline-flex items-center gap-1.5 min-h-[44px] px-2 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
               }
             >
               <span>{c.backToTopLabel || "Back to top"}</span>

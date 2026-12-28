@@ -830,14 +830,14 @@ export function GithubSection({
                           value={repoQuery}
                           onChange={(e) => setRepoQuery(e.target.value)}
                           placeholder="Find a repository..."
-                          className="w-full h-9 pl-9 pr-3 rounded-[6px] bg-[#0d1117] border border-[#30363d] text-sm text-[#e6edf3] placeholder:text-[#8b949e] focus:border-[#4493f8] focus:outline-none"
+                          className="w-full h-10 sm:h-9 pl-9 pr-3 rounded-[6px] bg-[#0d1117] border border-[#30363d] text-sm text-[#e6edf3] placeholder:text-[#8b949e] focus:border-[#4493f8] focus:outline-none"
                         />
                       </div>
                       <a
                         href={`${data.profile.htmlUrl}?tab=repositories`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[6px] bg-[#238636] hover:bg-[#2ea043] text-white text-xs font-semibold shrink-0 transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 h-10 sm:h-9 px-3.5 rounded-[6px] bg-[#238636] hover:bg-[#2ea043] text-white text-xs font-semibold shrink-0 transition-colors"
                       >
                         <span>All on GitHub</span>
                         <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

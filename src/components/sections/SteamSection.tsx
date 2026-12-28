@@ -742,15 +742,15 @@ export function SteamSection({
                             <span>My Games ({allLibraryGames.length})</span>
                           </span>
 
-                          <div className="flex items-center gap-2">
-                            <div className="relative">
+                          <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <div className="relative flex-1 sm:flex-none">
                               <Search className="w-3.5 h-3.5 text-[#8f98a0] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                               <input
                                 type="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search library..."
-                                className="h-8 w-36 sm:w-48 pl-8 pr-2.5 rounded-[2px] bg-[#101822] border border-[#2a475e] text-xs text-white placeholder:text-[#8f98a0] focus:border-[#66c0f4] focus:outline-none"
+                                className="min-h-[38px] sm:min-h-0 sm:h-8 w-full sm:w-48 pl-8 pr-2.5 rounded-[2px] bg-[#101822] border border-[#2a475e] text-xs text-white placeholder:text-[#8f98a0] focus:border-[#66c0f4] focus:outline-none"
                               />
                             </div>
                             <button
@@ -760,7 +760,7 @@ export function SteamSection({
                                   prev === "hours" ? "name" : "hours"
                                 )
                               }
-                              className="h-8 px-2.5 rounded-[2px] bg-[#2a475e]/70 hover:bg-[#2a475e] text-[11px] font-medium text-[#c7d5e0] transition-colors"
+                              className="min-h-[38px] sm:min-h-0 sm:h-8 px-3 sm:px-2.5 rounded-[2px] bg-[#2a475e]/70 hover:bg-[#2a475e] text-[11px] font-medium text-[#c7d5e0] transition-colors shrink-0"
                             >
                               {sortBy === "hours" ? "By Hours" : "A–Z"}
                             </button>

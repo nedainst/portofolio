@@ -103,13 +103,14 @@ export function ExperienceSection({
                       <li
                         key={edu.id}
                         tabIndex={0}
+                        onClick={() => setActiveEduIdx(idx)}
                         onMouseEnter={() => setActiveEduIdx(idx)}
                         onFocus={() => setActiveEduIdx(idx)}
                         className={cn(
-                          "relative rounded-2xl p-4 -mx-2 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
+                          "relative rounded-2xl p-4 -mx-1 sm:-mx-2 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
                           isActive
-                            ? "opacity-100 bg-white/[0.04]"
-                            : "opacity-45 hover:opacity-100"
+                            ? "opacity-100 bg-white/[0.05] lg:bg-white/[0.04]"
+                            : "opacity-100 bg-white/[0.025] lg:bg-transparent lg:opacity-45 lg:hover:opacity-100"
                         )}
                       >
                         {/* Circular Numbered Spotlight Badge */}
@@ -192,9 +193,9 @@ export function ExperienceSection({
                   onMouseLeave={() => setActiveExpIdx(0)}
                   data-lenis-prevent={experiences.length > 4 ? "" : undefined}
                   className={cn(
-                    "relative pl-9 space-y-6 before:content-[''] before:absolute before:left-[13px] before:top-3 before:bottom-3 before:w-px before:bg-white/15",
+                    "relative pl-9 space-y-5 sm:space-y-6 before:content-[''] before:absolute before:left-[13px] before:top-3 before:bottom-3 before:w-px before:bg-white/15",
                     experiences.length > 4 &&
-                      "max-h-[480px] overflow-y-auto pr-2"
+                      "lg:max-h-[500px] lg:overflow-y-auto lg:pr-2"
                   )}
                 >
                   {experiences.map((exp, idx) => {
@@ -209,13 +210,14 @@ export function ExperienceSection({
                       <li
                         key={exp.id}
                         tabIndex={0}
+                        onClick={() => setActiveExpIdx(idx)}
                         onMouseEnter={() => setActiveExpIdx(idx)}
                         onFocus={() => setActiveExpIdx(idx)}
                         className={cn(
-                          "relative rounded-2xl p-4 -mx-2 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
+                          "relative rounded-2xl p-4 -mx-1 sm:-mx-2 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
                           isActive
-                            ? "opacity-100 bg-white/[0.04]"
-                            : "opacity-45 hover:opacity-100"
+                            ? "opacity-100 bg-white/[0.05] lg:bg-white/[0.04]"
+                            : "opacity-100 bg-white/[0.025] lg:bg-transparent lg:opacity-45 lg:hover:opacity-100"
                         )}
                       >
                         <span

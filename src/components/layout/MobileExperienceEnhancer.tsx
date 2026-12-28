@@ -1,26 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Monitor, X } from "lucide-react";
-import { useWelcomeIntroState } from "./WelcomeIntro";
-import { useAnimationConfig } from "../animations/LenisGsapProvider";
-
-const REMINDER_DISMISSED_KEY = "portfolio_mobile_desktop_reminder_dismissed_v1";
+import React, { useEffect, useRef } from "react";
 
 /**
- * Mobile-focused liveliness + friendly desktop reminder:
- * 1. Razor-thin GPU-composited scroll progress bar along the top edge on mobile/tablet
- * 2. Dismissible floating reminder pill above the Mobile Dock:
- *    "jangan komplain web nya kaku, kalau experience mau lebih, buka lewat desktop ya ;)"
+ * Mobile & Tablet Reading Progress Indicator:
+ * - Razor-thin 2px GPU-composited scroll progress hairline along the top edge (< lg)
+ * - Zero intrusive bottom popups so touch navigation, Tour Guide, and forms stay 100% unobstructed
  */
 export function MobileExperienceEnhancer() {
-  const { introActive } = useWelcomeIntroState();
-  const { reducedMotion } = useAnimationConfig();
   const progressRef = useRef<HTMLDivElement>(null);
-  const [showReminder, setShowReminder] = useState(false);
 
-  // Smooth GPU-composited scroll progress bar (mobile & tablet)
   useEffect(() => {
     const bar = progressRef.current;
     if (!bar) return;
@@ -48,83 +37,16 @@ export function MobileExperienceEnhancer() {
     };
   }, []);
 
-  // Show mobile-only reminder gently after Welcome Intro finishes
-  useEffect(() => {
-    if (introActive) return;
-    try {
-      if (sessionStorage.getItem(REMINDER_DISMISSED_KEY) === "1") return;
-    } catch {
-      // ignore storage errors
-    }
-
-    const timer = window.setTimeout(() => {
-      setShowReminder(true);
-    }, 900);
-
-    return () => window.clearTimeout(timer);
-  }, [introActive]);
-
-  const dismiss = React.useCallback(() => {
-    setShowReminder(false);
-    try {
-      sessionStorage.setItem(REMINDER_DISMISSED_KEY, "1");
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!showReminder) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [showReminder, dismiss]);
-
   return (
-    <>
-      {/* Razor-thin Mobile/Tablet Scroll Momentum Hairline */}
+    <div
+      aria-hidden="true"
+      className="lg:hidden fixed top-0 inset-x-0 z-[65] h-[2px] bg-white/10 pointer-events-none"
+    >
       <div
-        aria-hidden="true"
-        className="lg:hidden fixed top-0 inset-x-0 z-[65] h-[2px] bg-ink/10 pointer-events-none"
-      >
-        <div
-          ref={progressRef}
-          style={{ transform: "scaleX(0)" }}
-          className="h-full w-full bg-accent origin-left will-change-transform"
-        />
-      </div>
-
-      {/* Mobile-only Friendly Desktop Experience Reminder (sits cleanly above Bottom Dock) */}
-      <AnimatePresence>
-        {showReminder && (
-          <motion.aside
-            role="status"
-            aria-live="polite"
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="md:hidden fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[58] flex justify-center pointer-events-none"
-          >
-            <div className="pointer-events-auto w-full max-w-[360px] border border-ink/15 bg-paper px-3.5 py-2.5 flex items-center gap-3">
-              <Monitor className="w-4 h-4 text-ink shrink-0" aria-hidden="true" />
-              <p className="text-xs leading-snug text-ink/90 flex-1">
-                jangan komplain web nya kaku, kalau experience mau lebih, buka lewat desktop ya ;)
-              </p>
-              <button
-                type="button"
-                onClick={dismiss}
-                aria-label="Tutup pengingat"
-                className="w-10 h-10 -mr-1.5 inline-flex items-center justify-center text-muted hover:text-ink transition-colors shrink-0"
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          </motion.aside>
-        )}
-      </AnimatePresence>
-    </>
+        ref={progressRef}
+        style={{ transform: "scaleX(0)" }}
+        className="h-full w-full bg-[#2c67ed] origin-left will-change-transform"
+      />
+    </div>
   );
 }

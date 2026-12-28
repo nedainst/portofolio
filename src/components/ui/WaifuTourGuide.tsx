@@ -57,6 +57,7 @@ export function WaifuTourGuide({
 
   const [activeStopId, setActiveStopId] = useState<string>("home");
   const [minimized, setMinimized] = useState(false);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const [viewportWidth, setViewportWidth] = useState<number>(1280);
   const [reactionIdx, setReactionIdx] = useState<number | null>(null);
   const [hopPulse, setHopPulse] = useState(false);
@@ -68,6 +69,7 @@ export function WaifuTourGuide({
   const prevHiddenRef = useRef<boolean>(true);
   const reactionTimerRef = useRef<number | null>(null);
   const hopTimerRef = useRef<number | null>(null);
+  const mobileAutoCloseRef = useRef<number | null>(null);
 
   const resolvedPhotoUrl = (cfg.avatarUrl || "").trim() || photoUrl || null;
   const shortOwner = (ownerName || "Thieyy").trim().split(/\s+/)[0] || "Thieyy";
@@ -358,7 +360,27 @@ export function WaifuTourGuide({
     return () => {
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
       if (hopTimerRef.current) window.clearTimeout(hopTimerRef.current);
+      if (mobileAutoCloseRef.current) {
+        window.clearTimeout(mobileAutoCloseRef.current);
+      }
     };
+  }, []);
+
+  const handleOpenMobileBubble = useCallback(() => {
+    setMobileExpanded(true);
+    if (mobileAutoCloseRef.current) {
+      window.clearTimeout(mobileAutoCloseRef.current);
+    }
+    mobileAutoCloseRef.current = window.setTimeout(() => {
+      setMobileExpanded(false);
+    }, 5200);
+  }, []);
+
+  const handleCloseMobileBubble = useCallback(() => {
+    setMobileExpanded(false);
+    if (mobileAutoCloseRef.current) {
+      window.clearTimeout(mobileAutoCloseRef.current);
+    }
   }, []);
 
   const handleAvatarTap = useCallback(() => {
@@ -385,17 +407,18 @@ export function WaifuTourGuide({
       : (stops.find((s) => s.id === renderedStopId) ?? stops[1]);
 
   const isFloatingHidden = Boolean(activeStop.hidden || activeStop.settled);
-  const isMobile = viewportWidth < 640;
+  const isPhone = viewportWidth < 768;
+  const isTablet = viewportWidth >= 768 && viewportWidth < 1024;
 
   // Always keep displayStop.side while ducking down so she NEVER jumps horizontally mid-fade
   const targetSide = displayStop.side;
-  const marginX = isMobile ? 12 : 24;
-  const widgetApproxWidth = isMobile ? 248 : 326;
+  const marginX = isPhone ? 14 : isTablet ? 18 : 24;
+  const widgetApproxWidth = isPhone ? 256 : isTablet ? 286 : 326;
   const xPos =
     targetSide === "left"
       ? marginX
       : Math.max(marginX, viewportWidth - widgetApproxWidth - marginX);
-  const yPos = -(isMobile ? 16 : displayStop.bottomOffset);
+  const yPos = -(isPhone ? 16 : isTablet ? 20 : displayStop.bottomOffset);
 
   const isDarkBubble = displayStop.zone === "dark";
   const activeText =
@@ -403,7 +426,9 @@ export function WaifuTourGuide({
       ? tapReactions[reactionIdx % tapReactions.length]
       : displayStop.message;
 
-  if (minimized) {
+  // On phones (< 768px), default to a super-compact unobtrusive 48px corner badge
+  // (tapping expands her speech bubble on demand so mobile reading is NEVER blocked!)
+  if (minimized || (isPhone && !mobileExpanded)) {
     return (
       <div
         style={{
@@ -416,15 +441,18 @@ export function WaifuTourGuide({
             : "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease",
         }}
         className={cn(
-          "fixed bottom-5 right-5 z-[46]",
+          "fixed bottom-[calc(0.95rem+env(safe-area-inset-bottom))] left-4 md:left-auto md:right-5 z-[46]",
           isFloatingHidden ? "pointer-events-none" : "pointer-events-auto"
         )}
       >
         <button
           type="button"
-          onClick={() => setMinimized(false)}
+          onClick={() => {
+            if (minimized) setMinimized(false);
+            if (isPhone) handleOpenMobileBubble();
+          }}
           tabIndex={isFloatingHidden ? -1 : 0}
-          aria-label="Tampilkan Tour Guide"
+          aria-label={`Buka pesan ${displayName}`}
           className={cn(
             "group relative w-12 h-12 rounded-full p-0.5 border shadow-xl active:scale-95 transition-all",
             isDarkBubble
@@ -455,13 +483,13 @@ export function WaifuTourGuide({
     <div
       aria-live="polite"
       style={{
-        transform: `translate3d(${xPos}px, ${yPos}px, 0px)`,
+        transform: `translate3d(${isPhone ? marginX : xPos}px, ${yPos}px, 0px)`,
         transition:
-          reducedMotion || skipHorizontalGlide
+          reducedMotion || skipHorizontalGlide || isPhone
             ? "transform 0ms linear"
             : "transform 760ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
-      className="fixed left-0 bottom-0 z-[46] pointer-events-none select-none will-change-transform"
+      className="fixed left-0 bottom-[env(safe-area-inset-bottom)] z-[46] pointer-events-none select-none will-change-transform"
     >
       {/* INNER LAYER: Silky vertical duck-down / pop-up entrance & exit (never snaps invisible!) */}
       <div
@@ -476,7 +504,11 @@ export function WaifuTourGuide({
         }}
         className={cn(
           "flex items-end gap-2 sm:gap-2.5 will-change-transform",
-          targetSide === "left" ? "flex-row" : "flex-row-reverse"
+          isPhone
+            ? "flex-row"
+            : targetSide === "left"
+              ? "flex-row"
+              : "flex-row-reverse"
         )}
       >
         {/* Clean Borderless Waifu Cutout Portrait Sprite */}
@@ -500,13 +532,13 @@ export function WaifuTourGuide({
               onClick={handleAvatarTap}
               tabIndex={isFloatingHidden ? -1 : 0}
               aria-label={`Interaksi dengan ${displayName}`}
-              className="relative block w-[72px] h-[94px] sm:w-[96px] sm:h-[124px] active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed] rounded-2xl"
+              className="relative block w-[68px] h-[88px] md:w-[82px] md:h-[106px] lg:w-[96px] lg:h-[124px] active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed] rounded-2xl"
             >
               <Image
                 src={resolvedPhotoUrl}
                 alt={displayName}
                 fill
-                sizes="(max-width: 640px) 76px, 104px"
+                sizes="(max-width: 768px) 72px, 104px"
                 unoptimized={isGifUrl(resolvedPhotoUrl)}
                 className="object-contain object-bottom"
               />
@@ -517,10 +549,10 @@ export function WaifuTourGuide({
         {/* Adaptive Speech Bubble */}
         <div
           className={cn(
-            "relative w-[172px] sm:w-[224px] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border backdrop-blur-xl shadow-xl transition-colors duration-300 mb-2",
+            "relative w-[184px] md:w-[196px] lg:w-[224px] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 border backdrop-blur-xl shadow-xl transition-colors duration-300 mb-2",
             isFloatingHidden ? "pointer-events-none" : "pointer-events-auto",
             isDarkBubble
-              ? "bg-[#0b1222]/90 border-white/15 text-zinc-100"
+              ? "bg-[#0b1222]/92 border-white/15 text-zinc-100"
               : "bg-white/95 border-zinc-200/95 text-zinc-900"
           )}
         >
@@ -539,17 +571,20 @@ export function WaifuTourGuide({
 
             <button
               type="button"
-              onClick={() => setMinimized(true)}
+              onClick={() => {
+                if (isPhone) handleCloseMobileBubble();
+                else setMinimized(true);
+              }}
               tabIndex={isFloatingHidden ? -1 : 0}
               aria-label="Sembunyikan Tour Guide sementara"
               className={cn(
-                "w-5 h-5 rounded-full inline-flex items-center justify-center transition-colors shrink-0",
+                "w-6 h-6 rounded-full inline-flex items-center justify-center transition-colors shrink-0",
                 isDarkBubble
                   ? "text-zinc-400 hover:text-white hover:bg-white/10"
                   : "text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100"
               )}
             >
-              <X className="w-3 h-3" aria-hidden="true" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
 

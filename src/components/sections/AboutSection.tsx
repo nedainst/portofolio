@@ -90,15 +90,15 @@ export function AboutSection({
           About Me
         </h2>
 
-        {/* 3-Column Editorial Intro with Live Discord Profile Card in the Center */}
-        <div className="mt-12 sm:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        {/* 3-State Responsive Editorial Intro: Phone 1-col -> Tablet 2-col -> Desktop 3-col */}
+        <div className="mt-10 sm:mt-14 lg:mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-8 items-center">
           {/* LEFT 4 COLS: Hi, I'm + Stacked Name + CTA */}
-          <div className="order-2 lg:order-1 lg:col-span-4 space-y-6 text-center lg:text-left">
+          <div className="order-2 md:order-1 lg:col-span-4 space-y-5 sm:space-y-6 text-center md:text-left">
             <div className="space-y-1.5">
               <p className="font-display font-bold text-2xl sm:text-3xl tracking-[-0.02em] text-[#2c67ed]">
                 Hi, I&apos;m
               </p>
-              <h3 className="font-display font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(2.5rem,5vw,4.5rem)] text-white">
+              <h3 className="font-display font-bold tracking-[-0.03em] leading-[1.0] text-[clamp(2.35rem,5vw,4.5rem)] text-white">
                 {nameLines.length > 1 ? (
                   <>
                     <span className="block">{nameLines.slice(0, -1).join(" ")}</span>
@@ -110,11 +110,11 @@ export function AboutSection({
               </h3>
             </div>
 
-            <div className="flex justify-center lg:justify-start">
+            <div className="flex justify-center md:justify-start">
               <button
                 type="button"
                 onClick={() => scrollTo("#contact")}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white font-semibold text-base brand-blue-glow hover:scale-[1.03] active:scale-[0.99] transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white font-semibold text-base brand-blue-glow hover:scale-[1.03] active:scale-[0.98] transition-all"
               >
                 <MessageSquare className="w-4 h-4" aria-hidden="true" />
                 <span>Hubungi Saya</span>
@@ -123,7 +123,7 @@ export function AboutSection({
           </div>
 
           {/* CENTER 4 COLS: Live Discord Profile Card */}
-          <div className="order-1 lg:order-2 lg:col-span-4 flex justify-center">
+          <div className="order-1 md:order-2 lg:col-span-4 flex justify-center">
             <DiscordProfileCard
               discordUserId={c.discordUserId}
               displayName={ownerName}
@@ -154,8 +154,8 @@ export function AboutSection({
           </div>
 
           {/* RIGHT 4 COLS: Bio Paragraph + View Projects CTA */}
-          <div className="order-3 lg:col-span-4 space-y-6 text-center lg:text-left">
-            <p className="text-base sm:text-[17px] leading-relaxed text-zinc-300">
+          <div className="order-3 md:col-span-2 lg:col-span-4 space-y-5 sm:space-y-6 text-center lg:text-left max-w-2xl md:mx-auto lg:mx-0">
+            <p className="text-[15px] sm:text-[17px] leading-relaxed text-zinc-300">
               {about.biography}
             </p>
 
@@ -163,7 +163,7 @@ export function AboutSection({
               <button
                 type="button"
                 onClick={() => scrollTo("#portfolio-content")}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white font-semibold text-base brand-blue-glow hover:scale-[1.03] active:scale-[0.99] transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-xl bg-[#2c67ed] hover:bg-[#1d4ed8] text-white font-semibold text-base brand-blue-glow hover:scale-[1.03] active:scale-[0.98] transition-all"
               >
                 <Code2 className="w-4 h-4" aria-hidden="true" />
                 <span>View Projects</span>

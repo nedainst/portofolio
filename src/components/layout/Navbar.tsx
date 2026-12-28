@@ -265,14 +265,14 @@ export function Navbar({
   };
 
   return (
-    <header className="fixed top-4 md:top-5 inset-x-0 z-[60] flex justify-center px-3 pointer-events-none">
+    <header className="fixed top-[max(0.75rem,env(safe-area-inset-top))] md:top-5 inset-x-0 z-[60] flex justify-center px-2 sm:px-3 pointer-events-none">
       <nav
         aria-label="Primary"
         className={cn(
-          "pointer-events-auto relative inline-flex items-center gap-0.5 sm:gap-1 p-1.5 rounded-full backdrop-blur-xl transition-all duration-300",
+          "pointer-events-auto relative inline-flex items-center gap-0.5 sm:gap-1 p-1 sm:p-1.5 rounded-full backdrop-blur-xl transition-all duration-300 max-w-[calc(100vw-1rem)] overflow-x-auto no-scrollbar",
           inLightZone
-            ? "bg-white/88 border border-zinc-200/90 shadow-[0_14px_34px_-14px_rgba(9,9,11,0.18)]"
-            : "bg-[#0b1120]/72 border border-white/15 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]"
+            ? "bg-white/90 border border-zinc-200/90 shadow-[0_14px_34px_-14px_rgba(9,9,11,0.18)]"
+            : "bg-[#0b1120]/78 border border-white/15 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65)]"
         )}
       >
         {navItems.map((item) => {
@@ -284,7 +284,7 @@ export function Navbar({
               aria-current={isActive ? "page" : undefined}
               onClick={(e) => handleNavClick(e, item)}
               className={cn(
-                "relative inline-flex items-center justify-center rounded-full px-2.5 py-1.5 sm:px-5 sm:py-2.5 text-[11px] sm:text-sm font-semibold tracking-[-0.01em] transition-colors duration-200 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
+                "relative shrink-0 inline-flex items-center justify-center rounded-full min-h-[38px] sm:min-h-[42px] px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold tracking-[-0.01em] active:scale-95 transition-all duration-200 select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
                 isActive
                   ? "text-white"
                   : inLightZone

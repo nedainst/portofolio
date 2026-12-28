@@ -250,7 +250,7 @@ export function PortfolioPortalSection({
         ref={runwayRef}
         className={
           shouldZoom
-            ? "relative h-[200svh] md:h-[225svh] w-full"
+            ? "relative h-[145svh] sm:h-[175svh] md:h-[225svh] w-full"
             : "relative h-[68svh] w-full"
         }
       >
@@ -326,7 +326,7 @@ export function PortfolioPortalSection({
           {/* Bottom Controls: Jump Anchor + Thin Progress Hairline */}
           <div
             ref={hintRef}
-            className="absolute inset-x-6 sm:inset-x-10 bottom-8 sm:bottom-10 z-[25] flex items-center justify-between gap-4"
+            className="absolute inset-x-5 sm:inset-x-10 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:bottom-10 z-[25] flex items-center justify-between gap-4"
           >
             <div className="flex items-center gap-3">
               <button
@@ -344,11 +344,14 @@ export function PortfolioPortalSection({
               </button>
               <span
                 className={cn(
-                  "hidden sm:inline text-xs",
+                  "text-xs",
                   isLightToDark ? "text-zinc-500" : "text-zinc-400"
                 )}
               >
-                Click any letter &amp; scroll to enter
+                <span className="sm:hidden">Tap letter · scroll</span>
+                <span className="hidden sm:inline">
+                  Click any letter &amp; scroll to enter
+                </span>
               </span>
             </div>
 

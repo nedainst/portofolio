@@ -407,10 +407,37 @@ export function ProjectsSection({
                 </div>
               ))}
           </div>
+
+          {/* Mobile Touch Carousel Controls (< md) */}
+          {activeTabMeta.count > 1 && (
+            <div className="mt-2 flex md:hidden items-center justify-between gap-3">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+                Swipe cards · {activeTabMeta.count} items
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollTrack(-1)}
+                  aria-label="Scroll portfolio left"
+                  className="w-11 h-11 rounded-full bg-white border border-zinc-200 text-zinc-800 hover:border-[#2c67ed] hover:text-[#2c67ed] active:scale-95 inline-flex items-center justify-center shadow-xs transition-all"
+                >
+                  <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTrack(1)}
+                  aria-label="Scroll portfolio right"
+                  className="w-11 h-11 rounded-full bg-[#2c67ed] text-white active:scale-95 inline-flex items-center justify-center brand-blue-glow transition-all"
+                >
+                  <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Explore Full Collection Route Link */}
-        <div className="mt-6 flex justify-center">
+        <div className="mt-5 sm:mt-6 flex justify-center">
           <Link
             href={activeTabMeta.allRoute}
             onMouseEnter={() => prefetchRoute(activeTabMeta.allRoute)}
@@ -422,7 +449,7 @@ export function ProjectsSection({
                 e.currentTarget.getBoundingClientRect()
               );
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-600 hover:text-[#2c67ed] transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-sm font-semibold text-zinc-600 hover:text-[#2c67ed] transition-colors"
           >
             <span>
               Explore all {activeTabMeta.label} ({activeTabMeta.count})

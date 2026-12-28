@@ -819,9 +819,9 @@ export function MusicSection({
               reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.95 }
             }
             transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="fixed bottom-4 right-4 z-[62] max-w-[calc(100vw-2rem)]"
+            className="fixed bottom-[calc(0.9rem+env(safe-area-inset-bottom))] right-4 z-[62] max-w-[calc(100vw-2rem)]"
           >
-            <div className="flex items-center gap-3 pl-2.5 pr-2.5 py-2 rounded-2xl border border-white/15 bg-[#0e131e]/92 backdrop-blur-2xl shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
+            <div className="flex items-center gap-2.5 sm:gap-3 pl-2.5 pr-2 py-2 rounded-2xl border border-white/15 bg-[#0e131e]/94 backdrop-blur-2xl shadow-[0_20px_50px_-14px_rgba(0,0,0,0.85)]">
               <button
                 type="button"
                 onClick={() => scrollTo("#music")}
@@ -846,7 +846,7 @@ export function MusicSection({
               <button
                 type="button"
                 onClick={() => scrollTo("#music")}
-                className="min-w-0 max-w-[140px] sm:max-w-[180px] text-left"
+                className="min-w-0 max-w-[130px] sm:max-w-[180px] text-left"
               >
                 <div className="flex items-center gap-1.5">
                   <EqualizerBars active={isVisualPlaying} />
@@ -864,12 +864,12 @@ export function MusicSection({
                   type="button"
                   onClick={togglePlay}
                   aria-label={isVisualPlaying ? "Pause" : "Play"}
-                  className="w-8 h-8 rounded-full bg-white text-black hover:scale-105 active:scale-90 inline-flex items-center justify-center transition-all"
+                  className="w-10 h-10 rounded-full bg-white text-black hover:scale-105 active:scale-90 inline-flex items-center justify-center transition-all"
                 >
                   {isVisualPlaying ? (
-                    <Pause className="w-3.5 h-3.5 fill-current" />
+                    <Pause className="w-4 h-4 fill-current" />
                   ) : (
-                    <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
+                    <Play className="w-4 h-4 ml-0.5 fill-current" />
                   )}
                 </button>
                 {tracks.length > 1 && (
@@ -877,7 +877,7 @@ export function MusicSection({
                     type="button"
                     onClick={() => stepTrack(1)}
                     aria-label="Next track"
-                    className="w-8 h-8 rounded-full text-zinc-300 hover:text-white inline-flex items-center justify-center active:scale-90 transition-all"
+                    className="w-9 h-9 rounded-full text-zinc-300 hover:text-white inline-flex items-center justify-center active:scale-90 transition-all"
                   >
                     <SkipForward className="w-4 h-4 fill-current" />
                   </button>
@@ -886,9 +886,9 @@ export function MusicSection({
                   type="button"
                   onClick={stopAndCloseMini}
                   aria-label="Stop and close mini player"
-                  className="w-7 h-7 rounded-full text-zinc-400 hover:text-white inline-flex items-center justify-center transition-colors"
+                  className="w-9 h-9 rounded-full text-zinc-400 hover:text-white inline-flex items-center justify-center transition-colors"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
