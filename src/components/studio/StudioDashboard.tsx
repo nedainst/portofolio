@@ -3975,7 +3975,7 @@ export function StudioDashboard({
                           <input
                             type="range"
                             min={65}
-                            max={160}
+                            max={200}
                             step={5}
                             value={copyCfg.waifu.centerPhotoScale ?? 100}
                             onChange={(e) =>

@@ -152,7 +152,7 @@ export function WaifuParallaxSection({
 
   const centerPhotoScale = Math.max(
     65,
-    Math.min(160, Number(c.centerPhotoScale) || 100)
+    Math.min(200, Number(c.centerPhotoScale) || 100)
   );
   const centerPhotoOffsetY = Math.max(
     -100,
@@ -422,7 +422,7 @@ export function WaifuParallaxSection({
           >
             <div
               ref={stageRef}
-              className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-center justify-center bg-[#030712]"
+              className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-end justify-center bg-[#030712]"
             >
               {/* LAYER 1: NIGHT ATMOSPHERE + STARS */}
               <div
@@ -524,33 +524,38 @@ export function WaifuParallaxSection({
                 );
               })}
 
-              {/* LAYER 4: CENTERPIECE FEATURED PHOTO (Hero Subject Focal Point) */}
+              {/* LAYER 4: CENTERPIECE FEATURED PHOTO (Large, borderless Hero-style subject) */}
               {centerPhoto && (
                 <div
                   ref={centerScrollRef}
-                  className="pointer-events-none relative z-[12] flex flex-col items-center justify-center will-change-transform"
+                  className="pointer-events-none relative z-[12] w-full flex flex-col items-center justify-end will-change-transform"
                 >
                   <div
                     ref={centerPointerRef}
-                    className="will-change-transform"
+                    className="w-full flex justify-center will-change-transform"
                   >
                     <div
                       style={{
                         transform: `translateY(${centerPhotoOffsetY}px) scale(${centerPhotoScale / 100})`,
+                        transformOrigin: "bottom center",
                       }}
-                      className="relative w-[34vw] max-w-[430px] min-w-[280px] h-[58vh] max-h-[560px] min-h-[380px] rounded-[28px] p-3 bg-[#0c1222]/95 border border-white/20 shadow-[0_40px_110px_-24px_rgba(0,0,0,0.96),0_0_80px_-30px_rgba(44,103,237,0.4)]"
+                      className="relative w-[68vw] max-w-[780px] h-[78vh] lg:h-[86vh] -mb-2"
                     >
-                      <div className="relative w-full h-full rounded-[20px] overflow-hidden bg-[#070b15]">
-                        <Image
-                          src={centerPhoto.url}
-                          alt={getRealTitle(centerPhoto.title) || sectionTitle}
-                          fill
-                          priority
-                          sizes="(max-width: 1280px) 36vw, 430px"
-                          unoptimized={isGifUrl(centerPhoto.url)}
-                          className="object-contain p-1.5 drop-shadow-[0_18px_36px_rgba(0,0,0,0.5)]"
-                        />
-                      </div>
+                      <Image
+                        src={centerPhoto.url}
+                        alt={getRealTitle(centerPhoto.title) || sectionTitle}
+                        fill
+                        priority
+                        sizes="(max-width: 1024px) 68vw, 780px"
+                        unoptimized={isGifUrl(centerPhoto.url)}
+                        style={{
+                          WebkitMaskImage:
+                            "linear-gradient(to bottom, black 82%, transparent 100%)",
+                          maskImage:
+                            "linear-gradient(to bottom, black 82%, transparent 100%)",
+                        }}
+                        className="object-contain object-bottom drop-shadow-[0_24px_54px_rgba(3,7,18,0.88)]"
+                      />
                     </div>
                   </div>
                 </div>
@@ -610,20 +615,30 @@ export function WaifuParallaxSection({
                 )}
               </div>
 
-              {/* Centerpiece Photo */}
+              {/* Centerpiece Photo (Large & borderless) */}
               {centerPhoto && (
                 <div data-mob-center className="w-full will-change-transform">
-                  <div className="w-full aspect-[4/5] rounded-[24px] p-2.5 bg-[#0c1222]/95 border border-white/18 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.92)]">
-                    <div className="relative w-full h-full rounded-[16px] overflow-hidden bg-[#070b15]">
-                      <Image
-                        src={centerPhoto.url}
-                        alt={getRealTitle(centerPhoto.title) || sectionTitle}
-                        fill
-                        sizes="90vw"
-                        unoptimized={isGifUrl(centerPhoto.url)}
-                        className="object-contain p-1.5"
-                      />
-                    </div>
+                  <div
+                    style={{
+                      transform: `translateY(${centerPhotoOffsetY}px) scale(${centerPhotoScale / 100})`,
+                      transformOrigin: "bottom center",
+                    }}
+                    className="relative w-full h-[64vh] min-h-[380px] max-h-[560px]"
+                  >
+                    <Image
+                      src={centerPhoto.url}
+                      alt={getRealTitle(centerPhoto.title) || sectionTitle}
+                      fill
+                      sizes="94vw"
+                      unoptimized={isGifUrl(centerPhoto.url)}
+                      style={{
+                        WebkitMaskImage:
+                          "linear-gradient(to bottom, black 82%, transparent 100%)",
+                        maskImage:
+                          "linear-gradient(to bottom, black 82%, transparent 100%)",
+                      }}
+                      className="object-contain object-bottom drop-shadow-[0_20px_44px_rgba(3,7,18,0.85)]"
+                    />
                   </div>
                 </div>
               )}
