@@ -344,18 +344,14 @@ export function PortfolioShell({
                 ownerName={siteSettings.ownerName}
                 doodlesVisible={doodlesVisible}
                 copy={sectionCopy.landscape}
-                belowContent={
-                  <WaifuParallaxSection
-                    enabled={sectionCopy.waifu.enabled}
-                    images={waifuImages}
-                    doodlesVisible={doodlesVisible}
-                    copy={sectionCopy.waifu}
-                    hasLandscapeBackdrop={
-                      sectionCopy.landscape.enabled &&
-                      landscapeImages.length === 1
-                    }
-                  />
-                }
+              />
+
+              <WaifuParallaxSection
+                enabled={sectionCopy.waifu.enabled}
+                images={waifuImages}
+                doodlesVisible={doodlesVisible}
+                copy={sectionCopy.waifu}
+                hasLandscapeBackdrop={false}
               />
 
               <div

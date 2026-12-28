@@ -9,7 +9,6 @@ import { useAnimationConfig } from "../animations/LenisGsapProvider";
 import { MaskedTextReveal } from "../animations/MaskedTextReveal";
 import { PhotoLightbox } from "../ui/PhotoLightbox";
 import { type ParallaxPhotoAsset } from "./ParallaxVisuals";
-import { ScrollExpand } from "../ScrollExpand";
 import { DEFAULT_SECTION_COPY, type SectionCopyConfig } from "@/lib/section-copy";
 
 if (typeof window !== "undefined") {
@@ -187,88 +186,92 @@ export function LandscapeParallaxSection({
       aria-label="Landscape Gallery"
       className="overflow-x-clip"
     >
-      {/* 1. Full-Bleed Widescreen ScrollExpand Opening (or clean compact card if empty) */}
+      {/* 1. Clean Widescreen Landscape Banner (no ScrollExpand pinning) */}
       {!heroPhoto ? (
-        <>
-          <div className="section-pad bg-canvas">
-            <div className="page-container space-y-6">
+        <div className="py-12 sm:py-16">
+          <div className="page-container space-y-6">
+            {(c.title || c.subtitle) && (
               <div className="space-y-3 max-w-2xl">
                 {c.title && (
-                  <h2 className="font-display font-extrabold tracking-tight leading-[0.98] text-[clamp(1.75rem,7vw,4rem)] text-balance">
+                  <h2 className="font-display font-extrabold tracking-tight leading-[0.98] text-[clamp(1.75rem,7vw,4rem)] text-white text-balance">
                     <MaskedTextReveal text={c.title} trigger="scroll" stagger={0.05} />
                   </h2>
                 )}
                 {c.subtitle && (
-                  <p className="text-sm sm:text-base text-muted leading-relaxed">
+                  <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
                     {c.subtitle}
                   </p>
                 )}
               </div>
-              <div className="aspect-[16/9] sm:aspect-[21/9] rounded-[4px] border border-dashed border-ink/20 bg-ink/[0.03] flex flex-col items-center justify-center gap-2.5 px-6 text-center">
-                <ImageIcon className="w-7 h-7 text-muted/60" />
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink">
-                  LANDSCAPE BANNER SLOT (16:9)
-                </p>
-                <p className="text-xs sm:text-sm text-muted max-w-md">
-                  Upload foto landscape di <strong>/studio → Landscape</strong> untuk menampilkan banner widescreen di sini.
-                </p>
-              </div>
+            )}
+            <div className="aspect-[16/9] sm:aspect-[21/9] rounded-3xl border border-dashed border-white/15 bg-white/[0.03] flex flex-col items-center justify-center gap-2.5 px-6 text-center">
+              <ImageIcon className="w-7 h-7 text-zinc-400" />
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-200">
+                LANDSCAPE BANNER SLOT (16:9)
+              </p>
+              <p className="text-xs sm:text-sm text-zinc-400 max-w-md">
+                Upload foto landscape di <strong className="text-white">/studio -&gt; Landscape</strong> untuk menampilkan banner widescreen di sini.
+              </p>
             </div>
           </div>
-          {belowContent}
-        </>
+        </div>
       ) : (
-        <ScrollExpand
-          initialRadius={24}
-          belowContent={!secondaryLeft && !secondaryRight && !finalePhoto ? belowContent : undefined}
-          overlay={
-            c.title || c.subtitle ? (
-              <>
-                {/* Bottom legibility scrim only when text exists */}
+        <div data-ls-scene="hero" className="pt-12 sm:pt-16 pb-6 sm:pb-10">
+          <div className="page-container">
+            <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full rounded-3xl overflow-hidden border border-white/12 bg-[#070b15] shadow-[0_28px_80px_-24px_rgba(0,0,0,0.9)]">
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(0)}
+                aria-label={`Inspect ${heroPhoto.title || "Landscape banner"}`}
+                className="relative block w-full h-full cursor-zoom-in group text-left"
+              >
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                />
-
-                <div className="page-container relative z-10 py-10 sm:py-14 lg:py-16 text-white">
-                  <div className="max-w-3xl space-y-3">
-                    {c.title && (
-                      <h2 className="font-display font-extrabold tracking-tight leading-[0.96] text-[clamp(1.85rem,6.5vw,4.25rem)] text-balance">
-                        <MaskedTextReveal
-                          text={c.title}
-                          trigger="scroll"
-                          stagger={0.05}
-                        />
-                      </h2>
-                    )}
-
-                    {c.subtitle && (
-                      <p className="text-sm sm:text-base text-white/80 max-w-xl leading-relaxed">
-                        {c.subtitle}
-                      </p>
-                    )}
-                  </div>
+                  data-ls-hero-bg
+                  className="absolute inset-0 will-change-transform"
+                >
+                  <Image
+                    src={heroPhoto.url}
+                    alt={heroPhoto.title || "Landscape scenery"}
+                    fill
+                    sizes="(max-width: 640px) 94vw, 90vw"
+                    className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
                 </div>
-              </>
-            ) : undefined
-          }
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxIdx(0)}
-            aria-label={`Inspect ${heroPhoto.title || "Landscape banner"}`}
-            className="relative block w-full h-full cursor-zoom-in group"
-          >
-            <Image
-              src={heroPhoto.url}
-              alt={heroPhoto.title || "Landscape scenery"}
-              fill
-              sizes="100vw"
-              priority
-              className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.02]"
-            />
-          </button>
-        </ScrollExpand>
+
+                {(c.title || c.subtitle) && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-10 text-white">
+                      <div className="max-w-3xl space-y-2">
+                        {c.title && (
+                          <h2 className="font-display font-extrabold tracking-tight leading-[0.98] text-[clamp(1.6rem,4.5vw,3.25rem)] text-balance">
+                            <MaskedTextReveal
+                              text={c.title}
+                              trigger="scroll"
+                              stagger={0.05}
+                            />
+                          </h2>
+                        )}
+                        {c.subtitle && (
+                          <p className="text-sm sm:text-base text-white/80 max-w-xl leading-relaxed">
+                            {c.subtitle}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <span className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white inline-flex items-center justify-center opacity-85 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <Maximize2 className="w-4 h-4" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* 2. Counter-Moving Widescreen Plates (when 2+ photos exist) */}
@@ -394,8 +397,8 @@ export function LandscapeParallaxSection({
         </div>
       )}
 
-      {/* Render belowContent after extra landscape plates if 2+ landscape photos exist */}
-      {heroPhoto && (secondaryLeft || secondaryRight || finalePhoto) && belowContent}
+      {/* Optional belowContent slot */}
+      {belowContent}
 
       <PhotoLightbox
         images={images}
