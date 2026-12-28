@@ -225,7 +225,7 @@ export function WaifuTourGuide({
         side: "right",
         bottomOffset: 22,
         tilt: 0,
-        zone: "light",
+        zone: "dark",
         settled: true,
         label: "Upvote & Feedback",
         message:
@@ -629,7 +629,7 @@ export function WaifuTourGuideDock({
               : "transform 320ms ease-in, opacity 240ms ease-in",
         }}
         className={cn(
-          "rounded-2xl light-elevated-card p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 will-change-transform",
+          "rounded-2xl bg-[#0b1120]/90 border border-white/10 backdrop-blur-md shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)] p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 will-change-transform",
           !arrived && "pointer-events-none"
         )}
       >
@@ -657,11 +657,11 @@ export function WaifuTourGuideDock({
           <div className="min-w-0 space-y-1">
             <div className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#2c67ed]" />
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#2c67ed] font-semibold">
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#60a5fa] font-semibold">
                 {displayName} · Upvote &amp; Feedback
               </span>
             </div>
-            <p className="text-sm sm:text-base font-semibold text-zinc-900 leading-snug">
+            <p className="text-sm sm:text-base font-semibold text-white leading-snug">
               {tapped ? tappedMessage : settledMessage}
             </p>
           </div>
@@ -671,7 +671,7 @@ export function WaifuTourGuideDock({
           type="button"
           onClick={() => scrollTo("#about")}
           tabIndex={arrived ? 0 : -1}
-          className="shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-zinc-100 hover:bg-[#2c67ed] text-zinc-700 hover:text-white text-xs font-semibold transition-all active:scale-95"
+          className="shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white/[0.06] border border-white/12 hover:bg-[#2c67ed] hover:border-[#2c67ed] text-zinc-200 hover:text-white text-xs font-semibold transition-all active:scale-95"
         >
           <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Ulang Tur</span>

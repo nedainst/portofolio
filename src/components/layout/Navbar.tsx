@@ -176,7 +176,6 @@ export function Navbar({
       const navY = 64;
       const lightZoneEl = document.getElementById("light-zone-start");
       const personalZoneEl = document.getElementById("personal-zone");
-      const contactLightEl = document.getElementById("contact-light-zone");
 
       const insideElement = (el: HTMLElement | null) => {
         if (!el) return false;
@@ -184,8 +183,7 @@ export function Navbar({
         return r.top <= navY && r.bottom > navY;
       };
 
-      const isLight =
-        insideElement(lightZoneEl) || insideElement(contactLightEl);
+      const isLight = insideElement(lightZoneEl);
       setInLightZone(isLight);
 
       const probe = 150;

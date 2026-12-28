@@ -14,10 +14,11 @@ interface FooterProps {
   showArchive?: boolean;
   doodlesVisible: boolean;
   copy?: SectionCopyConfig["footer"];
+  variant?: "light" | "dark";
 }
 
 /**
- * Minimalist Centered Light-Zone Footer (matching reference aesthetic)
+ * Minimalist Centered Footer supporting both Light Zone (subpages) and Dark Zone (homepage closing)
  */
 export function Footer({
   logoText,
@@ -27,6 +28,7 @@ export function Footer({
   showArchive = true,
   doodlesVisible,
   copy,
+  variant = "light",
 }: FooterProps) {
   void logoText;
   void socialLinks;
@@ -38,18 +40,27 @@ export function Footer({
   const { scrollTo } = useAnimationConfig();
   const { replayIntro } = useWelcomeIntroState();
   const year = new Date().getFullYear();
+  const isDark = variant === "dark";
 
   return (
     <footer className="relative z-10 w-full pb-10">
       <div className="page-container">
-        <hr className="border-zinc-200/90 mb-8" />
+        <hr
+          className={
+            isDark ? "border-white/10 mb-8" : "border-zinc-200/90 mb-8"
+          }
+        />
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-          <p className="text-sm text-zinc-500">
+          <p className={isDark ? "text-sm text-zinc-400" : "text-sm text-zinc-500"}>
             &copy; {year}{" "}
             <button
               type="button"
               onClick={() => scrollTo(0)}
-              className="font-medium text-zinc-700 hover:text-[#2c67ed] hover:underline transition-colors"
+              className={
+                isDark
+                  ? "font-medium text-zinc-200 hover:text-[#60a5fa] hover:underline transition-colors"
+                  : "font-medium text-zinc-700 hover:text-[#2c67ed] hover:underline transition-colors"
+              }
             >
               {ownerName}&trade;
             </button>
@@ -60,7 +71,11 @@ export function Footer({
             <button
               type="button"
               onClick={replayIntro}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+              className={
+                isDark
+                  ? "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-[#60a5fa] transition-colors"
+                  : "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+              }
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Replay Intro</span>
@@ -68,7 +83,11 @@ export function Footer({
             <button
               type="button"
               onClick={() => scrollTo(0)}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+              className={
+                isDark
+                  ? "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-400 hover:text-[#60a5fa] transition-colors"
+                  : "inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 hover:text-[#2c67ed] transition-colors"
+              }
             >
               <span>{c.backToTopLabel || "Back to top"}</span>
               <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />

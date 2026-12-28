@@ -196,7 +196,10 @@ export function ContactSection({
   };
 
   const inputCls =
-    "w-full min-h-[46px] pl-11 pr-4 py-3 rounded-xl bg-zinc-100/80 border border-transparent text-sm text-zinc-900 placeholder:text-zinc-500 focus:bg-white focus:border-[#2c67ed] focus:ring-2 focus:ring-[#2c67ed]/20 focus:outline-none transition-all";
+    "w-full min-h-[46px] pl-11 pr-4 py-3 rounded-xl bg-white/[0.05] border border-white/12 text-sm text-white placeholder:text-zinc-500 focus:bg-white/[0.08] focus:border-[#2c67ed] focus:ring-2 focus:ring-[#2c67ed]/25 focus:outline-none transition-all";
+
+  const darkCardCls =
+    "rounded-2xl bg-[#0b1120]/90 border border-white/10 backdrop-blur-md shadow-[0_28px_72px_-24px_rgba(0,0,0,0.88)]";
 
   return (
     <section
@@ -206,44 +209,44 @@ export function ContactSection({
     >
       <div className="page-container">
         {/* Centered Bold Section Label */}
-        <h2 className="text-center font-display font-bold tracking-[-0.03em] leading-[1.1] text-[clamp(2.25rem,5vw,3.75rem)] text-zinc-950">
+        <h2 className="text-center font-display font-bold tracking-[-0.03em] leading-[1.1] text-[clamp(2.25rem,5vw,3.75rem)] text-white">
           Hubungi Saya
         </h2>
 
-        {/* Asymmetric 2-Column Pure White Bento */}
+        {/* Asymmetric 2-Column Dark Glass Bento */}
         <div className="mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* LEFT 5 COLS: Hubungi + Upvote Card & Find Me Social Card */}
           <div className="lg:col-span-5 space-y-6">
             {/* Card 1: Hubungi & Website Upvote */}
-            <div className="rounded-2xl light-elevated-card p-6 sm:p-7 space-y-6">
+            <div className={cn(darkCardCls, "p-6 sm:p-7 space-y-6")}>
               <div>
-                <h3 className="font-display font-bold text-2xl sm:text-3xl tracking-[-0.02em] text-[#2c67ed]">
+                <h3 className="font-display font-bold text-2xl sm:text-3xl tracking-[-0.02em] text-[#60a5fa]">
                   Hubungi
                 </h3>
-                <p className="mt-1.5 text-sm text-zinc-500 leading-relaxed">
+                <p className="mt-1.5 text-sm text-zinc-400 leading-relaxed">
                   {c.leadCopy ||
                     "Ada yang mau didiskusikan? Langsung kirim pesan atau dukung website ini ya!"}
                 </p>
               </div>
 
               {/* Direct Email Pill */}
-              <div className="rounded-xl bg-zinc-100/80 p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-xl bg-white/[0.05] border border-white/10 p-3.5 flex items-center justify-between gap-3">
                 <a
                   href={`mailto:${email}`}
-                  className="flex items-center gap-2.5 min-w-0 text-sm font-medium text-zinc-900 hover:text-[#2c67ed] transition-colors"
+                  className="flex items-center gap-2.5 min-w-0 text-sm font-medium text-zinc-100 hover:text-[#60a5fa] transition-colors"
                 >
-                  <Mail className="w-4 h-4 text-[#2c67ed] shrink-0" aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-[#60a5fa] shrink-0" aria-hidden="true" />
                   <span className="truncate">{email}</span>
                 </a>
                 <button
                   type="button"
                   onClick={handleCopyEmail}
                   aria-label="Copy email address"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-zinc-200/80 text-xs font-medium text-zinc-700 hover:text-[#2c67ed] hover:border-[#2c67ed]/40 transition-colors shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/12 text-xs font-medium text-zinc-300 hover:text-white hover:border-[#2c67ed]/60 transition-colors shrink-0"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                      <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                       <span>{c.copiedLabel || "Copied"}</span>
                     </>
                   ) : (
@@ -256,12 +259,12 @@ export function ContactSection({
               </div>
 
               {/* Interactive Website Upvote Row */}
-              <div className="pt-4 border-t border-zinc-100 flex items-center justify-between gap-4">
+              <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#2c67ed]">
+                  <p className="text-xs font-semibold text-[#60a5fa]">
                     {c.upvoteEyebrow || "Apresiasi Website"}
                   </p>
-                  <p className="mt-0.5 text-sm font-semibold text-zinc-900">
+                  <p className="mt-0.5 text-sm font-semibold text-white">
                     {hasUpvotedSite
                       ? c.upvoteThanks || "Terima kasih atas upvote-nya"
                       : c.upvotePrompt || "Dukung portfolio ini"}
@@ -282,7 +285,7 @@ export function ContactSection({
                     "shrink-0 min-w-[68px] min-h-[54px] px-3 py-2 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2c67ed]",
                     hasUpvotedSite
                       ? "bg-[#2c67ed] text-white border-[#2c67ed] brand-blue-glow font-bold"
-                      : "bg-zinc-50 text-zinc-900 border-zinc-200 hover:border-[#2c67ed] hover:text-[#2c67ed]"
+                      : "bg-white/[0.05] text-zinc-100 border-white/15 hover:border-[#60a5fa] hover:text-[#60a5fa]"
                   )}
                 >
                   <ChevronUp
@@ -300,13 +303,13 @@ export function ContactSection({
             </div>
 
             {/* Card 2: Find Me Social Directory + Optional Feature Photo */}
-            <div className="rounded-2xl light-elevated-card p-6 sm:p-7 space-y-5">
-              <h3 className="font-display font-bold text-xl text-zinc-950">
+            <div className={cn(darkCardCls, "p-6 sm:p-7 space-y-5")}>
+              <h3 className="font-display font-bold text-xl text-white">
                 Find Me
               </h3>
 
               {socialLinks.length > 0 && (
-                <div className="divide-y divide-zinc-100">
+                <div className="divide-y divide-white/10">
                   {socialLinks.map((s) => {
                     const preset = detectSocialPreset(s);
                     return (
@@ -318,23 +321,23 @@ export function ContactSection({
                         className="group flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-9 h-9 rounded-xl bg-zinc-100 group-hover:bg-[#2c67ed]/10 text-zinc-700 group-hover:text-[#2c67ed] flex items-center justify-center transition-colors shrink-0">
+                          <span className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 group-hover:bg-[#2c67ed]/20 group-hover:border-[#2c67ed]/40 text-zinc-300 group-hover:text-[#60a5fa] flex items-center justify-center transition-colors shrink-0">
                             <SocialPlatformIcon
                               presetKey={preset.key}
                               className="w-4 h-4"
                             />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-zinc-950 group-hover:text-[#2c67ed] truncate transition-colors">
+                            <p className="text-sm font-semibold text-zinc-100 group-hover:text-[#60a5fa] truncate transition-colors">
                               {s.label}
                             </p>
-                            <p className="text-xs text-zinc-500 truncate">
+                            <p className="text-xs text-zinc-400 truncate">
                               {preset.tagline}
                             </p>
                           </div>
                         </div>
                         <ExternalLink
-                          className="w-4 h-4 text-zinc-400 group-hover:text-[#2c67ed] shrink-0 transition-colors"
+                          className="w-4 h-4 text-zinc-500 group-hover:text-[#60a5fa] shrink-0 transition-colors"
                           aria-hidden="true"
                         />
                       </a>
@@ -344,7 +347,7 @@ export function ContactSection({
               )}
 
               {featurePhotoUrl && (
-                <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-zinc-100 mt-2">
+                <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-white/[0.04] border border-white/10 mt-2">
                   <Image
                     src={featurePhotoUrl}
                     alt="Personal highlight"
@@ -363,17 +366,17 @@ export function ContactSection({
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-2xl light-elevated-card p-6 sm:p-8 space-y-6"
+              className={cn(darkCardCls, "p-6 sm:p-8 space-y-6")}
             >
-              <div className="flex items-center gap-3 pb-4 border-b border-zinc-100">
-                <span className="w-10 h-10 rounded-xl bg-[#2c67ed]/10 text-[#2c67ed] flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 pb-4 border-b border-white/10">
+                <span className="w-10 h-10 rounded-xl bg-[#2c67ed]/15 border border-[#2c67ed]/30 text-[#60a5fa] flex items-center justify-center shrink-0">
                   <MessageSquare className="w-5 h-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="font-display font-bold text-xl text-zinc-950">
+                  <h3 className="font-display font-bold text-xl text-white">
                     {c.formHeading || "Kirim Saran & Kritik"}
                   </h3>
-                  <p className="text-xs sm:text-sm text-zinc-500">
+                  <p className="text-xs sm:text-sm text-zinc-400">
                     {c.formNote ||
                       "Masukan dikirim secara privat ke dashboard pemilik website."}
                   </p>
@@ -385,11 +388,11 @@ export function ContactSection({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="fb-author"
-                    className="text-sm font-semibold text-zinc-800"
+                    className="text-sm font-semibold text-zinc-200"
                   >
                     {(c.nameLabel || "Nama").replace(/^\d+\s*\/\s*/, "")}
                   </label>
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 select-none cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 select-none cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isAnonymous}
@@ -402,7 +405,7 @@ export function ContactSection({
 
                 <div className="relative">
                   <User
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"
                     aria-hidden="true"
                   />
                   <input
@@ -413,7 +416,7 @@ export function ContactSection({
                     onChange={(e) => setAuthorName(e.target.value)}
                     placeholder={c.namePlaceholder || "Nama Anda"}
                     maxLength={80}
-                    className={cn(inputCls, isAnonymous && "opacity-60")}
+                    className={cn(inputCls, isAnonymous && "opacity-55")}
                   />
                 </div>
               </div>
@@ -423,18 +426,18 @@ export function ContactSection({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="fb-message"
-                    className="text-sm font-semibold text-zinc-800"
+                    className="text-sm font-semibold text-zinc-200"
                   >
                     {(c.messageLabel || "Saran & Kritik").replace(/^\d+\s*\/\s*/, "")}
                   </label>
-                  <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+                  <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
                     {message.length}/2000
                   </span>
                 </div>
 
                 <div className="relative">
                   <MessageSquare
-                    className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400"
+                    className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-zinc-500"
                     aria-hidden="true"
                   />
                   <textarea
@@ -455,7 +458,7 @@ export function ContactSection({
               {formError && (
                 <p
                   role="alert"
-                  className="text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3"
+                  className="text-xs font-medium text-red-300 bg-red-500/15 border border-red-500/30 rounded-xl px-4 py-3"
                 >
                   {formError}
                 </p>
@@ -464,7 +467,7 @@ export function ContactSection({
               {submitState === "success" && (
                 <p
                   role="status"
-                  className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3"
+                  className="text-xs font-medium text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 rounded-xl px-4 py-3"
                 >
                   {c.successMessage ||
                     "Terima kasih! Pesan kamu sudah tersimpan untuk pemilik website."}

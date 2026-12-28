@@ -345,18 +345,14 @@ export function PortfolioShell({
                 copy={sectionCopy.waifu}
                 hasLandscapeBackdrop={false}
               />
-
-              <div
-                aria-hidden="true"
-                className="pointer-events-none h-20 w-full bg-gradient-to-t from-[#fafafa] to-[#030712]"
-              />
             </div>
           )}
 
           {/* =================================================================
-              CLOSING LIGHT ZONE (#fafafa): CONTACT BENTO & FOOTER
+              CLOSING DARK ZONE (#030712): CONTACT BENTO & FOOTER
+              Matches Waifu Showcase & Personal Zone seamlessly
              ================================================================= */}
-          <div id="contact-light-zone" className="zone-light zone-light-topo">
+          <div id="contact-dark-zone" className="zone-dark zone-dark-topo relative">
             {/* 09. CONTACT & FEEDBACK BENTO (Hubungi Saya) */}
             <ContactSection
               email={siteSettings.email}
@@ -378,6 +374,7 @@ export function PortfolioShell({
               showArchive={siteSettings.showPlayground}
               doodlesVisible={doodlesVisible}
               copy={sectionCopy.footer}
+              variant="dark"
             />
           </div>
           {/* Interactive Waifu Tour Guide (Roams #about -> #waifu, settles in #contact) */}
