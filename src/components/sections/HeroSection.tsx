@@ -539,7 +539,7 @@ export function HeroSection({
           trigger: runway,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.85,
+          scrub: 0.15,
           invalidateOnRefresh: true,
         },
       });

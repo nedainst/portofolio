@@ -95,7 +95,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="min-h-screen flex flex-col bg-canvas text-ink selection:bg-[#2c67ed] selection:text-white relative">
-        <div aria-hidden="true" className="topo-bg-layer" />
         <script
           dangerouslySetInnerHTML={{
             __html:

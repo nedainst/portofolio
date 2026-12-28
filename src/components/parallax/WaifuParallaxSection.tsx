@@ -225,6 +225,7 @@ export function WaifuParallaxSection({
       {activePhoto && (
         <div
           aria-hidden="true"
+          style={{ contain: "paint" }}
           className="pointer-events-none absolute inset-0 overflow-hidden z-0"
         >
           <Image
@@ -232,9 +233,9 @@ export function WaifuParallaxSection({
             src={activePhoto.url}
             alt=""
             fill
-            sizes="100vw"
+            sizes="50vw"
             unoptimized={isGifUrl(activePhoto.url)}
-            className="object-cover scale-125 blur-[130px] opacity-[0.22] saturate-150 transition-opacity duration-700"
+            className="object-cover scale-115 blur-3xl opacity-[0.22] saturate-150 transition-opacity duration-700"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#030712] via-[#030712]/65 to-[#030712]" />
         </div>

@@ -111,7 +111,7 @@ export function PortfolioPortalSection({
           trigger: runway,
           start: "top top",
           end: "bottom bottom",
-          scrub: 0.5,
+          scrub: 0.15,
           invalidateOnRefresh: true,
         },
       });

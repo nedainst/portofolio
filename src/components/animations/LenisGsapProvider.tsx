@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -8,6 +16,22 @@ import { useWelcomeIntroState } from "../layout/WelcomeIntro";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
+}
+
+function subscribeReducedMotion(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getReducedMotionServerSnapshot() {
+  return false;
 }
 
 export type StrokeTextPlacement =
@@ -112,8 +136,12 @@ interface ProviderProps {
 }
 
 export function LenisGsapProvider({ children, settings }: ProviderProps) {
-  const [lenisInstance, setLenisInstance] = useState<Lenis | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const lenisRef = useRef<Lenis | null>(null);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
   const [scrollLocked, setScrollLockedState] = useState(false);
   const [introRevealed, setIntroRevealedState] = useState(true);
   const { introActive } = useWelcomeIntroState();
@@ -132,42 +160,41 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
     if (locked) {
       document.documentElement.style.overflow = "hidden";
       document.body.style.overflow = "hidden";
-      lenisInstance?.stop();
+      lenisRef.current?.stop();
     } else {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
-      lenisInstance?.start();
-      lenisInstance?.resize();
+      lenisRef.current?.start();
+      lenisRef.current?.resize();
     }
     return () => {
       document.documentElement.style.overflow = "";
       document.body.style.overflow = "";
     };
-  }, [scrollLocked, introActive, lenisInstance]);
+  }, [scrollLocked, introActive]);
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+    ScrollTrigger.config({ ignoreMobileResize: true });
 
-  useEffect(() => {
     if (!settings.smoothScrollEnabled || reducedMotion) {
-      setLenisInstance(null);
+      lenisRef.current = null;
       return;
     }
 
+    // Frame-rate-independent inertial lerp (avoids wheel-tick easing restarts)
     const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      lerp: 0.085,
       smoothWheel: true,
-      touchMultiplier: 1.5,
+      wheelMultiplier: 0.92,
+      syncTouch: false,
+      touchMultiplier: 1.35,
       autoResize: true,
     });
 
-    setLenisInstance(lenis);
+    lenisRef.current = lenis;
+    if (scrollLocked || introActive) {
+      lenis.stop();
+    }
 
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -178,49 +205,61 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
     gsap.ticker.add(tickerCallback);
     gsap.ticker.lagSmoothing(0);
 
-    // Keep Lenis scroll limits & GSAP ScrollTrigger synced whenever async data (GitHub, Steam, Achievements) changes page height
-    let resizeRaf = 0;
-    const syncDimensions = () => {
-      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
-      resizeRaf = window.requestAnimationFrame(() => {
+    // Height-guarded & debounced sync so async embeds never cause mid-scroll ScrollTrigger stalls
+    let lastHeight = document.body?.scrollHeight ?? 0;
+    let debounceTimer: number | null = null;
+    const syncDimensions = (force = false) => {
+      const nextHeight = document.body?.scrollHeight ?? 0;
+      if (!force && Math.abs(nextHeight - lastHeight) < 4) return;
+      lastHeight = nextHeight;
+
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
         lenis.resize();
         ScrollTrigger.refresh();
-      });
+      }, 280);
     };
 
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(syncDimensions)
+        ? new ResizeObserver(() => syncDimensions(false))
         : null;
     if (resizeObserver && document.body) {
       resizeObserver.observe(document.body);
     }
-    window.addEventListener("load", syncDimensions);
+    const onLoad = () => syncDimensions(true);
+    window.addEventListener("load", onLoad);
 
     return () => {
-      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      if (debounceTimer !== null) window.clearTimeout(debounceTimer);
       resizeObserver?.disconnect();
-      window.removeEventListener("load", syncDimensions);
+      window.removeEventListener("load", onLoad);
       gsap.ticker.remove(tickerCallback);
       lenis.destroy();
-      setLenisInstance(null);
+      lenisRef.current = null;
     };
+    // Lock/unlock state is managed by the dedicated effect above without recreating Lenis
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.smoothScrollEnabled, reducedMotion]);
 
-  const scrollTo = (target: string | number) => {
+  const scrollTo = useCallback((target: string | number) => {
+    const lenis = lenisRef.current;
     if (typeof target === "string" && target.startsWith("#")) {
       const panelY = window.__getHorizontalPanelScrollY?.(target.slice(1));
       if (typeof panelY === "number") {
-        if (lenisInstance) {
-          lenisInstance.scrollTo(panelY, { offset: 0 });
+        if (lenis) {
+          lenis.scrollTo(panelY, { offset: 0 });
         } else {
           window.scrollTo({ top: panelY, behavior: "smooth" });
         }
         return;
       }
     }
-    if (lenisInstance) {
-      lenisInstance.scrollTo(
+    if (lenis) {
+      lenis.scrollTo(
         target,
         typeof target === "number" ? { offset: 0 } : { offset: -72 }
       );
@@ -234,7 +273,7 @@ export function LenisGsapProvider({ children, settings }: ProviderProps) {
         el.scrollIntoView({ behavior: "smooth" });
       }
     }
-  };
+  }, []);
 
   const intensity: "subtle" | "balanced" | "expressive" =
     settings.intensity === "subtle" || settings.intensity === "expressive"

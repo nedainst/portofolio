@@ -371,14 +371,15 @@ export function MusicSection({
               {activeTrack.coverUrl && (
                 <div
                   aria-hidden="true"
+                  style={{ contain: "paint" }}
                   className="pointer-events-none absolute inset-0 overflow-hidden"
                 >
                   <Image
                     src={activeTrack.coverUrl}
                     alt=""
                     fill
-                    sizes="100vw"
-                    className="object-cover scale-125 blur-[95px] opacity-30 saturate-150 transition-opacity duration-700"
+                    sizes="50vw"
+                    className="object-cover scale-115 blur-3xl opacity-30 saturate-150 transition-opacity duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-br from-[#090d16]/75 via-[#090d16]/60 to-[#050810]/90" />
                 </div>

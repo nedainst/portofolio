@@ -175,6 +175,23 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
 body {
   background-color: var(--bg-canvas);
   color: var(--fg-primary);
@@ -207,26 +224,22 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
-/* Monochrome Topographic Contour Background (White lines on dark, Black lines on light) */
+/* Monochrome Topographic Contour Background (direct tiled SVG, zero mask-image overhead) */
 .topo-bg-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-color: var(--fg-primary);
   opacity: 0.095;
-  -webkit-mask-image: url("/topography.svg");
-  mask-image: url("/topography.svg");
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-size: 560px 560px;
-  mask-size: 560px 560px;
-  -webkit-mask-position: center top;
-  mask-position: center top;
+  background-image: url("/topography-dark.svg");
+  background-repeat: repeat;
+  background-size: 560px 560px;
+  background-position: center top;
 }
 
 .dark .topo-bg-layer {
   opacity: 0.11;
+  background-image: url("/topography.svg");
 }
 
 /* Moleskine sketchbook dot-grid paper surface */
@@ -404,11 +417,6 @@ select {
   cursor: pointer !important;
 }
 
-body:has(input:hover, textarea:hover, select:hover, [contenteditable="true"]:hover)
-  [data-smooth-cursor] {
-  opacity: 0 !important;
-}
-
 /* Section anchors land below the floating navbar */
 section[id] {
   scroll-margin-top: 4.75rem;
@@ -551,16 +559,11 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-color: #ffffff;
   opacity: 0.075;
-  -webkit-mask-image: url("/topography.svg");
-  mask-image: url("/topography.svg");
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-size: 560px 560px;
-  mask-size: 560px 560px;
-  -webkit-mask-position: center top;
-  mask-position: center top;
+  background-image: url("/topography.svg");
+  background-repeat: repeat;
+  background-size: 560px 560px;
+  background-position: center top;
 }
 
 .zone-light {
@@ -585,16 +588,11 @@ html[data-skip-welcome="1"] #welcome-intro-curtain {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-color: #09090b;
   opacity: 0.06;
-  -webkit-mask-image: url("/topography.svg");
-  mask-image: url("/topography.svg");
-  -webkit-mask-repeat: repeat;
-  mask-repeat: repeat;
-  -webkit-mask-size: 560px 560px;
-  mask-size: 560px 560px;
-  -webkit-mask-position: center top;
-  mask-position: center top;
+  background-image: url("/topography-dark.svg");
+  background-repeat: repeat;
+  background-size: 560px 560px;
+  background-position: center top;
 }
 
 .brand-blue-glow {
