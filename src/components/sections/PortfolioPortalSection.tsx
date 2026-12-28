@@ -21,20 +21,61 @@ export interface PortfolioPortalSectionProps {
 }
 
 /**
- * Cinematic Scroll-Driven Letter-Zoom Portal (`PORTOFOLIO` Dark->Light & `PERSONAL` Light->Dark):
- * - Entry kinetic reveal as the portal scrolls into view
- * - Every letter is a selectable zoom doorway with a gliding #2c67ed precision indicator
- * - 3-stage reversible dive sequence synced with Lenis (`scrub: 0.15`):
- *   1. Focus lock: surrounding letters dim via CSS var while chosen letter glows
- *   2. Vector dive (`force3D: false`, capped crisp scale -> zero Chrome GPU tile clipping)
- *      paired with a dual-layer #2c67ed shockwave ring + destination portal bloom
- *   3. Seamless destination veil handoff into #fafafa (Light Zone) or #030712 (Personal Zone)
+ * Return a guaranteed SOLID-STROKE point [xRatio, yRatio] inside any uppercase Geist Black glyph
+ * so zooming straight into that point fills 100% of the viewport purely with the letter's solid color
+ * (never zooming into the empty hole of 'O', 'P', 'R', 'A', etc.).
+ */
+function getSolidStrokePoint(char: string): [number, number] {
+  switch (char.toUpperCase()) {
+    case "O":
+    case "C":
+    case "G":
+    case "Q":
+    case "U":
+      return [0.19, 0.5]; // thick left curved wall
+    case "P":
+    case "R":
+    case "F":
+    case "E":
+    case "B":
+    case "D":
+    case "H":
+    case "K":
+    case "L":
+    case "M":
+      return [0.24, 0.5]; // thick left vertical stem
+    case "T":
+    case "I":
+    case "Y":
+      return [0.5, 0.5]; // thick central vertical stem
+    case "S":
+    case "N":
+    case "Z":
+    case "X":
+      return [0.5, 0.5]; // thick central spine/cross
+    case "A":
+      return [0.5, 0.66]; // solid horizontal crossbar
+    case "V":
+    case "W":
+      return [0.5, 0.78]; // solid lower vertex
+    default:
+      return [0.26, 0.5];
+  }
+}
+
+/**
+ * Pure Letter-Stroke Zoom Portal (`PORTOFOLIO` Dark->Light & `PERSONAL` Light->Dark):
+ * - Zero fade veil, zero circle overlays: the solid stroke of the chosen letter itself
+ *   expands cleanly to fill 100% of the viewport (#fafafa or #030712)
+ * - Uses native vector rendering (force3D: false, zero will-change-transform, zero drop-shadow
+ *   filters on the scaled text) so Chrome renders crisp glyphs without GPU tile clipping
+ * - 100% symmetrical & glitch-free on reverse scroll
  */
 export function PortfolioPortalSection({
   id = "portfolio-portal",
   word = "PORTOFOLIO",
   direction = "dark-to-light",
-  defaultLetterIndex = 2,
+  defaultLetterIndex = 3,
   jumpToId = "#portfolio-content",
   ariaLabel = "Portfolio Portal",
 }: PortfolioPortalSectionProps) {
@@ -52,31 +93,30 @@ export function PortfolioPortalSection({
 
   const [selectedIdx, setSelectedIdx] = useState<number>(defaultLetterIndex);
   const safeSelectedIdx = Math.min(selectedIdx, Math.max(0, letters.length - 1));
-  const [originPct, setOriginPct] = useState<number>(30);
-  const [stageOriginPct, setStageOriginPct] = useState<number>(35);
+  const [origin, setOrigin] = useState<{ x: number; y: number }>({
+    x: 36,
+    y: 50,
+  });
+  const [stageOriginPct, setStageOriginPct] = useState<number>(36);
 
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const entryWrapRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
   const letterRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const spotlightRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLDivElement>(null);
   const topMetaRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const targetVeilRef = useRef<HTMLDivElement>(null);
 
   const { gsapEnabled, reducedMotion, scrollTo } = useAnimationConfig();
   const shouldZoom = gsapEnabled && !reducedMotion;
 
   const isLightToDark = direction === "light-to-dark";
-  const destinationBg = isLightToDark ? "#030712" : "#fafafa";
   const zoneLabel = isLightToDark
     ? "NEXT CHAPTER / PERSONAL LOUNGE"
     : "NEXT CHAPTER / SELECTED WORKS";
 
-  // Scale-invariant center measurement using layout offsetLeft / offsetWidth
+  // Measure the exact solid-stroke anchor of the selected letter (scale-invariant via offset metrics)
   useEffect(() => {
     let rafId = 0;
 
@@ -89,13 +129,19 @@ export function PortfolioPortalSection({
       const totalWidth = wordEl.offsetWidth;
       if (totalWidth <= 0) return;
 
-      const letterCenterInWord = letterEl.offsetLeft + letterEl.offsetWidth / 2;
-      const pct = Number(((letterCenterInWord / totalWidth) * 100).toFixed(2));
-      setOriginPct(pct);
+      const selectedChar = letters[safeSelectedIdx] || "T";
+      const [strokeXRatio, strokeYRatio] = getSolidStrokePoint(selectedChar);
+
+      const targetXInWord =
+        letterEl.offsetLeft + letterEl.offsetWidth * strokeXRatio;
+      const originX = Number(((targetXInWord / totalWidth) * 100).toFixed(3));
+      const originY = Number((strokeYRatio * 100).toFixed(2));
+      setOrigin({ x: originX, y: originY });
 
       if (stageEl && stageEl.offsetWidth > 0) {
+        const visualCenterInWord = letterEl.offsetLeft + letterEl.offsetWidth / 2;
         const stagePct = Number(
-          (((wordEl.offsetLeft + letterCenterInWord) / stageEl.offsetWidth) *
+          (((wordEl.offsetLeft + visualCenterInWord) / stageEl.offsetWidth) *
             100).toFixed(2)
         );
         setStageOriginPct(stagePct);
@@ -113,47 +159,20 @@ export function PortfolioPortalSection({
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", scheduleMeasure);
     };
-  }, [safeSelectedIdx, letters.length]);
+  }, [safeSelectedIdx, letters]);
 
-  // Pre-sticky entry anticipation + 3-stage scrubbed portal dive-through
+  // Pure reversible letter-stroke zoom timeline (zero fade overlay, zero overlapping tweens)
   useEffect(() => {
     const runway = runwayRef.current;
     const stageEl = stageRef.current;
-    const entryWrap = entryWrapRef.current;
     const wordEl = wordRef.current;
-    const spotlightEl = spotlightRef.current;
     const indicatorEl = indicatorRef.current;
     const topMetaEl = topMetaRef.current;
     const hintEl = hintRef.current;
     const progressEl = progressBarRef.current;
-    const targetVeil = targetVeilRef.current;
     if (!shouldZoom || !runway || !stageEl || !wordEl) return;
 
     const ctx = gsap.context(() => {
-      // 1. Subtle kinetic approach finishing cleanly BEFORE sticky lock (zero dual-trigger overlap on scroll up)
-      if (entryWrap) {
-        gsap.fromTo(
-          entryWrap,
-          { yPercent: 10, scale: 0.92, opacity: 0.55 },
-          {
-            yPercent: 0,
-            scale: 1,
-            opacity: 1,
-            ease: "none",
-            force3D: true,
-            scrollTrigger: {
-              trigger: runway,
-              start: "top 92%",
-              end: "top 20%",
-              scrub: 0.15,
-              invalidateOnRefresh: true,
-            },
-          }
-        );
-      }
-
-      // 2. Main 3-stage sticky dive-through timeline (0 -> 100 normalized units)
-      // Strict rule: NEVER overlap two tweens on the same property of the same element (guarantees 100% glitch-free reverse scroll)
       const tl = gsap.timeline({
         defaults: { ease: "none" },
         scrollTrigger: {
@@ -165,62 +184,33 @@ export function PortfolioPortalSection({
         },
       });
 
-      // Anchor timeline duration to 100 units
+      // Normalize timeline to 100 units
       tl.to({}, { duration: 100 }, 0);
 
-      // Continuous thin progress bar at bottom-right
+      // Subtle progress bar at bottom-right
       if (progressEl) {
         tl.fromTo(
           progressEl,
           { scaleX: 0 },
-          { scaleX: 1, duration: 86, ease: "none", force3D: true },
+          { scaleX: 1, duration: 92, ease: "none", force3D: true },
           0
         );
       }
 
-      // Stage 1 (0 -> 30): Dim surrounding letters so chosen doorway stands out
+      // Gently dim non-selected letters while keeping chosen letter at full crispness
       tl.fromTo(
         stageEl,
         { "--portal-dim": 1 },
-        { "--portal-dim": 0.18, duration: 30, ease: "power1.inOut" },
+        { "--portal-dim": 0.16, duration: 24, ease: "power1.inOut" },
         0
       );
 
-      // Spotlight behind selected letter (strictly non-overlapping opacity segments)
-      if (spotlightEl) {
-        tl.fromTo(
-          spotlightEl,
-          { xPercent: -50, yPercent: -50, scale: 0.65 },
-          {
-            xPercent: -50,
-            yPercent: -50,
-            scale: 1.5,
-            duration: 56,
-            ease: "power2.out",
-            force3D: true,
-          },
-          0
-        );
-        tl.fromTo(
-          spotlightEl,
-          { opacity: 0.35 },
-          { opacity: 0.85, duration: 32, ease: "power1.out" },
-          0
-        );
-        tl.fromTo(
-          spotlightEl,
-          { opacity: 0.85 },
-          { opacity: 0, duration: 20, ease: "power1.in", immediateRender: false },
-          36
-        );
-      }
-
-      // Dismiss top metadata, sliding dot & bottom controls gracefully
+      // Dismiss UI chrome early so only the pure zooming letter remains
       if (indicatorEl) {
         tl.fromTo(
           indicatorEl,
           { opacity: 1, scaleY: 1 },
-          { opacity: 0, scaleY: 0, duration: 14, ease: "power1.out" },
+          { opacity: 0, scaleY: 0, duration: 12, ease: "power1.out" },
           0
         );
       }
@@ -228,7 +218,7 @@ export function PortfolioPortalSection({
         tl.fromTo(
           topMetaEl,
           { opacity: 1, y: 0 },
-          { opacity: 0, y: -16, duration: 18, ease: "power1.out" },
+          { opacity: 0, y: -16, duration: 15, ease: "power1.out" },
           0
         );
       }
@@ -236,35 +226,19 @@ export function PortfolioPortalSection({
         tl.fromTo(
           hintEl,
           { opacity: 1, y: 0 },
-          { opacity: 0, y: 16, duration: 18, ease: "power1.out" },
+          { opacity: 0, y: 16, duration: 15, ease: "power1.out" },
           0
         );
       }
 
-      // Stage 2: Pure crisp vector zoom through the selected letter (no circle overlays)
-      // (force3D: false avoids Chrome GPU tile clipping at high scale)
+      // Pure vector zoom into the chosen letter's solid stroke until it fills 100% of the viewport
+      // (force3D: false + zero will-change/filter prevents Chrome GPU tile clipping)
       tl.fromTo(
         wordEl,
         { scale: 1 },
-        { scale: 11.5, duration: 80, ease: "power2.in", force3D: false },
-        4
+        { scale: 95, duration: 98, ease: "power3.in", force3D: false },
+        0
       );
-      tl.fromTo(
-        wordEl,
-        { opacity: 1 },
-        { opacity: 0, duration: 24, ease: "power1.in" },
-        62
-      );
-
-      // Stage 3 (52 -> 92): Pure smooth crossfade into destination canvas (#fafafa or #030712)
-      if (targetVeil) {
-        tl.fromTo(
-          targetVeil,
-          { opacity: 0 },
-          { opacity: 1, duration: 40, ease: "power2.inOut" },
-          52
-        );
-      }
     }, runway);
 
     return () => ctx.revert();
@@ -276,7 +250,7 @@ export function PortfolioPortalSection({
         ref={runwayRef}
         className={
           shouldZoom
-            ? "relative h-[205svh] md:h-[235svh] w-full"
+            ? "relative h-[200svh] md:h-[225svh] w-full"
             : "relative h-[68svh] w-full"
         }
       >
@@ -303,68 +277,44 @@ export function PortfolioPortalSection({
             </div>
           </div>
 
-          {/* Soft Atmospheric Spotlight Centered Behind Selected Letter */}
+          {/* Pure Vector Selectable Giant Wordmark (exact destination color: #fafafa or #030712) */}
           <div
-            ref={spotlightRef}
-            aria-hidden="true"
-            style={{
-              left: `${stageOriginPct}%`,
-              top: "50%",
-              background: isLightToDark
-                ? "radial-gradient(circle, rgba(44,103,237,0.22) 0%, rgba(9,9,11,0.08) 42%, transparent 72%)"
-                : "radial-gradient(circle, rgba(44,103,237,0.32) 0%, rgba(147,197,253,0.12) 42%, transparent 72%)",
-            }}
-            className="pointer-events-none absolute z-[2] w-[42vmax] h-[42vmax] rounded-full transition-[left] duration-300 ease-out will-change-transform"
-          />
-
-          {/* Pre-sticky Kinetic Approach Wrapper (isolated from wordRef scale) */}
-          <div
-            ref={entryWrapRef}
-            className="relative z-10 flex flex-col items-center justify-center will-change-transform"
+            ref={wordRef}
+            role="radiogroup"
+            aria-label={`Choose a zoom target letter in ${letters.join("")}`}
+            style={{ transformOrigin: `${origin.x}% ${origin.y}%` }}
+            className="relative z-10 inline-flex items-center justify-center px-3 sm:px-6 select-none"
           >
-            {/* Interactive Selectable Giant Wordmark */}
-            <div
-              ref={wordRef}
-              role="radiogroup"
-              aria-label={`Choose a zoom target letter in ${letters.join("")}`}
-              style={{ transformOrigin: `${originPct}% 50%` }}
-              className="relative inline-flex items-center justify-center px-3 sm:px-6 select-none"
-            >
-              {letters.map((char, idx) => {
-                const isSelected = safeSelectedIdx === idx;
-                return (
-                  <button
-                    key={`${char}-${idx}`}
-                    ref={(el) => {
-                      letterRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    aria-label={`Letter ${char} (${idx + 1} of ${letters.length})`}
-                    onClick={() => setSelectedIdx(idx)}
-                    style={{
-                      opacity: isSelected ? 1 : "var(--portal-dim, 1)",
-                    }}
-                    className={cn(
-                      "relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] transition-colors duration-200 focus:outline-none focus-visible:text-[#2c67ed]",
-                      isLightToDark
-                        ? isSelected
-                          ? "text-[#09090b] drop-shadow-[0_12px_36px_rgba(44,103,237,0.24)]"
-                          : "text-[#09090b] hover:text-[#2c67ed]"
-                        : isSelected
-                          ? "text-white drop-shadow-[0_12px_40px_rgba(44,103,237,0.45)]"
-                          : "text-white hover:text-[#60a5fa]"
-                    )}
-                  >
-                    <span>{char}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {letters.map((char, idx) => {
+              const isSelected = safeSelectedIdx === idx;
+              return (
+                <button
+                  key={`${char}-${idx}`}
+                  ref={(el) => {
+                    letterRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  aria-label={`Letter ${char} (${idx + 1} of ${letters.length})`}
+                  onClick={() => setSelectedIdx(idx)}
+                  style={{
+                    opacity: isSelected ? 1 : "var(--portal-dim, 1)",
+                  }}
+                  className={cn(
+                    "relative inline-flex flex-col items-center font-display font-black uppercase leading-[0.86] tracking-[-0.03em] text-[clamp(3.1rem,13.8vw,13.5rem)] transition-colors duration-200 focus:outline-none focus-visible:text-[#2c67ed]",
+                    isLightToDark
+                      ? "text-[#030712] hover:text-[#2c67ed]"
+                      : "text-[#fafafa] hover:text-[#60a5fa]"
+                  )}
+                >
+                  <span>{char}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Smooth Gliding Target Indicator Below Chosen Letter (Always Mounted for GSAP) */}
+          {/* Smooth Gliding Target Indicator Below Chosen Letter */}
           <div
             ref={indicatorRef}
             aria-hidden="true"
@@ -429,14 +379,6 @@ export function PortfolioPortalSection({
               </div>
             )}
           </div>
-
-          {/* Seamless Final Destination Veil */}
-          <div
-            ref={targetVeilRef}
-            aria-hidden="true"
-            style={{ opacity: 0, backgroundColor: destinationBg }}
-            className="pointer-events-none absolute inset-0 z-30"
-          />
         </div>
       </div>
 
