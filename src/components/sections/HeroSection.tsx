@@ -51,48 +51,20 @@ interface HeroSectionProps {
   aboutCopy?: SectionCopyConfig["about"];
 }
 
-// Deterministic two-tier starfield (distant dust + brighter alpine stars)
-const STARS = [
-  { x: 5.5, y: 10, r: 1.5, o: 0.85, flare: false },
-  { x: 11.2, y: 19, r: 0.95, o: 0.48, flare: false },
-  { x: 17.8, y: 7.5, r: 1.9, o: 0.95, flare: true },
-  { x: 24.5, y: 16.5, r: 1.05, o: 0.55, flare: false },
-  { x: 31.4, y: 6.2, r: 1.35, o: 0.72, flare: false },
-  { x: 37.8, y: 13.8, r: 0.9, o: 0.44, flare: false },
-  { x: 43.2, y: 22.4, r: 0.95, o: 0.42, flare: false },
-  { x: 56.4, y: 8.6, r: 1.5, o: 0.82, flare: false },
-  { x: 63.1, y: 18.9, r: 1.0, o: 0.5, flare: false },
-  { x: 69.5, y: 10.4, r: 1.4, o: 0.76, flare: false },
-  { x: 76.2, y: 17.6, r: 1.15, o: 0.62, flare: false },
-  { x: 83.4, y: 8.2, r: 1.95, o: 0.95, flare: true },
-  { x: 91.2, y: 20.5, r: 1.1, o: 0.56, flare: false },
-  { x: 8.6, y: 31.2, r: 0.95, o: 0.42, flare: false },
-  { x: 21.5, y: 29.4, r: 1.15, o: 0.5, flare: false },
-  { x: 72.8, y: 30.8, r: 1.1, o: 0.46, flare: false },
-  { x: 87.6, y: 34.2, r: 1.35, o: 0.54, flare: false },
-  { x: 60.5, y: 26.8, r: 0.95, o: 0.4, flare: false },
-  { x: 34.8, y: 24.6, r: 0.85, o: 0.36, flare: false },
-  { x: 80.2, y: 27.9, r: 1.0, o: 0.44, flare: false },
-  { x: 14.6, y: 39.5, r: 0.85, o: 0.34, flare: false },
-  { x: 94.1, y: 12.6, r: 1.25, o: 0.68, flare: false },
-  { x: 28.2, y: 11.8, r: 0.85, o: 0.4, flare: false },
-  { x: 65.8, y: 5.8, r: 1.2, o: 0.65, flare: false },
-];
-
 /**
- * Cinematic Multi-Depth Alpine Night Parallax Hero:
+ * Vibrant Daylight Blue Sky, Rolling Green Hills, Trees & Foreground Foliage Parallax Hero:
  * - 9 Z-depth layers with physically differentiated scroll velocities & scale:
- *   1. Deep indigo zenith sky + subtle lunar light rays
- *   2. Twinkling two-tier starfield + subtle star flares
- *   3. Sculpted luminous full moon (lunar maria shading + atmospheric corona)
- *   4. Distant jagged alpine horizon peaks
- *   5. Drifting cold-blue valley mist layer
- *   6. Multi-faceted snow-capped hero mountain peak with lit ridges
- *   7. Giant moonlit sandwiched typography ("WELCOME TO MY PORTOFOLIO")
- *   8. Atmospheric portrait rim backlight + THIEYY cutout portrait & rocky ridge
- *   9. Multi-tree evergreen pine treeline + parting close foreground pine boughs
+ *   1. Cerulean-to-sky-blue gradient sky + warm volumetric sunbeams
+ *   2. Luminous golden-white sun & atmospheric glow
+ *   3. Drifting sunlit cumulus clouds
+ *   4. Distant blue-green horizon mountains
+ *   5. Sunlit rolling emerald far hills + soft valley mist
+ *   6. Lush green meadow foreground hills with sunlit ridge crests
+ *   7. Giant sandwiched typography ("WELCOME TO MY PORTOFOLIO")
+ *   8. Warm rim backlight + THIEYY foreground cutout portrait & grassy foreground slope
+ *   9. Flanking leafy trees + closest overhanging branches & lush botanical leaves (parting wide on scroll)
  * - Dedicated intro targets isolated from ScrollTrigger & Studio transform nodes
- * - 60fps desktop pointer-depth parallax + minimal fading scroll indicator
+ * - 60fps desktop mouse-depth parallax + seamless twilight melt into Dark Zone (#030712)
  */
 export function HeroSection({
   hero,
@@ -119,38 +91,40 @@ export function HeroSection({
   // ScrollTrigger parallax targets (dedicated strictly to scrubbed scroll motion)
   const runwayRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const starsScrollRef = useRef<HTMLDivElement>(null);
   const raysScrollRef = useRef<HTMLDivElement>(null);
-  const moonScrollRef = useRef<HTMLDivElement>(null);
+  const sunScrollRef = useRef<HTMLDivElement>(null);
+  const cloudsScrollRef = useRef<HTMLDivElement>(null);
   const farMountainScrollRef = useRef<HTMLDivElement>(null);
+  const farHillsScrollRef = useRef<HTMLDivElement>(null);
   const mistScrollRef = useRef<HTMLDivElement>(null);
-  const mainMountainScrollRef = useRef<HTMLDivElement>(null);
+  const nearHillsScrollRef = useRef<HTMLDivElement>(null);
   const titleScrollRef = useRef<HTMLHeadingElement>(null);
   const subjectScrollRef = useRef<HTMLDivElement>(null);
-  const pinesLeftScrollRef = useRef<HTMLDivElement>(null);
-  const pinesRightScrollRef = useRef<HTMLDivElement>(null);
-  const canopyLeftScrollRef = useRef<HTMLDivElement>(null);
-  const canopyRightScrollRef = useRef<HTMLDivElement>(null);
-  const canopyTopScrollRef = useRef<HTMLDivElement>(null);
+  const treesLeftScrollRef = useRef<HTMLDivElement>(null);
+  const treesRightScrollRef = useRef<HTMLDivElement>(null);
+  const leavesLeftScrollRef = useRef<HTMLDivElement>(null);
+  const leavesRightScrollRef = useRef<HTMLDivElement>(null);
+  const leavesTopScrollRef = useRef<HTMLDivElement>(null);
   const scrollCueRef = useRef<HTMLDivElement>(null);
   const exitShadeRef = useRef<HTMLDivElement>(null);
 
   // Opening intro + subtle desktop mouse-depth targets (isolated from ScrollTrigger & Studio nodes)
   const skyIntroRef = useRef<HTMLDivElement>(null);
   const raysIntroRef = useRef<HTMLDivElement>(null);
-  const starsIntroRef = useRef<SVGSVGElement>(null);
-  const moonIntroRef = useRef<HTMLDivElement>(null);
-  const moonHaloIntroRef = useRef<HTMLDivElement>(null);
+  const sunIntroRef = useRef<HTMLDivElement>(null);
+  const sunHaloIntroRef = useRef<HTMLDivElement>(null);
+  const cloudsIntroRef = useRef<SVGSVGElement>(null);
   const farMountainIntroRef = useRef<HTMLDivElement>(null);
+  const farHillsIntroRef = useRef<HTMLDivElement>(null);
   const mistIntroRef = useRef<HTMLDivElement>(null);
-  const mainMountainIntroRef = useRef<HTMLDivElement>(null);
+  const nearHillsIntroRef = useRef<HTMLDivElement>(null);
   const backlightIntroRef = useRef<HTMLDivElement>(null);
   const portraitIntroRef = useRef<HTMLDivElement>(null);
-  const pinesLeftIntroRef = useRef<SVGSVGElement>(null);
-  const pinesRightIntroRef = useRef<SVGSVGElement>(null);
-  const canopyLeftIntroRef = useRef<SVGSVGElement>(null);
-  const canopyRightIntroRef = useRef<SVGSVGElement>(null);
-  const canopyTopIntroRef = useRef<SVGSVGElement>(null);
+  const treesLeftIntroRef = useRef<SVGSVGElement>(null);
+  const treesRightIntroRef = useRef<SVGSVGElement>(null);
+  const leavesLeftIntroRef = useRef<SVGSVGElement>(null);
+  const leavesRightIntroRef = useRef<SVGSVGElement>(null);
+  const leavesTopIntroRef = useRef<SVGSVGElement>(null);
   const scrollCueIntroRef = useRef<HTMLDivElement>(null);
 
   const introFinishedRef = useRef(false);
@@ -160,7 +134,7 @@ export function HeroSection({
   const shouldParallax = gsapEnabled && parallaxEnabled && !reducedMotion;
   const shouldAnimateIntro = gsapEnabled && !reducedMotion;
 
-  // 1. One-shot choreographed Hero opening entrance synchronized with Welcome Intro curtain lift
+  // 1. Choreographed Hero opening entrance synchronized with Welcome Intro curtain lift
   useIsomorphicLayoutEffect(() => {
     const runway = runwayRef.current;
     if (!runway || !shouldAnimateIntro) {
@@ -169,30 +143,29 @@ export function HeroSection({
     }
 
     const words = runway.querySelectorAll<HTMLElement>("[data-hero-word]");
-    const starNodes = runway.querySelectorAll<SVGCircleElement>("[data-hero-star]");
     let disposed = false;
 
     const ctx = gsap.context((self) => {
-      // If user loads already scrolled past the Hero top, display immediately
       if (introRevealed && window.scrollY > 140) {
         introFinishedRef.current = true;
         gsap.set(
           [
             skyIntroRef.current,
             raysIntroRef.current,
-            starsIntroRef.current,
-            moonIntroRef.current,
-            moonHaloIntroRef.current,
+            sunIntroRef.current,
+            sunHaloIntroRef.current,
+            cloudsIntroRef.current,
             farMountainIntroRef.current,
+            farHillsIntroRef.current,
             mistIntroRef.current,
-            mainMountainIntroRef.current,
+            nearHillsIntroRef.current,
             backlightIntroRef.current,
             portraitIntroRef.current,
-            pinesLeftIntroRef.current,
-            pinesRightIntroRef.current,
-            canopyLeftIntroRef.current,
-            canopyRightIntroRef.current,
-            canopyTopIntroRef.current,
+            treesLeftIntroRef.current,
+            treesRightIntroRef.current,
+            leavesLeftIntroRef.current,
+            leavesRightIntroRef.current,
+            leavesTopIntroRef.current,
             scrollCueIntroRef.current,
           ].filter(Boolean),
           { clearProps: "transform,opacity" }
@@ -203,46 +176,54 @@ export function HeroSection({
         return;
       }
 
-      // Hold layers cleanly poised behind the Welcome Intro curtain until reveal starts
+      // Hold layers cleanly poised behind the Welcome Intro curtain until reveal begins
       if (!introRevealed) {
         introFinishedRef.current = false;
         if (skyIntroRef.current) {
-          gsap.set(skyIntroRef.current, { opacity: 0, scale: 1.08, force3D: true });
+          gsap.set(skyIntroRef.current, { opacity: 0, scale: 1.06, force3D: true });
         }
         if (raysIntroRef.current) {
           gsap.set(raysIntroRef.current, { opacity: 0, scale: 0.9, force3D: true });
         }
-        if (starsIntroRef.current) {
-          gsap.set(starsIntroRef.current, { opacity: 0, y: -14, force3D: true });
-        }
-        if (moonIntroRef.current) {
-          gsap.set(moonIntroRef.current, {
+        if (sunIntroRef.current) {
+          gsap.set(sunIntroRef.current, {
             opacity: 0,
-            y: 78,
-            scale: 0.76,
+            y: 72,
+            scale: 0.78,
             force3D: true,
           });
         }
-        if (moonHaloIntroRef.current) {
-          gsap.set(moonHaloIntroRef.current, {
+        if (sunHaloIntroRef.current) {
+          gsap.set(sunHaloIntroRef.current, {
             opacity: 0,
             scale: 0.6,
             force3D: true,
           });
         }
+        if (cloudsIntroRef.current) {
+          gsap.set(cloudsIntroRef.current, { opacity: 0, y: -18, force3D: true });
+        }
         if (farMountainIntroRef.current) {
           gsap.set(farMountainIntroRef.current, {
             opacity: 0,
-            y: 70,
+            y: 65,
             scale: 1.05,
+            force3D: true,
+          });
+        }
+        if (farHillsIntroRef.current) {
+          gsap.set(farHillsIntroRef.current, {
+            opacity: 0,
+            y: 82,
+            scale: 1.06,
             force3D: true,
           });
         }
         if (mistIntroRef.current) {
           gsap.set(mistIntroRef.current, { opacity: 0, y: 24, force3D: true });
         }
-        if (mainMountainIntroRef.current) {
-          gsap.set(mainMountainIntroRef.current, {
+        if (nearHillsIntroRef.current) {
+          gsap.set(nearHillsIntroRef.current, {
             opacity: 0,
             y: 96,
             scale: 1.07,
@@ -260,40 +241,40 @@ export function HeroSection({
             force3D: true,
           });
         }
-        if (pinesLeftIntroRef.current) {
-          gsap.set(pinesLeftIntroRef.current, {
+        if (treesLeftIntroRef.current) {
+          gsap.set(treesLeftIntroRef.current, {
             opacity: 0,
             xPercent: -24,
-            y: 40,
+            y: 42,
             force3D: true,
           });
         }
-        if (pinesRightIntroRef.current) {
-          gsap.set(pinesRightIntroRef.current, {
+        if (treesRightIntroRef.current) {
+          gsap.set(treesRightIntroRef.current, {
             opacity: 0,
             xPercent: 24,
-            y: 40,
+            y: 42,
             force3D: true,
           });
         }
-        if (canopyLeftIntroRef.current) {
-          gsap.set(canopyLeftIntroRef.current, {
+        if (leavesLeftIntroRef.current) {
+          gsap.set(leavesLeftIntroRef.current, {
             opacity: 0,
             xPercent: -36,
             scale: 1.08,
             force3D: true,
           });
         }
-        if (canopyRightIntroRef.current) {
-          gsap.set(canopyRightIntroRef.current, {
+        if (leavesRightIntroRef.current) {
+          gsap.set(leavesRightIntroRef.current, {
             opacity: 0,
             xPercent: 36,
             scale: 1.08,
             force3D: true,
           });
         }
-        if (canopyTopIntroRef.current) {
-          gsap.set(canopyTopIntroRef.current, {
+        if (leavesTopIntroRef.current) {
+          gsap.set(leavesTopIntroRef.current, {
             opacity: 0,
             yPercent: -60,
             force3D: true,
@@ -308,7 +289,7 @@ export function HeroSection({
         return;
       }
 
-      // Choreographed cinematic rise as the curved Welcome curtain sweeps upward
+      // Choreographed sunlit meadow rise as the curved Welcome curtain lifts
       introFinishedRef.current = false;
       const introTl = gsap.timeline({
         delay: 0.05,
@@ -317,30 +298,14 @@ export function HeroSection({
           if (disposed) return;
           introFinishedRef.current = true;
           self.add(() => {
-            if (moonHaloIntroRef.current) {
-              gsap.to(moonHaloIntroRef.current, {
+            if (sunHaloIntroRef.current) {
+              gsap.to(sunHaloIntroRef.current, {
                 scale: 1.08,
-                opacity: 0.84,
-                duration: 4.0,
+                opacity: 0.88,
+                duration: 4.2,
                 repeat: -1,
                 yoyo: true,
                 ease: "sine.inOut",
-              });
-            }
-            if (starNodes.length > 0) {
-              starNodes.forEach((star, index) => {
-                if (index % 3 !== 0) return;
-                const baseOpacity = Number(
-                  star.getAttribute("data-base-opacity") || 0.6
-                );
-                gsap.to(star, {
-                  opacity: Math.max(0.18, baseOpacity * 0.3),
-                  duration: 2.2 + (index % 5) * 0.5,
-                  delay: (index % 4) * 0.35,
-                  repeat: -1,
-                  yoyo: true,
-                  ease: "sine.inOut",
-                });
               });
             }
           });
@@ -350,25 +315,25 @@ export function HeroSection({
       if (skyIntroRef.current) {
         introTl.fromTo(
           skyIntroRef.current,
-          { opacity: 0, scale: 1.08 },
-          { opacity: 1, scale: 1, duration: 0.95, ease: "power2.out" },
+          { opacity: 0, scale: 1.06 },
+          { opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" },
           0
         );
       }
 
-      if (starsIntroRef.current) {
+      if (cloudsIntroRef.current) {
         introTl.fromTo(
-          starsIntroRef.current,
-          { opacity: 0, y: -14 },
-          { opacity: 1, y: 0, duration: 0.85, ease: "power2.out" },
-          0.04
+          cloudsIntroRef.current,
+          { opacity: 0, y: -18 },
+          { opacity: 1, y: 0, duration: 0.95, ease: "power2.out" },
+          0.06
         );
       }
 
       if (farMountainIntroRef.current) {
         introTl.fromTo(
           farMountainIntroRef.current,
-          { opacity: 0, y: 70, scale: 1.05 },
+          { opacity: 0, y: 65, scale: 1.05 },
           {
             opacity: 1,
             y: 0,
@@ -381,9 +346,25 @@ export function HeroSection({
         );
       }
 
-      if (mainMountainIntroRef.current) {
+      if (farHillsIntroRef.current) {
         introTl.fromTo(
-          mainMountainIntroRef.current,
+          farHillsIntroRef.current,
+          { opacity: 0, y: 82, scale: 1.06 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 1.02,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+          0.09
+        );
+      }
+
+      if (nearHillsIntroRef.current) {
+        introTl.fromTo(
+          nearHillsIntroRef.current,
           { opacity: 0, y: 96, scale: 1.07 },
           {
             opacity: 1,
@@ -393,7 +374,7 @@ export function HeroSection({
             ease: "power3.out",
             clearProps: "transform",
           },
-          0.1
+          0.12
         );
       }
 
@@ -401,15 +382,15 @@ export function HeroSection({
         introTl.fromTo(
           mistIntroRef.current,
           { opacity: 0, y: 24 },
-          { opacity: 1, y: 0, duration: 1.15, ease: "power2.out" },
+          { opacity: 1, y: 0, duration: 1.1, ease: "power2.out" },
           0.14
         );
       }
 
-      if (moonIntroRef.current) {
+      if (sunIntroRef.current) {
         introTl.fromTo(
-          moonIntroRef.current,
-          { opacity: 0, y: 78, scale: 0.76 },
+          sunIntroRef.current,
+          { opacity: 0, y: 72, scale: 0.78 },
           {
             opacity: 1,
             y: 0,
@@ -427,16 +408,16 @@ export function HeroSection({
           raysIntroRef.current,
           { opacity: 0, scale: 0.9 },
           { opacity: 1, scale: 1, duration: 1.25, ease: "power2.out" },
-          0.2
+          0.18
         );
       }
 
-      if (moonHaloIntroRef.current) {
+      if (sunHaloIntroRef.current) {
         introTl.fromTo(
-          moonHaloIntroRef.current,
+          sunHaloIntroRef.current,
           { opacity: 0, scale: 0.6 },
           { opacity: 1, scale: 1, duration: 1.2, ease: "power2.out" },
-          0.22
+          0.2
         );
       }
 
@@ -444,8 +425,8 @@ export function HeroSection({
         introTl.fromTo(
           backlightIntroRef.current,
           { opacity: 0, scale: 0.8 },
-          { opacity: 1, scale: 1, duration: 1.05, ease: "power2.out" },
-          0.22
+          { opacity: 1, scale: 1, duration: 1.0, ease: "power2.out" },
+          0.2
         );
       }
 
@@ -465,10 +446,10 @@ export function HeroSection({
         );
       }
 
-      if (pinesLeftIntroRef.current) {
+      if (treesLeftIntroRef.current) {
         introTl.fromTo(
-          pinesLeftIntroRef.current,
-          { opacity: 0, xPercent: -24, y: 40 },
+          treesLeftIntroRef.current,
+          { opacity: 0, xPercent: -24, y: 42 },
           {
             opacity: 1,
             xPercent: 0,
@@ -481,10 +462,10 @@ export function HeroSection({
         );
       }
 
-      if (pinesRightIntroRef.current) {
+      if (treesRightIntroRef.current) {
         introTl.fromTo(
-          pinesRightIntroRef.current,
-          { opacity: 0, xPercent: 24, y: 40 },
+          treesRightIntroRef.current,
+          { opacity: 0, xPercent: 24, y: 42 },
           {
             opacity: 1,
             xPercent: 0,
@@ -497,9 +478,9 @@ export function HeroSection({
         );
       }
 
-      if (canopyLeftIntroRef.current) {
+      if (leavesLeftIntroRef.current) {
         introTl.fromTo(
-          canopyLeftIntroRef.current,
+          leavesLeftIntroRef.current,
           { opacity: 0, xPercent: -36, scale: 1.08 },
           {
             opacity: 1,
@@ -513,9 +494,9 @@ export function HeroSection({
         );
       }
 
-      if (canopyRightIntroRef.current) {
+      if (leavesRightIntroRef.current) {
         introTl.fromTo(
-          canopyRightIntroRef.current,
+          leavesRightIntroRef.current,
           { opacity: 0, xPercent: 36, scale: 1.08 },
           {
             opacity: 1,
@@ -529,9 +510,9 @@ export function HeroSection({
         );
       }
 
-      if (canopyTopIntroRef.current) {
+      if (leavesTopIntroRef.current) {
         introTl.fromTo(
-          canopyTopIntroRef.current,
+          leavesTopIntroRef.current,
           { opacity: 0, yPercent: -60 },
           {
             opacity: 1,
@@ -565,7 +546,7 @@ export function HeroSection({
           scrollCueIntroRef.current,
           { opacity: 0, y: 12 },
           { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
-          0.78
+          0.76
         );
       }
     }, runway);
@@ -593,69 +574,67 @@ export function HeroSection({
         },
       });
 
-      // Scroll cue fades out immediately once user starts exploring
       if (scrollCueRef.current) {
         tl.to(
           scrollCueRef.current,
-          { opacity: 0, y: 18, duration: 0.16, ease: "power1.out" },
+          { opacity: 0, y: 18, duration: 0.15, ease: "power1.out" },
           0
         );
       }
 
-      // Plane 1: Starfield gently drifts upward & expands
-      if (starsScrollRef.current) {
-        tl.to(starsScrollRef.current, { yPercent: -8, scale: 1.07 }, 0);
-      }
-
-      // Plane 2a: Volumetric moonbeams fan subtly wider as camera rises
+      // Sun & warm volumetric rays ascend gently
       if (raysScrollRef.current) {
         tl.to(
           raysScrollRef.current,
-          { yPercent: -14, scale: 1.18, opacity: 0.85 },
+          { yPercent: -12, scale: 1.18, opacity: 0.9 },
           0
         );
       }
-
-      // Plane 2b: Full moon rises higher & swells atmospherically
-      if (moonScrollRef.current) {
-        tl.to(moonScrollRef.current, { yPercent: -30, scale: 1.24 }, 0);
+      if (sunScrollRef.current) {
+        tl.to(sunScrollRef.current, { yPercent: -26, scale: 1.2 }, 0);
       }
 
-      // Plane 3: Distant flanking peaks settle softly backward
+      // Fluffy clouds drift slowly upward & expand across the blue sky
+      if (cloudsScrollRef.current) {
+        tl.to(cloudsScrollRef.current, { yPercent: -14, xPercent: 4, scale: 1.09 }, 0);
+      }
+
+      // Distant blue-green horizon peaks shift softly
       if (farMountainScrollRef.current) {
-        tl.to(farMountainScrollRef.current, { yPercent: 14, scale: 1.08 }, 0);
+        tl.to(farMountainScrollRef.current, { yPercent: 10, scale: 1.07 }, 0);
       }
 
-      // Plane 4: Cold alpine mist glides horizontally & brightens
+      // Far emerald hills separate from distant peaks
+      if (farHillsScrollRef.current) {
+        tl.to(farHillsScrollRef.current, { yPercent: 19, scale: 1.12 }, 0);
+      }
+
+      // Warm sunlit valley mist glides gently across the valley
       if (mistScrollRef.current) {
         tl.fromTo(
           mistScrollRef.current,
-          { xPercent: -5, yPercent: 0, opacity: 0.55 },
-          { xPercent: 6, yPercent: 18, opacity: 0.92 },
+          { xPercent: -5, yPercent: 0, opacity: 0.52 },
+          { xPercent: 6, yPercent: 16, opacity: 0.86 },
           0
         );
       }
 
-      // Plane 5: Main sculpted alpine peak separates strongly from distant ridges
-      if (mainMountainScrollRef.current) {
-        tl.to(
-          mainMountainScrollRef.current,
-          { yPercent: 28, scale: 1.19 },
-          0
-        );
+      // Near lush green rolling hills move faster for crisp depth separation
+      if (nearHillsScrollRef.current) {
+        tl.to(nearHillsScrollRef.current, { yPercent: 30, scale: 1.2 }, 0);
       }
 
-      // Plane 6: Giant moonlit sandwiched typography commands presence from load -> scroll zenith
+      // Giant sandwiched title rises cleanly behind THIEYY
       if (titleScrollRef.current) {
         tl.fromTo(
           titleScrollRef.current,
-          { yPercent: 26, opacity: 0.72, scale: 0.92 },
+          { yPercent: 26, opacity: 0.82, scale: 0.92 },
           { yPercent: -18, opacity: 1, scale: 1.06 },
           0
         );
       }
 
-      // Plane 7: Foreground THIEYY silhouette + ridge pushes smoothly toward camera
+      // Foreground THIEYY portrait + grassy ridge pushes smoothly toward camera
       if (subjectScrollRef.current) {
         tl.to(
           subjectScrollRef.current,
@@ -668,52 +647,52 @@ export function HeroSection({
         );
       }
 
-      // Plane 8: Mid-foreground multi-tree pine ridges part wide to left & right
-      if (pinesLeftScrollRef.current) {
+      // Mid-foreground leafy trees part wide to left & right
+      if (treesLeftScrollRef.current) {
         tl.to(
-          pinesLeftScrollRef.current,
-          { xPercent: -48, yPercent: 16, scale: 1.25, opacity: 0.14 },
+          treesLeftScrollRef.current,
+          { xPercent: -48, yPercent: 14, scale: 1.24, opacity: 0.16 },
           0
         );
       }
-      if (pinesRightScrollRef.current) {
+      if (treesRightScrollRef.current) {
         tl.to(
-          pinesRightScrollRef.current,
-          { xPercent: 48, yPercent: 16, scale: 1.25, opacity: 0.14 },
-          0
-        );
-      }
-
-      // Plane 9: Closest framing evergreen branches sweep dramatically past the lens
-      if (canopyLeftScrollRef.current) {
-        tl.to(
-          canopyLeftScrollRef.current,
-          { xPercent: -84, yPercent: 12, scale: 1.4, opacity: 0 },
-          0
-        );
-      }
-      if (canopyRightScrollRef.current) {
-        tl.to(
-          canopyRightScrollRef.current,
-          { xPercent: 84, yPercent: 12, scale: 1.4, opacity: 0 },
-          0
-        );
-      }
-      if (canopyTopScrollRef.current) {
-        tl.to(
-          canopyTopScrollRef.current,
-          { yPercent: -88, scale: 1.28, opacity: 0 },
+          treesRightScrollRef.current,
+          { xPercent: 48, yPercent: 14, scale: 1.24, opacity: 0.16 },
           0
         );
       }
 
-      // Smooth cinematic dark melt during final 28% of scroll runway into #about
+      // Closest foreground branches & botanical leaves sweep dramatically past lens
+      if (leavesLeftScrollRef.current) {
+        tl.to(
+          leavesLeftScrollRef.current,
+          { xPercent: -86, yPercent: 12, scale: 1.42, opacity: 0 },
+          0
+        );
+      }
+      if (leavesRightScrollRef.current) {
+        tl.to(
+          leavesRightScrollRef.current,
+          { xPercent: 86, yPercent: 12, scale: 1.42, opacity: 0 },
+          0
+        );
+      }
+      if (leavesTopScrollRef.current) {
+        tl.to(
+          leavesTopScrollRef.current,
+          { yPercent: -88, scale: 1.3, opacity: 0 },
+          0
+        );
+      }
+
+      // Smooth twilight dissolve into #030712 Dark Zone (#about) during final 30% of runway
       if (exitShadeRef.current) {
         tl.fromTo(
           exitShadeRef.current,
           { opacity: 0 },
-          { opacity: 0.74, duration: 0.32, ease: "power1.in" },
-          0.68
+          { opacity: 0.94, duration: 0.34, ease: "power1.inOut" },
+          0.66
         );
       }
     }, runway);
@@ -736,16 +715,18 @@ export function HeroSection({
         : null;
 
     const layers = [
-      { q: makeQuick(starsIntroRef.current, 1.15), dx: -7, dy: -4 },
-      { q: makeQuick(raysIntroRef.current, 1.1), dx: -11, dy: -6 },
-      { q: makeQuick(moonIntroRef.current, 1.0), dx: -15, dy: -8 },
-      { q: makeQuick(farMountainIntroRef.current, 0.95), dx: -10, dy: -4 },
-      { q: makeQuick(mainMountainIntroRef.current, 0.9), dx: -16, dy: -5 },
+      { q: makeQuick(cloudsIntroRef.current, 1.2), dx: -9, dy: -5 },
+      { q: makeQuick(raysIntroRef.current, 1.15), dx: -11, dy: -6 },
+      { q: makeQuick(sunIntroRef.current, 1.05), dx: -14, dy: -7 },
+      { q: makeQuick(farMountainIntroRef.current, 1.0), dx: -9, dy: -4 },
+      { q: makeQuick(farHillsIntroRef.current, 0.95), dx: -13, dy: -5 },
+      { q: makeQuick(nearHillsIntroRef.current, 0.9), dx: -17, dy: -6 },
       { q: makeQuick(portraitIntroRef.current, 0.85), dx: 6, dy: 2 },
-      { q: makeQuick(pinesLeftIntroRef.current, 0.8), dx: 18, dy: 6 },
-      { q: makeQuick(pinesRightIntroRef.current, 0.8), dx: 18, dy: 6 },
-      { q: makeQuick(canopyLeftIntroRef.current, 0.75), dx: 26, dy: 8 },
-      { q: makeQuick(canopyRightIntroRef.current, 0.75), dx: 26, dy: 8 },
+      { q: makeQuick(treesLeftIntroRef.current, 0.8), dx: 18, dy: 6 },
+      { q: makeQuick(treesRightIntroRef.current, 0.8), dx: 18, dy: 6 },
+      { q: makeQuick(leavesLeftIntroRef.current, 0.72), dx: 28, dy: 9 },
+      { q: makeQuick(leavesRightIntroRef.current, 0.72), dx: 28, dy: 9 },
+      { q: makeQuick(leavesTopIntroRef.current, 0.75), dx: 16, dy: 8 },
     ];
 
     const onPointerMove = (e: PointerEvent) => {
@@ -810,20 +791,20 @@ export function HeroSection({
       >
         <div
           ref={stageRef}
-          className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-end justify-center bg-[#030712]"
+          className="sticky top-0 h-[100svh] w-full overflow-hidden flex items-end justify-center bg-[#1c6dd0]"
         >
-          {/* LAYER 1: DEEP ALPINE NIGHT SKY & SUBTLE ZENITH GLOW */}
+          {/* LAYER 1: VIBRANT DAYLIGHT BLUE SKY GRADIENT */}
           <div
             ref={skyIntroRef}
             aria-hidden="true"
             style={{
               background:
-                "radial-gradient(ellipse 90% 68% at 50% 22%, #173c6b 0%, #0b1e3b 42%, #050c1a 74%, #030712 100%)",
+                "linear-gradient(180deg, #165fd4 0%, #2e8bf0 34%, #6ec3ff 66%, #cbeeff 92%, #e6f7ff 100%)",
             }}
             className="pointer-events-none absolute inset-0 z-0 will-change-transform"
           />
 
-          {/* LAYER 1B: SOFT VOLUMETRIC MOONLIGHT RAYS */}
+          {/* LAYER 1B: SOFT WARM VOLUMETRIC SUNBEAMS */}
           <div
             ref={raysScrollRef}
             aria-hidden="true"
@@ -833,99 +814,198 @@ export function HeroSection({
               ref={raysIntroRef}
               style={{
                 background:
-                  "conic-gradient(from 180deg at 50% 18%, transparent 0deg, rgba(147,197,253,0.06) 14deg, transparent 28deg, rgba(191,219,254,0.09) 46deg, transparent 62deg, transparent 298deg, rgba(191,219,254,0.08) 316deg, transparent 334deg, rgba(147,197,253,0.06) 348deg, transparent 360deg)",
+                  "conic-gradient(from 180deg at 50% 15%, transparent 0deg, rgba(255,253,230,0.16) 14deg, transparent 30deg, rgba(255,255,255,0.2) 48deg, transparent 66deg, transparent 294deg, rgba(255,255,255,0.18) 314deg, transparent 334deg, rgba(255,253,230,0.15) 348deg, transparent 360deg)",
               }}
               className="w-full h-full will-change-transform"
             />
           </div>
 
-          {/* LAYER 1C: TWO-TIER TWINKLING STARFIELD + STAR FLARES */}
+          {/* LAYER 2: LUMINOUS SUN & GOLDEN-WHITE ATMOSPHERIC GLOW */}
           <div
-            ref={starsScrollRef}
+            ref={sunScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] will-change-transform"
-          >
-            <svg
-              ref={starsIntroRef}
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              className="w-full h-full will-change-transform"
-            >
-              {STARS.map((star, idx) => (
-                <g key={idx}>
-                  <circle
-                    data-hero-star
-                    data-base-opacity={star.o}
-                    cx={star.x}
-                    cy={star.y}
-                    r={star.r * 0.13}
-                    fill="#E5F1FF"
-                    opacity={star.o}
-                  />
-                  {star.flare && (
-                    <path
-                      d={`M${star.x - 0.85} ${star.y} L${star.x + 0.85} ${star.y} M${star.x} ${star.y - 1.1} L${star.x} ${star.y + 1.1}`}
-                      stroke="#DBEAFE"
-                      strokeWidth="0.09"
-                      opacity="0.55"
-                    />
-                  )}
-                </g>
-              ))}
-            </svg>
-          </div>
-
-          {/* LAYER 2: SCULPTED LUMINOUS FULL MOON (Lunar Maria + Atmospheric Corona) */}
-          <div
-            ref={moonScrollRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-[13%] sm:top-[12%] left-1/2 -translate-x-1/2 z-[2] will-change-transform"
+            className="pointer-events-none absolute top-[11%] sm:top-[10%] left-1/2 -translate-x-1/2 z-[2] will-change-transform"
           >
             <div
-              ref={moonIntroRef}
-              className="relative w-28 h-28 sm:w-40 sm:h-40 md:w-48 md:h-48 rounded-full will-change-transform"
+              ref={sunIntroRef}
+              className="relative w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-full will-change-transform"
             >
-              {/* Outer atmospheric bloom */}
               <div
-                ref={moonHaloIntroRef}
+                ref={sunHaloIntroRef}
                 style={{
                   background:
-                    "radial-gradient(circle, rgba(219,234,254,0.42) 0%, rgba(96,165,250,0.18) 38%, rgba(44,103,237,0.08) 58%, transparent 74%)",
+                    "radial-gradient(circle, rgba(255,252,224,0.75) 0%, rgba(254,240,138,0.3) 34%, rgba(186,230,253,0.16) 56%, transparent 74%)",
                 }}
-                className="absolute -inset-24 sm:-inset-32 rounded-full will-change-transform"
+                className="absolute -inset-24 sm:-inset-36 rounded-full will-change-transform"
               />
-              {/* Crisp luminous lunar disc with subtle lunar maria shading */}
               <div
                 style={{
                   background:
-                    "radial-gradient(circle at 36% 32%, #ffffff 0%, #eff6ff 42%, #bfdbfe 78%, #93c5fd 100%)",
+                    "radial-gradient(circle at 42% 38%, #ffffff 0%, #fffbeb 58%, #fef08a 100%)",
                   boxShadow:
-                    "0 0 55px rgba(219, 234, 254, 0.58), 0 0 130px rgba(44, 103, 237, 0.34), inset -12px -10px 26px rgba(30, 58, 138, 0.22)",
+                    "0 0 60px rgba(255, 251, 220, 0.85), 0 0 140px rgba(253, 224, 71, 0.4)",
                 }}
-                className="relative w-full h-full rounded-full overflow-hidden"
-              >
-                <svg
-                  viewBox="0 0 120 120"
-                  fill="none"
-                  className="w-full h-full opacity-25"
-                >
-                  <circle cx="44" cy="40" r="14" fill="#60a5fa" opacity="0.45" />
-                  <circle cx="72" cy="54" r="19" fill="#3b82f6" opacity="0.35" />
-                  <circle cx="52" cy="76" r="11" fill="#60a5fa" opacity="0.38" />
-                  <circle cx="84" cy="34" r="8" fill="#93c5fd" opacity="0.4" />
-                </svg>
-              </div>
+                className="relative w-full h-full rounded-full"
+              />
             </div>
           </div>
 
-          {/* LAYER 3: DISTANT ALPINE HORIZON RANGE (Independent Z-Plane) */}
+          {/* LAYER 2B: SUNLIT FLUFFY CUMULUS CLOUDS */}
+          <div
+            ref={cloudsScrollRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[6%] sm:top-[8%] h-[42vh] z-[2] will-change-transform"
+          >
+            <svg
+              ref={cloudsIntroRef}
+              viewBox="0 0 1440 360"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              preserveAspectRatio="xMidYMin slice"
+              className="w-full h-full will-change-transform"
+            >
+              <defs>
+                <linearGradient id="cloudGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+                  <stop offset="65%" stopColor="#e8f5ff" stopOpacity="0.72" />
+                  <stop offset="100%" stopColor="#bae0ff" stopOpacity="0.15" />
+                </linearGradient>
+              </defs>
+              {/* Left sunlit cloud bank */}
+              <path
+                d="M60 195 C60 160 95 135 135 142 C152 104 202 88 242 108 C272 86 326 95 344 132 C378 134 405 160 405 195 Z"
+                fill="url(#cloudGrad)"
+                opacity="0.88"
+              />
+              {/* Right sunlit cloud bank */}
+              <path
+                d="M1015 178 C1015 145 1046 122 1082 128 C1102 88 1156 76 1196 98 C1228 74 1284 86 1304 122 C1342 122 1372 146 1372 178 Z"
+                fill="url(#cloudGrad)"
+                opacity="0.85"
+              />
+              {/* High wispy distant cloud */}
+              <path
+                d="M495 108 C495 90 518 78 542 82 C558 62 595 58 618 74 C640 66 668 78 674 108 Z"
+                fill="url(#cloudGrad)"
+                opacity="0.58"
+              />
+              <path
+                d="M790 230 C790 212 814 200 840 204 C856 184 892 180 916 196 C938 190 966 204 972 230 Z"
+                fill="url(#cloudGrad)"
+                opacity="0.5"
+              />
+            </svg>
+          </div>
+
+          {/* LAYER 3: DISTANT BLUE-TEAL HORIZON MOUNTAINS */}
           <div
             ref={farMountainScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-[13%] sm:bottom-[11%] z-[3] will-change-transform"
+            className="pointer-events-none absolute inset-x-0 bottom-[22%] sm:bottom-[20%] z-[3] will-change-transform"
           >
             <div
               ref={farMountainIntroRef}
+              className="w-full will-change-transform"
+            >
+              <svg
+                viewBox="0 0 1440 380"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                preserveAspectRatio="xMidYMax slice"
+                className="w-full h-[38vh] sm:h-[44vh] md:h-[48vh]"
+              >
+                <defs>
+                  <linearGradient
+                    id="dayFarMountain"
+                    x1="720"
+                    y1="25"
+                    x2="720"
+                    y2="380"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stopColor="#6ea8cb" />
+                    <stop offset="55%" stopColor="#4c8c9c" />
+                    <stop offset="100%" stopColor="#357276" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M-60 380 L140 165 L280 215 L445 110 L620 205 L780 95 L955 188 L1135 82 L1310 175 L1500 380 Z"
+                  fill="url(#dayFarMountain)"
+                  opacity="0.72"
+                />
+              </svg>
+            </div>
+          </div>
+
+          {/* LAYER 4: FAR SUNLIT EMERALD ROLLING HILLS */}
+          <div
+            ref={farHillsScrollRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-[13%] sm:bottom-[11%] z-[4] will-change-transform"
+          >
+            <div
+              ref={farHillsIntroRef}
+              className="w-full will-change-transform"
+            >
+              <svg
+                viewBox="0 0 1440 420"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                preserveAspectRatio="xMidYMax slice"
+                className="w-full h-[44vh] sm:h-[50vh] md:h-[54vh]"
+              >
+                <defs>
+                  <linearGradient
+                    id="farGreenHill"
+                    x1="720"
+                    y1="40"
+                    x2="720"
+                    y2="420"
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stopColor="#6ccf78" />
+                    <stop offset="42%" stopColor="#3ca360" />
+                    <stop offset="100%" stopColor="#1e6340" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M-40 420 L-40 190 C140 90 340 115 540 195 C720 265 920 85 1150 120 C1300 142 1395 190 1480 215 L1480 420 Z"
+                  fill="url(#farGreenHill)"
+                />
+                {/* Soft warm sunlit rim along crest */}
+                <path
+                  d="M-40 190 C140 90 340 115 540 195 C720 265 920 85 1150 120 C1300 142 1395 190 1480 215 L1480 235 C1390 212 1295 162 1148 140 C920 105 722 285 538 214 C338 135 140 110 -40 208 Z"
+                  fill="#a7f3a0"
+                  opacity="0.38"
+                />
+              </svg>
+            </div>
+          </div>
+
+          {/* LAYER 4B: SOFT WARM VALLEY SUNLIGHT MIST */}
+          <div
+            ref={mistScrollRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[-10%] bottom-[16%] h-[32vh] z-[4] will-change-transform"
+          >
+            <div
+              ref={mistIntroRef}
+              style={{
+                background:
+                  "radial-gradient(ellipse 68% 54% at 50% 60%, rgba(236,253,245,0.42) 0%, rgba(186,230,253,0.18) 46%, transparent 74%)",
+              }}
+              className="w-full h-full will-change-transform"
+            />
+          </div>
+
+          {/* LAYER 5: NEAR LUSH ROLLING GREEN MEADOW HILLS */}
+          <div
+            ref={nearHillsScrollRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-[3%] sm:bottom-[2%] z-[5] will-change-transform"
+          >
+            <div
+              ref={nearHillsIntroRef}
               className="w-full will-change-transform"
             >
               <svg
@@ -933,158 +1013,66 @@ export function HeroSection({
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
                 preserveAspectRatio="xMidYMax slice"
-                className="w-full h-[48vh] sm:h-[56vh] md:h-[62vh]"
+                className="w-full h-[46vh] sm:h-[52vh] md:h-[58vh]"
               >
                 <defs>
                   <linearGradient
-                    id="heroFarRange"
+                    id="nearGreenHill"
                     x1="720"
-                    y1="40"
+                    y1="70"
                     x2="720"
                     y2="460"
                     gradientUnits="userSpaceOnUse"
                   >
-                    <stop offset="0%" stopColor="#264b78" />
-                    <stop offset="52%" stopColor="#0f213d" />
-                    <stop offset="100%" stopColor="#030712" />
+                    <stop offset="0%" stopColor="#52b95f" />
+                    <stop offset="35%" stopColor="#278248" />
+                    <stop offset="78%" stopColor="#124a2c" />
+                    <stop offset="100%" stopColor="#061d14" />
                   </linearGradient>
                   <linearGradient
-                    id="heroFarRim"
-                    x1="720"
-                    y1="65"
-                    x2="720"
-                    y2="220"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor="#bfdbfe" stopOpacity="0.42" />
-                    <stop offset="100%" stopColor="#60a5fa" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {/* Distant multi-peak alpine silhouette */}
-                <path
-                  d="M-80 460 L90 215 L175 155 L260 220 L350 278 L465 162 L555 112 L645 182 L735 235 L855 148 L965 210 L1085 98 L1195 165 L1295 142 L1390 210 L1520 460 Z"
-                  fill="url(#heroFarRange)"
-                  opacity="0.92"
-                />
-                {/* Faint moonlit left-slope highlights on distant peaks */}
-                <path
-                  d="M555 112 L465 162 L515 205 L562 156 Z M1085 98 L1015 168 L1068 188 L1098 140 Z M175 155 L110 218 L158 228 L184 185 Z"
-                  fill="url(#heroFarRim)"
-                />
-              </svg>
-            </div>
-          </div>
-
-          {/* LAYER 4: DRIFTING GLACIAL VALLEY MIST (Atmospheric Depth Separator) */}
-          <div
-            ref={mistScrollRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-[-12%] bottom-[14%] sm:bottom-[16%] h-[38vh] z-[4] will-change-transform"
-          >
-            <div
-              ref={mistIntroRef}
-              style={{
-                background:
-                  "radial-gradient(ellipse 68% 54% at 50% 62%, rgba(186,214,255,0.22) 0%, rgba(96,165,250,0.1) 42%, transparent 74%)",
-              }}
-              className="w-full h-full will-change-transform"
-            />
-          </div>
-
-          {/* LAYER 5: SCULPTED MULTI-FACETED SNOW-CAPPED HERO PEAK */}
-          <div
-            ref={mainMountainScrollRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-[7%] sm:bottom-[5%] z-[5] will-change-transform"
-          >
-            <div
-              ref={mainMountainIntroRef}
-              className="w-full will-change-transform"
-            >
-              <svg
-                viewBox="0 0 1440 540"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                preserveAspectRatio="xMidYMax slice"
-                className="w-full h-[56vh] sm:h-[64vh] md:h-[70vh]"
-              >
-                <defs>
-                  <linearGradient
-                    id="heroMainPeak"
-                    x1="720"
-                    y1="28"
-                    x2="720"
-                    y2="540"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor="#3f6ea0" />
-                    <stop offset="32%" stopColor="#193458" />
-                    <stop offset="82%" stopColor="#07101f" />
-                    <stop offset="100%" stopColor="#030712" />
-                  </linearGradient>
-                  <linearGradient
-                    id="heroLitSlope"
-                    x1="560"
-                    y1="44"
-                    x2="650"
+                    id="hillHighlight"
+                    x1="360"
+                    y1="80"
+                    x2="960"
                     y2="340"
                     gradientUnits="userSpaceOnUse"
                   >
-                    <stop offset="0%" stopColor="#dbeafe" stopOpacity="0.62" />
-                    <stop offset="50%" stopColor="#60a5fa" stopOpacity="0.18" />
-                    <stop offset="100%" stopColor="#1e3a5f" stopOpacity="0" />
-                  </linearGradient>
-                  <linearGradient
-                    id="heroSnowCap"
-                    x1="720"
-                    y1="32"
-                    x2="720"
-                    y2="235"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <stop offset="0%" stopColor="#f8fbff" stopOpacity="0.96" />
-                    <stop offset="48%" stopColor="#bfdbfe" stopOpacity="0.54" />
-                    <stop offset="100%" stopColor="#60a5fa" stopOpacity="0" />
+                    <stop offset="0%" stopColor="#bef264" stopOpacity="0.34" />
+                    <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
                   </linearGradient>
                 </defs>
 
-                {/* Sculpted multi-spur alpine peak body */}
+                {/* Primary undulating green meadow hills */}
                 <path
-                  d="M20 540 L265 360 L410 295 L535 215 L635 128 L720 38 L815 138 L920 228 L1065 298 L1215 375 L1420 540 Z"
-                  fill="url(#heroMainPeak)"
+                  d="M-40 460 L-40 165 C155 110 345 148 535 235 C715 316 905 258 1095 162 C1240 88 1365 112 1480 155 L1480 460 Z"
+                  fill="url(#nearGreenHill)"
                 />
-                {/* Moonlit left ridge plane */}
+                {/* Golden-green sunlit meadow patches */}
                 <path
-                  d="M720 38 L635 128 L535 215 L410 295 L555 340 L655 240 L708 165 Z"
-                  fill="url(#heroLitSlope)"
+                  d="M-40 165 C155 110 345 148 535 235 C630 278 725 292 810 282 L640 460 L-40 460 Z"
+                  fill="url(#hillHighlight)"
                 />
-                {/* Detailed snow-cap & glacial crags */}
+                {/* Distant sunlit treeline dots along left & right hill crests */}
                 <path
-                  d="M720 38 L635 128 L668 124 L648 166 L692 146 L714 198 L754 152 L792 182 L815 138 Z"
-                  fill="url(#heroSnowCap)"
+                  d="M115 148 C115 128 132 118 148 124 C158 112 180 116 186 132 C198 130 212 142 210 156 L112 156 Z"
+                  fill="#1f6d3d"
+                  opacity="0.85"
                 />
-                {/* Deep slate shadowed right facets */}
                 <path
-                  d="M720 38 L746 162 L818 278 L920 228 L1065 298 L1215 375 L1420 540 L705 540 L728 320 Z"
-                  fill="#030712"
-                  opacity="0.52"
-                />
-                {/* Secondary left-flank shadow crease for crisp faceted depth */}
-                <path
-                  d="M410 295 L525 368 L610 540 L20 540 L265 360 Z"
-                  fill="#040a16"
-                  opacity="0.5"
+                  d="M1195 130 C1195 112 1212 100 1230 106 C1242 92 1266 98 1272 114 C1286 112 1302 122 1300 138 L1192 138 Z"
+                  fill="#1c6438"
+                  opacity="0.85"
                 />
               </svg>
             </div>
           </div>
 
-          {/* LAYER 6: GIANT MOONLIT SANDWICHED TYPOGRAPHY (Between mountain & portrait) */}
-          <div className="pointer-events-none absolute inset-x-0 top-[20%] sm:top-[18%] md:top-[16%] z-[8] flex justify-center px-4 text-center">
+          {/* LAYER 6: GIANT SANDWICHED HERO TYPOGRAPHY (Between hills & portrait) */}
+          <div className="pointer-events-none absolute inset-x-0 top-[19%] sm:top-[17%] md:top-[15%] z-[8] flex justify-center px-4 text-center">
             <h1
               ref={titleScrollRef}
               aria-label={heroTitle}
-              className="font-display font-black uppercase tracking-[-0.03em] leading-[0.95] text-[clamp(2.4rem,8.4vw,8.25rem)] max-w-[14ch] drop-shadow-[0_16px_42px_rgba(3,7,18,0.92)] will-change-transform select-none flex flex-wrap items-center justify-center gap-x-[0.26em] gap-y-[0.04em]"
+              className="font-display font-black uppercase tracking-[-0.03em] leading-[0.95] text-[clamp(2.4rem,8.4vw,8.25rem)] max-w-[14ch] drop-shadow-[0_14px_38px_rgba(12,50,86,0.45)] will-change-transform select-none flex flex-wrap items-center justify-center gap-x-[0.26em] gap-y-[0.04em]"
             >
               {heroTitleWords.map((word, index) => (
                 <span
@@ -1093,7 +1081,7 @@ export function HeroSection({
                 >
                   <span
                     data-hero-word
-                    className="inline-block bg-gradient-to-b from-white via-[#f2f7ff] to-[#a9c8f5] bg-clip-text text-transparent will-change-transform"
+                    className="inline-block bg-gradient-to-b from-white via-[#f7fbff] to-[#d8efff] bg-clip-text text-transparent will-change-transform"
                   >
                     {word}
                   </span>
@@ -1102,18 +1090,18 @@ export function HeroSection({
             </h1>
           </div>
 
-          {/* LAYER 7A: ATMOSPHERIC RIM BACKLIGHT BEHIND PORTRAIT SILHOUETTE */}
+          {/* LAYER 7A: WARM SUNLIGHT RIM BACKLIGHT BEHIND PORTRAIT */}
           <div
             ref={backlightIntroRef}
             aria-hidden="true"
             style={{
               background:
-                "radial-gradient(ellipse 38% 48% at 50% 62%, rgba(96,165,250,0.2) 0%, rgba(44,103,237,0.09) 42%, transparent 72%)",
+                "radial-gradient(ellipse 38% 48% at 50% 62%, rgba(254,249,195,0.28) 0%, rgba(134,239,172,0.12) 45%, transparent 72%)",
             }}
             className="pointer-events-none absolute inset-0 z-[10] will-change-transform"
           />
 
-          {/* LAYER 7B: FOREGROUND THIEYY CUTOUT PORTRAIT + DARK ROCKY RIDGE */}
+          {/* LAYER 7B: FOREGROUND THIEYY CUTOUT PORTRAIT + LUSH FOREGROUND MEADOW SLOPE */}
           <div
             ref={subjectScrollRef}
             className="relative z-[12] w-full flex flex-col items-center justify-end will-change-transform pointer-events-none"
@@ -1142,138 +1130,291 @@ export function HeroSection({
                       maskImage:
                         "linear-gradient(to bottom, black 78%, transparent 100%)",
                     }}
-                    className="object-contain object-bottom drop-shadow-[0_24px_48px_rgba(3,7,18,0.92)]"
+                    className="object-contain object-bottom drop-shadow-[0_22px_44px_rgba(6,28,20,0.68)]"
                   />
                 </div>
               </div>
             )}
 
-            {/* Dark foreground ridge melting cleanly into #030712 */}
+            {/* Lush foreground grassy slope melting seamlessly into #030712 Dark Zone */}
             <svg
               aria-hidden="true"
-              viewBox="0 0 1440 200"
+              viewBox="0 0 1440 210"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               preserveAspectRatio="none"
-              className="w-full h-24 sm:h-32 md:h-36 -mt-8 relative z-10"
+              className="w-full h-24 sm:h-32 md:h-36 -mt-9 relative z-10"
             >
+              <defs>
+                <linearGradient
+                  id="fgGrassSlope"
+                  x1="720"
+                  y1="30"
+                  x2="720"
+                  y2="210"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#1b5e37" />
+                  <stop offset="46%" stopColor="#0b2c1d" />
+                  <stop offset="82%" stopColor="#041114" />
+                  <stop offset="100%" stopColor="#030712" />
+                </linearGradient>
+              </defs>
               <path
-                d="M0 92 Q240 28 490 78 T980 68 T1440 86 L1440 200 L0 200 Z"
-                fill="#030712"
+                d="M0 92 Q250 32 510 78 T1000 68 T1440 84 L1440 210 L0 210 Z"
+                fill="url(#fgGrassSlope)"
               />
             </svg>
           </div>
 
-          {/* LAYER 8: RICH MULTI-TREE ALPINE PINE TREELINE (Mid-Foreground) */}
+          {/* LAYER 8: MID-FOREGROUND LEAFY TREES & WOODLAND (Left & Right) */}
           <div
-            ref={pinesLeftScrollRef}
+            ref={treesLeftScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 bottom-0 h-[62vh] w-[46vw] max-w-[520px] z-[14] will-change-transform"
+            className="pointer-events-none absolute left-0 bottom-0 h-[66vh] w-[46vw] max-w-[540px] z-[14] will-change-transform"
           >
             <svg
-              ref={pinesLeftIntroRef}
-              viewBox="0 0 480 540"
+              ref={treesLeftIntroRef}
+              viewBox="0 0 500 580"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               preserveAspectRatio="xMinYMax slice"
               className="w-full h-full will-change-transform"
             >
-              {/* Back-row slender pines */}
+              {/* Warm sunlit leafy tree canopy cluster (left) */}
               <path
-                d="M0 540 V120 L24 176 L10 176 L40 242 L22 242 L58 316 L36 316 L76 392 L98 228 L124 292 L108 292 L142 362 L122 362 L162 438 L184 318 L210 378 L194 378 L228 446 L210 446 L252 512 L276 410 L304 468 L290 468 L334 540 Z"
-                fill="#060e1f"
+                d="M42 580 L48 310 L76 310 L86 580 Z"
+                fill="#1d3a27"
+              />
+              <path
+                d="M175 580 L178 390 L196 390 L202 580 Z"
+                fill="#143121"
+              />
+              {/* Back leafy crown (emerald green) */}
+              <path
+                d="M-30 330 C-30 240 25 180 95 190 C125 125 215 122 252 182 C298 188 335 232 322 288 C355 322 342 385 288 400 L-30 400 Z"
+                fill="#247344"
                 opacity="0.92"
               />
-              {/* Closer dark pines */}
+              {/* Mid forest green foliage clusters */}
               <path
-                d="M0 540 V215 L32 280 L14 280 L54 352 L30 352 L78 432 L52 432 L104 510 L134 368 L166 438 L146 438 L198 540 Z"
-                fill="#030712"
+                d="M-30 420 C-20 320 42 268 115 282 C152 225 238 232 264 298 C312 310 340 362 315 415 C340 448 320 510 265 520 L-30 580 Z"
+                fill="#165231"
+              />
+              {/* Closer dark-emerald bush & undergrowth */}
+              <path
+                d="M-20 580 V395 C30 365 88 378 122 420 C162 400 222 422 238 468 C275 478 302 515 292 580 Z"
+                fill="#0c311e"
               />
             </svg>
           </div>
 
           <div
-            ref={pinesRightScrollRef}
+            ref={treesRightScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 bottom-0 h-[62vh] w-[46vw] max-w-[520px] z-[14] will-change-transform"
+            className="pointer-events-none absolute right-0 bottom-0 h-[66vh] w-[46vw] max-w-[540px] z-[14] will-change-transform"
           >
             <svg
-              ref={pinesRightIntroRef}
-              viewBox="0 0 480 540"
+              ref={treesRightIntroRef}
+              viewBox="0 0 500 580"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               preserveAspectRatio="xMaxYMax slice"
               className="w-full h-full will-change-transform"
             >
+              {/* Tree trunks (right) */}
               <path
-                d="M480 540 V126 L456 182 L470 182 L440 248 L458 248 L422 322 L444 322 L404 398 L382 234 L356 298 L372 298 L338 368 L358 368 L318 442 L296 324 L270 384 L286 384 L252 452 L270 452 L228 516 L204 416 L176 472 L190 472 L146 540 Z"
-                fill="#060e1f"
-                opacity="0.92"
+                d="M458 580 L452 310 L424 310 L414 580 Z"
+                fill="#1d3a27"
               />
               <path
-                d="M480 540 V220 L448 285 L466 285 L426 358 L450 358 L402 438 L428 438 L376 514 L346 374 L314 442 L334 442 L282 540 Z"
-                fill="#030712"
+                d="M325 580 L322 390 L304 390 L298 580 Z"
+                fill="#143121"
+              />
+              {/* Back leafy crown (emerald green) */}
+              <path
+                d="M530 335 C530 245 475 185 405 195 C375 130 285 128 248 188 C202 194 165 238 178 292 C145 326 158 388 212 404 L530 404 Z"
+                fill="#247344"
+                opacity="0.92"
+              />
+              {/* Mid forest green foliage clusters */}
+              <path
+                d="M530 425 C520 325 458 272 385 286 C348 230 262 236 236 302 C188 314 160 366 185 418 C160 452 180 512 235 524 L530 580 Z"
+                fill="#165231"
+              />
+              {/* Closer dark-emerald bush & undergrowth */}
+              <path
+                d="M520 580 V400 C470 370 412 382 378 424 C338 404 278 426 262 472 C225 482 198 518 208 580 Z"
+                fill="#0c311e"
               />
             </svg>
           </div>
 
-          {/* LAYER 9: CLOSEST FOREGROUND EVERGREEN CANOPY (Parts wide past lens) */}
+          {/* LAYER 9: CLOSEST FOREGROUND BRANCHES & BOTANICAL LEAVES (Sweep wide past lens) */}
           <div
-            ref={canopyLeftScrollRef}
+            ref={leavesLeftScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 inset-y-0 h-full w-[30vw] max-w-[320px] z-[16] will-change-transform"
+            className="pointer-events-none absolute left-0 inset-y-0 h-full w-[34vw] max-w-[380px] z-[16] will-change-transform"
           >
             <svg
-              ref={canopyLeftIntroRef}
-              viewBox="0 0 320 800"
+              ref={leavesLeftIntroRef}
+              viewBox="0 0 380 820"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               preserveAspectRatio="xMinYMid slice"
               className="w-full h-full will-change-transform"
             >
+              {/* Reaching dark branch stems */}
               <path
-                d="M0 0 H155 L112 62 L138 70 L88 144 L124 156 L72 238 L114 252 L62 346 L108 368 L56 472 L114 500 L68 618 L142 664 L205 800 H0 Z"
-                fill="#02050d"
+                d="M-10 155 Q110 175 215 228 M-10 475 Q105 460 225 512 M-10 695 Q95 660 205 690"
+                stroke="#0f2b1c"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              {/* Sunlit emerald accent leaves */}
+              <path
+                d="M72 162 C110 120 178 118 205 152 C164 182 108 188 72 162 Z"
+                fill="#349655"
+              />
+              <path
+                d="M128 206 C176 178 240 190 258 232 C210 252 155 242 128 206 Z"
+                fill="#277a46"
+              />
+              <path
+                d="M56 320 C112 288 185 304 206 348 C154 374 92 362 56 320 Z"
+                fill="#2b844c"
+              />
+              <path
+                d="M112 482 C166 446 238 456 262 504 C206 530 144 520 112 482 Z"
+                fill="#2e8b50"
+              />
+              <path
+                d="M84 624 C144 590 218 606 238 652 C180 676 118 664 84 624 Z"
+                fill="#226e3f"
+              />
+              {/* Deep foreground framing leaves */}
+              <path
+                d="M0 0 H158 C142 54 114 96 68 118 C118 128 158 164 172 212 C116 226 68 214 34 188 C86 240 124 294 128 364 C74 372 34 352 10 326 C64 384 114 438 142 518 C88 532 42 518 14 494 C78 552 138 616 176 704 C132 746 92 782 140 820 H0 Z"
+                fill="#0b2919"
+              />
+              {/* Leaf vein highlights */}
+              <path
+                d="M0 78 C54 64 112 76 146 112 C94 122 44 112 0 78 Z"
+                fill="#1d6339"
+              />
+              <path
+                d="M0 422 C66 392 142 406 172 454 C112 474 44 462 0 422 Z"
+                fill="#1a5833"
+              />
+              <path
+                d="M0 688 C74 656 156 672 194 724 C126 752 50 740 0 688 Z"
+                fill="#134529"
               />
             </svg>
           </div>
 
           <div
-            ref={canopyRightScrollRef}
+            ref={leavesRightScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 inset-y-0 h-full w-[30vw] max-w-[320px] z-[16] will-change-transform"
+            className="pointer-events-none absolute right-0 inset-y-0 h-full w-[34vw] max-w-[380px] z-[16] will-change-transform"
           >
             <svg
-              ref={canopyRightIntroRef}
-              viewBox="0 0 320 800"
+              ref={leavesRightIntroRef}
+              viewBox="0 0 380 820"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               preserveAspectRatio="xMaxYMid slice"
               className="w-full h-full will-change-transform"
             >
+              {/* Reaching dark branch stems */}
               <path
-                d="M320 0 H165 L208 62 L182 70 L232 144 L196 156 L248 238 L206 252 L258 346 L212 368 L264 472 L206 500 L252 618 L178 664 L115 800 H320 Z"
-                fill="#02050d"
+                d="M390 165 Q270 185 165 238 M390 485 Q275 470 155 522 M390 700 Q285 668 175 698"
+                stroke="#0f2b1c"
+                strokeWidth="7"
+                strokeLinecap="round"
+              />
+              {/* Sunlit emerald accent leaves */}
+              <path
+                d="M308 170 C270 128 202 126 175 160 C216 190 272 196 308 170 Z"
+                fill="#349655"
+              />
+              <path
+                d="M252 214 C204 186 140 198 122 240 C170 260 225 250 252 214 Z"
+                fill="#277a46"
+              />
+              <path
+                d="M324 332 C268 300 195 316 174 360 C226 386 288 374 324 332 Z"
+                fill="#2b844c"
+              />
+              <path
+                d="M268 492 C214 456 142 466 118 514 C174 540 236 530 268 492 Z"
+                fill="#2e8b50"
+              />
+              <path
+                d="M296 632 C236 598 162 614 142 660 C200 684 262 672 296 632 Z"
+                fill="#226e3f"
+              />
+              {/* Deep foreground framing leaves */}
+              <path
+                d="M380 0 H222 C238 54 266 96 312 118 C262 128 222 164 208 212 C264 226 312 214 346 188 C294 240 256 294 252 364 C306 372 346 352 370 326 C316 384 266 438 238 518 C292 532 338 518 366 494 C302 552 242 616 204 704 C248 746 288 782 240 820 H380 Z"
+                fill="#0b2919"
+              />
+              <path
+                d="M380 86 C326 72 268 84 234 120 C286 130 336 120 380 86 Z"
+                fill="#1d6339"
+              />
+              <path
+                d="M380 432 C314 402 238 416 208 464 C268 484 336 472 380 432 Z"
+                fill="#1a5833"
+              />
+              <path
+                d="M380 694 C306 662 224 678 186 730 C254 758 330 746 380 694 Z"
+                fill="#134529"
               />
             </svg>
           </div>
 
+          {/* TOP OVERHANGING LEAVES & CANOPY CORNERS */}
           <div
-            ref={canopyTopScrollRef}
+            ref={leavesTopScrollRef}
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 inset-x-0 w-full h-24 sm:h-32 z-[16] will-change-transform"
+            className="pointer-events-none absolute top-0 inset-x-0 w-full h-28 sm:h-36 z-[16] will-change-transform"
           >
             <svg
-              ref={canopyTopIntroRef}
-              viewBox="0 0 1440 150"
+              ref={leavesTopIntroRef}
+              viewBox="0 0 1440 180"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               preserveAspectRatio="none"
               className="w-full h-full will-change-transform"
             >
+              {/* Hanging sunlit leaf clusters on left & right top edges (center stays clean for Navbar) */}
               <path
-                d="M0 0 H1440 V74 L1350 42 L1275 68 L1160 28 L1065 56 L945 20 L845 48 L720 18 L595 48 L495 20 L375 56 L280 28 L165 68 L90 42 L0 74 Z"
-                fill="#02050d"
+                d="M0 0 H480 C425 46 356 62 290 42 C245 84 166 96 105 68 C65 112 28 128 0 132 Z"
+                fill="#154d2e"
+              />
+              <path
+                d="M0 0 H340 C295 32 236 42 184 26 C142 62 76 74 0 88 Z"
+                fill="#0b2919"
+              />
+              <path
+                d="M1440 0 H960 C1015 46 1084 62 1150 42 C1195 84 1274 96 1335 68 C1375 112 1412 128 1440 132 Z"
+                fill="#154d2e"
+              />
+              <path
+                d="M1440 0 H1100 C1145 32 1204 42 1256 26 C1298 62 1364 74 1440 88 Z"
+                fill="#0b2919"
+              />
+              {/* Delicate sunlit leaf blades peeking from top corners */}
+              <path
+                d="M170 42 C215 62 248 96 242 124 C200 112 168 82 170 42 Z"
+                fill="#2e8b50"
+                opacity="0.9"
+              />
+              <path
+                d="M1270 42 C1225 62 1192 96 1198 124 C1240 112 1272 82 1270 42 Z"
+                fill="#2e8b50"
+                opacity="0.9"
               />
             </svg>
           </div>
@@ -1281,18 +1422,18 @@ export function HeroSection({
           {/* Seamless Bottom Blend into Dark Zone (#030712) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#030712] via-[#030712]/75 to-transparent z-[18]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#030712] via-[#030712]/72 to-transparent z-[18]"
           />
 
-          {/* Cinematic Dark Exit Shade (smoothly bridges end of Hero scroll into #about) */}
+          {/* Smooth Twilight Dissolve into Dark Zone (#about) at end of Hero scroll */}
           <div
             ref={exitShadeRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030712]/75 via-[#030712]/55 to-[#030712] z-[19]"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#030712]/88 via-[#030712]/80 to-[#030712] z-[19]"
           />
 
-          {/* Minimalist Scroll Cue (fades out cleanly in first 16% of scroll) */}
+          {/* Minimalist Scroll Cue (fades out smoothly in first 15% of scroll) */}
           {shouldParallax && (
             <div
               ref={scrollCueRef}
@@ -1303,11 +1444,11 @@ export function HeroSection({
                 ref={scrollCueIntroRef}
                 className="flex flex-col items-center gap-2"
               >
-                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-blue-100/75">
+                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/85 drop-shadow">
                   Scroll
                 </span>
-                <span className="relative block w-px h-8 bg-white/20 overflow-hidden">
-                  <span className="absolute top-0 inset-x-0 h-1/2 bg-gradient-to-b from-transparent via-blue-200 to-white animate-pulse" />
+                <span className="relative block w-px h-8 bg-white/30 overflow-hidden">
+                  <span className="absolute top-0 inset-x-0 h-1/2 bg-gradient-to-b from-transparent via-emerald-200 to-white animate-pulse" />
                 </span>
               </div>
             </div>
